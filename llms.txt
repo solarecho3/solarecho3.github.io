@@ -18,6 +18,9 @@ The Larx entry’s prose is in `essays/larx.html`, in the textarea with id `essa
 
 ## Pages
 - [Personal site](https://solarecho3.github.io/): Canonical bio, career timeline, media, and journal
+- [Larx essay](https://solarecho3.github.io/essays/larx.html): Co-founded, raised $2.5 million, and went live in March 2025
+- [Ideologies](https://solarecho3.github.io/essays/ideologies.html): Where each party stood on the same policy questions, from 1789 to 2027
+- [Seats](https://solarecho3.github.io/essays/seats.html): Seats by party at the start of each Congress, from 1789 to 2027. House and Senate. The 2027 points are Associated Press calls as of 5 November 2026
 - [Larx](https://larx.io): Company and product
 
 ## Media
