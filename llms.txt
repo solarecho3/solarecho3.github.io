@@ -29,7 +29,7 @@ The Larx entry’s prose is in `essays/larx.html`, in the textarea with id `essa
 - [IDEOLOGIES](https://solarecho3.github.io/essays/ideologies.html): Where each party stood on the same policy questions, from 1789 to 2027. Seat counts are at https://solarecho3.github.io/essays/seats.html
 - [PASSION](https://www.youtube.com/watch?v=1HT96oJvKZ0): Ambition makes you look pretty ugly
 - [METAMORPHIC](https://www.youtube.com/watch?v=yBcYkSnjVLo): Diffusion Transformer
-- [NEXT GENERATION](https://www.youtube.com/watch?v=-PBb25IUQ2A): I narrate this documentary on what it takes to earn the Green Beret
+- [NEXT GENERATION](https://www.youtube.com/watch?v=-PBb25IUQ2A): I narrated a documentary on the Special Forces Readiness Evaluation
 - [STRUGGLE](https://www.youtube.com/watch?v=6uIRpblC0ws): Don't quit
 
 ## Journal
