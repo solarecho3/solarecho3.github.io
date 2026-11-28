@@ -4,3 +4,5 @@ edit.bat
 edit.py
 __pycache__/
 drafts/
+terrain.html
+terrain.js
