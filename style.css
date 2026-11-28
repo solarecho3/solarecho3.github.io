@@ -569,6 +569,10 @@ main section details:not([open]) > summary:focus-visible h2::before {
   overflow-wrap: break-word;
 }
 
+#media-list {
+  justify-content: flex-end;
+}
+
 #media-list .role {
   overflow-wrap: break-word;
 }
