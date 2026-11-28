@@ -581,8 +581,31 @@ main section details:not([open]) > summary:focus-visible h2::before {
   min-width: 0;
 }
 
-#essay-list a.role {
+#essay-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  max-width: 46rem;
+}
+
+#essay-list > article {
+  flex: none;
+  max-width: none;
+}
+
+#essay-list a.role,
+#essay-list .role {
   overflow-wrap: break-word;
+}
+
+@media (max-width: 640px) {
+  #essay-list h3 {
+    flex-wrap: wrap;
+  }
+
+  #essay-list h3 .role {
+    flex: 1 1 100%;
+  }
 }
 
 #media-list {
