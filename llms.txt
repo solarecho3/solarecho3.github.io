@@ -43,3 +43,4 @@ The Larx entry’s prose is in `essays/larx.html`, in the textarea with id `essa
 - Began Special Forces training (March 2006)
 - Selected for Special Forces (April 2005)
 - Joined the Army (August 2003)
+- Turned 18 in juvenile detention (April 2002)
