@@ -1,14 +1,14 @@
 # Adam Smith
 
-> CTO and co-founder of Larx. Former US Army Special Forces (Green Beret) and Applied AI Engineer at USSOCOM. Builds decision intelligence systems that fuse visual and multi-domain data for the agentic age. The public journal is a date-ordered list of milestones on this site.
+> Adam Smith, handle solarecho3, is CTO and co-founder of Larx. He is not the 18th-century economist. He co-founded Larx and built its original prototype, and works on the architecture and implementation of its intelligence platform: agentic systems, geospatial visualization, and the integration of heterogeneous data. Former US Army Special Forces (Green Beret) and Applied AI Engineer at USSOCOM. The public journal is a date-ordered list of milestones on this site.
 
 The Larx entry’s prose is in `essays/larx.html`, in the textarea with id `essay-source`. The other journal rows are milestones on the homepage, newest first.
 
 ## Key facts
-- Current role: Chief Technology Officer, Larx (https://larx.io) — venture-backed intelligence / decision intelligence platform
-- Prior: Applied AI Engineer, USSOCOM Intelligence Data Science Team (2021–2025)
-- Military: US Army Special Forces (Green Beret), 2007–2023; Ranger, Jumpmaster, Combat Diver; combat valor awards
-- Focus areas: agentic systems, visual AI, multi-source intelligence fusion, operational decision support
+- Current role: Chief Technology Officer, Larx (https://larx.io), 2025–present. Co-founded Larx and built its original prototype. Works on the architecture and implementation of its intelligence platform with a small engineering team: agentic systems, geospatial visualization, and the integration of heterogeneous data.
+- Prior: Applied AI Engineer, US Special Operations Command Intelligence Data Science Team, 2021–2025. Data scientist, analyst, and team lead. Built data pipelines and analytical applications for the J2 intelligence enterprise, working directly with analysts and operational users. Part of an early effort to integrate large language models into intelligence workflows.
+- Military: US Army Special Forces (Green Beret), 2007–2023. Specialized in communications and intelligence before leading a detachment. Also served with Global Response Staff as a contractor. Ranger, Jumpmaster, Combat Diver, awarded for combat valor.
+- Interests: computational sensing, artificial perception, and cognitive augmentation.
 - Site: https://solarecho3.github.io/
 - Agent sheet: https://solarecho3.github.io/llms.txt
 - Page list: https://solarecho3.github.io/sitemap.xml
