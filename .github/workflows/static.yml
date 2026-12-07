@@ -29,14 +29,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
-          # Upload entire repository
+          # Upload entire repository, including .nojekyll.
           path: '.'
+          include-hidden-files: true
 
   deploy:
     needs: upload
@@ -44,6 +45,10 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment_retry.outputs.page_url || steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    # deploy-pages@v5 still loads Node's old punycode encoder (actions/deploy-pages#413).
+    # Node prints DEP0040 for that encoder. Hide that one warning until GitHub ships a fixed release.
+    env:
+      NODE_OPTIONS: --disable-warning=DEP0040
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
