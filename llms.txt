@@ -39,12 +39,15 @@ The Larx entry’s prose is in `essays/larx.html`, in the textarea with id `essa
 - [Larx](https://solarecho3.github.io/essays/larx.html) (March 2025): Co-founded, raised $2.5 million, and went live in March 2025.
 - Retired from the Army (July 2023)
 - Began work at the Intelligence Data Science Team, SOCOM (January 2022)
+- Graduated Joint Special Operations Senior Enlisted Academy (August 2021)
+- Meritorious Service Medal (December 2017): Awarded for service as an intelligence sergeant supporting the Kenyan Ranger Regiment.
 - Joined Global Response Staff (December 2015)
 - Bronze Star Medal with Valor (July 2013): For actions in Afghanistan in October 2012, helping recover wounded Afghan Commandos under fire and coordinating their evacuation.
 - Bronze Star Medal (April 2013): Second Bronze Star, for service in Afghanistan and work with Afghan special operations forces.
 - Jumpmaster Course (August 2011): Graduated as class honor graduate, with the second-highest overall score.
 - Bronze Star Medal (June 2011): For service in Iraq in 2010 as a senior communications and operations sergeant, supporting a joint special operations mission.
 - Ranger School (April 2009): Received the CSM Robert Spencer Enlisted Leadership Award, Ranger Class 04-09.
+- Graduated Special Forces Combat Diver Qualification Course (April 2008): Earned the Special Operations Diver Badge.
 - Graduated Special Forces Qualification Course (July 2007): Distinguished Honor Graduate of the Special Forces Communications Sergeant Course, with the highest academic rating throughout the course.
 - Began Special Forces training (March 2006)
 - Selected for Special Forces (April 2005)
