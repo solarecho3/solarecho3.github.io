@@ -8,7 +8,7 @@ The Larx entry’s prose is in `essays/larx.html`, in the textarea with id `essa
 - Current role: Chief Technology Officer, Larx (https://larx.io), 2025–present. Co-founded Larx and built its original prototype. Works on the architecture and implementation of its intelligence platform with a small engineering team: agentic systems, geospatial visualization, and the integration of heterogeneous data.
 - Prior: Applied AI Engineer, US Special Operations Command Intelligence Data Science Team, 2021–2025. Data scientist, analyst, and team lead. Built data pipelines and analytical applications for the J2 intelligence enterprise, working directly with analysts and operational users. Part of an early effort to integrate large language models into intelligence workflows.
 - Military: US Army Special Forces (Green Beret), 2007–2023. Specialized in communications and intelligence before leading a detachment. Also served with Global Response Staff as a contractor. Ranger, Jumpmaster, Combat Diver, awarded for combat valor.
-- Interests: the intersection of computational sensing, artificial perception, and cognitive augmentation: Human Augmentation Systems.
+- Interests: the intersection of cognitive augmentation, computational sensing, and human perception.
 - Site: https://solarecho3.github.io/
 - Agent sheet: https://solarecho3.github.io/llms.txt
 - Page list: https://solarecho3.github.io/sitemap.xml

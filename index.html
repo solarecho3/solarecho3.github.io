@@ -1,8 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-preview="terrain">
 <head>
   <meta charset="utf-8">
-  <script>try { var saved = localStorage.getItem("theme"); if (saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.setAttribute("data-theme", "dark"); } catch (e) {}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Adam Smith — CTO, Larx | Special Forces to Decision Intelligence</title>
   <meta name="description" content="Adam Smith is CTO and co-founder of Larx, a venture-backed intelligence platform for the agentic age. Former Applied AI Engineer at USSOCOM and US Army Special Forces (Green Beret).">
@@ -17,10 +16,12 @@
   <meta property="og:site_name" content="Adam Smith">
   <link rel="icon" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="atlas.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "Person",
+    "@id": "https://solarecho3.github.io/#adam",
     "name": "Adam Smith",
     "jobTitle": "Chief Technology Officer",
     "worksFor": {
@@ -43,9 +44,9 @@
       "Agentic systems",
       "Special Operations intelligence",
       "Geospatial and sensor data",
-      "Computational sensing",
-      "Artificial perception",
       "Cognitive augmentation",
+      "Computational sensing",
+      "Human perception",
       "Human Augmentation Systems"
     ]
   }
@@ -76,35 +77,23 @@
     ]
   }
   </script>
-</head>
-<body>
-  <header>
-    <div class="identity">
-      <h1>Adam Smith</h1>
-      <p class="meta">soldier, cto</p>
-      <p class="lede">- CTO - <a href="https://larx.io">Larx</a><br>
-      - Applied AI Engineer<br>
-      - US Special Operator</p>
-      <p class="where" style="margin-top: 0.7rem; max-width: 40rem;">Interests: the intersection of computational sensing, artificial perception, and cognitive augmentation: Human Augmentation Systems.</p>
-      <p class="socials"><a href="https://x.com/solarecho3" rel="me" target="#">X</a> · <a href="https://www.instagram.com/solarecho3" rel="me" target="#">Instagram</a> · <a href="https://github.com/solarecho3" rel="me" target="#">GitHub</a></p>
-    </div>
-    <div class="side">
-      <nav>
-        <a href="#career">Career</a>
-        <a href="#media">Media</a>
-        <a href="#journal">Journal</a>
-      </nav>
-      <span class="theme">
-        <button type="button" data-theme-set="light">Light</button>
-        <button type="button" data-theme-set="dark">Dark</button>
-      </span>
-    </div>
-  </header>
-
-  <main>
-    <section id="career">
-      <details open>
-        <summary><h2>Career</h2></summary>
+<link rel="stylesheet" href="manual.css">
+<link rel="stylesheet" href="encounters.css"></head>
+<body class="atlas">
+  <main><section class="chamber" id="top"><aside class="spine"><small>Adam Smith</small><h1>Hyperhuman</h1><small>Solarecho3</small></aside><div class="stage"><canvas id="human" aria-label="An anatomical wireframe reaching into a luminous singularity"></canvas><div class="chapter">interest: the intersection of cognitive augmentation, computational sensing, and human perception</div><button type="button" id="motion-toggle" aria-label="Pause wireframe motion" hidden></button><nav class="scene-nav"><a href="#career">Career</a><a href="#media">Media</a><a href="#journal">Journal</a></nav><nav id="contact-links" aria-label="Contact">
+      <a href="https://x.com/solarecho3" rel="me" aria-label="X">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45"><path d="M4 4h4.5L20 20h-4.5L4 4Z M19.5 4l-6.6 7.6 M11.1 12.5 4.5 20"/></svg>
+      </a>
+      <a href="https://www.instagram.com/solarecho3" rel="me" aria-label="Instagram">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.5"/><circle cx="16.9" cy="7.3" r=".8" fill="currentColor" stroke="none"/></svg>
+      </a>
+      <a href="https://github.com/solarecho3" rel="me" aria-label="GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.52c.48.08.65-.21.65-.46v-1.77c-2.65.58-3.2-1.12-3.2-1.12-.44-1.1-1.06-1.39-1.06-1.39-.86-.59.07-.58.07-.58.95.07 1.45.98 1.45.98.85 1.45 2.23 1.03 2.77.79.08-.61.33-1.03.6-1.26-2.11-.24-4.33-1.06-4.33-4.7 0-1.04.37-1.89.98-2.55-.1-.24-.42-1.21.09-2.53 0 0 .8-.26 2.62.98a9.1 9.1 0 0 1 4.78 0c1.82-1.24 2.62-.98 2.62-.98.51 1.32.19 2.29.09 2.53.61.66.98 1.51.98 2.55 0 3.65-2.22 4.46-4.34 4.69.34.3.64.88.64 1.77v2.59c0 .25.17.55.66.46A9.5 9.5 0 0 0 12 2.5Z"/></svg>
+      </a>
+    </nav><span class="sign">SOLARECHO3</span></div></section><section id="career" class="manual">
+      <header class="folio">
+          <div><h2>Career</h2><p class="career-lede">From field intelligence to machine perception.</p></div>
+        </header>
         <div class="fold">
         <div class="spread">
         <article>
@@ -121,12 +110,10 @@
         </article>
         </div>
         </div>
-      </details>
+      
     </section>
-
-    <section id="media">
-      <details open>
-        <summary><h2>Media</h2></summary>
+    <section id="media" class="manual"><header class="folio"><div><h2>Media</h2></div></header>
+      
         <div class="fold">
         <div id="media-list" class="spread">
         <article>
@@ -155,8 +142,8 @@
           <p class="where">Visualizing transformer query, key and value vectors in WebGPU.</p>
         </article>
         <article>
-          <a class="thumb" href="https://solarecho3.github.io/essays/ideologies.html" target="_blank" rel="noopener noreferrer"><img src="media/ideologies.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></a>
-          <h3><a class="role" href="https://solarecho3.github.io/essays/ideologies.html" target="_blank" rel="noopener noreferrer">IDEOLOGIES</a></h3>
+          <a class="thumb" href="essays/ideologies.html" data-preview-link><img src="media/ideologies.jpg" alt="" loading="lazy" referrerpolicy="no-referrer"></a>
+          <h3><a class="role" href="essays/ideologies.html" data-preview-link>IDEOLOGIES</a></h3>
           <p class="where">Where each party stood on the same policy questions, from 1789 to 2027</p>
         </article>
         <article>
@@ -181,16 +168,15 @@
         </article>
       </div>
         </div>
-      </details>
+      
     </section>
 
-    <section id="journal">
-      <details open>
-        <summary><h2>Journal</h2></summary>
+    <section id="journal" class="manual"><header class="folio"><div><h2>Journal</h2></div></header>
+      
         <div class="fold">
         <div id="essay-list">
         <article data-date="2025-03-01T00:00:00Z">
-          <h3><a class="role" href="essays/larx.html">Larx</a><span class="when">March 2025</span></h3>
+          <h3><a class="role" href="essays/larx.html" data-preview-link>Larx</a><span class="when">March 2025</span></h3>
           <p class="where">Co-founded, raised $2.5 million, and went live in March 2025.</p>
         </article>
         <article data-date="2023-07-01T00:00:00Z">
@@ -251,11 +237,10 @@
         </article>
       </div>
         </div>
-      </details>
+      
     </section>
-  </main>
-  <script src="theme.js"></script>
-  <script src="graph.js"></script>
+  <footer><a href="https://github.com/solarecho3">GitHub</a> &middot; <a href="https://x.com/solarecho3">X</a> &middot; <a href="https://www.instagram.com/solarecho3">Instagram</a><p class="model-credit"><a href="https://sketchfab.com/3d-models/wireframe-man-44764d68c52a43a7aa981761f508d10b">Wireframe Man by Doomcubus</a> &middot; <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> &middot; Posed and shaded for this scene</p></footer></main>
+  
   <script>
     (function () {
       function tagList(article) {
@@ -395,5 +380,5 @@
       else applyEssayTag("");
     })();
   </script>
-</body>
+<script src="anatomy.js"></script><script src="ideologies/three.min.js"></script><script src="model/wireframe-man.js"></script><script src="model/render.js"></script><script src="contact.js"></script><script src="instruments.js"></script><script src="encounters.js"></script></body>
 </html>

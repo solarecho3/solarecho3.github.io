@@ -1,0 +1,204 @@
+.atlas { --accent: #92ddf8; }
+.atlas[data-encounter="career"] { --accent: #91f2cc; }
+.atlas[data-encounter="media"] { --accent: #edacf9; }
+.scene-nav a[aria-current] {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+  text-underline-offset: 6px;
+}
+
+.atlas main:has(.chamber) > section.manual {
+  border-top-color: var(--accent);
+  background-color: #050b16f0;
+  background-image: repeating-linear-gradient(0deg, transparent 0 5px, #79bdde08 5px 6px);
+}
+
+.atlas .manual .folio h2 {
+  font: 700 18px/1.15 var(--interface-font);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  text-shadow: none;
+}
+
+.career-lede {
+  max-width: 26ch;
+  color: #e6f0f5;
+  font: 400 clamp(11.5px, 1.02vw, 14px)/1.35 var(--text);
+  letter-spacing: 0;
+  margin: 10px 0 4px;
+}
+
+.atlas #career .spread { gap: 0; }
+.atlas #career .career-lede { font-size: 11px; font-weight: 500; max-width: none; color: #a9c3cf; }
+.atlas #career article { border-bottom: 1px solid #254553; padding-block: 10px; }
+.atlas #career article:last-child { border-bottom: 0; padding-bottom: 0; }
+.atlas #career h3 { display: block; }
+.atlas #career .when { margin: 5px 0; color: #9adcc9; }
+.atlas .manual .where {
+  font: 500 11.5px/1.45 var(--interface-font);
+  color: #cbdce3;
+  max-width: 75ch;
+}
+.atlas .manual h3 { font: 700 12px/1.35 var(--interface-font); }
+.atlas .manual .when {
+  font: 500 10px/1.35 var(--interface-font);
+  letter-spacing: .11em;
+}
+
+.exhibit-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-block: 14px 20px;
+}
+
+.exhibit-selector button, .exhibit-open {
+  background: #0b1323;
+  border: 1px solid #37546a;
+  border-radius: 0;
+  color: #d1e9f7;
+  font: 10px/1.3 var(--data);
+  padding: 7px 8px;
+  text-align: left;
+  cursor: pointer;
+}
+.exhibit-selector button[aria-pressed="true"] {
+  color: #ffe5ff;
+  border-color: #de9df0;
+  background: #3b204a;
+  box-shadow: 0 0 16px #af50b92e, inset 0 0 12px #dc89fa23;
+}
+.exhibit-selector button:focus-visible { outline: 2px solid #ffb7fb; outline-offset: 2px; }
+.media-rotation {
+  appearance: none;
+  background: #0b1323;
+  border: 1px solid #37546a;
+  color: #d1e9f7;
+  padding: 7px 8px;
+  font: 10px/1.2 var(--data);
+  cursor: pointer;
+}
+.atlas #media-list.exhibits { display: block; }
+.atlas #media-list.exhibits > article[hidden] { display: none; }
+.atlas #media-list.exhibits > article { padding: 0; border: 0; }
+.atlas #media-list.exhibits .thumb {
+  float: none;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin: 0 0 20px;
+  border: 1px solid #88599d;
+  box-shadow: 0 0 32px #ad5dc52c;
+  background: #060915;
+}
+.atlas #media-list.exhibits .thumb[hidden] { display: none; }
+.atlas #media-list.exhibits > article:has(.thumb[hidden])::before {
+  content: "▷" / "";
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  margin-bottom: 20px;
+  border: 1px solid #88599d;
+  background: repeating-radial-gradient(ellipse at center, #71329145 0 1px, transparent 1px 12px), #070b18;
+  color: #edacf9;
+  font: 32px/1 sans-serif;
+}
+.atlas .exhibit-open { display: inline-block; margin-top: 14px; color: #eec6fc; }
+
+.atlas #essay-list { grid-template-columns: minmax(0, 1fr); max-width: none; }
+.atlas #essay-list > article { padding-block: 9px; }
+.atlas #essay-list h3 {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 5px;
+  align-items: flex-start;
+  max-width: 60ch;
+}
+.atlas #essay-list .when {
+  color: #91c8db;
+}
+.atlas #essay-list .where { margin-top: 6px; }
+
+.atlas #career { --panel-accent: #90f1c2; }
+.atlas #media { --panel-accent: #ec9fef; }
+.atlas #journal { --panel-accent: #91def1; }
+.atlas main:has(.chamber) > section.manual {
+  --panel-edge: color-mix(in srgb, var(--panel-accent) 42%, #163341);
+  border-color: var(--panel-edge);
+  background-image:
+    linear-gradient(var(--panel-accent), var(--panel-accent)),
+    linear-gradient(var(--panel-accent), var(--panel-accent)),
+    repeating-linear-gradient(115deg, transparent 0 3px, var(--panel-edge) 3px 4px, transparent 4px 6px),
+    repeating-linear-gradient(0deg, transparent 0 5px, #79bdde09 5px 6px);
+  background-size: 34px 2px, 2px 18px, 56px 6px, auto;
+  background-position: left top, left top, right 13px bottom 10px, center;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+}
+.atlas .manual .folio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding-bottom: 13px;
+  border-bottom-color: var(--panel-edge);
+}
+.atlas .manual .folio h2 { color: var(--panel-accent); }
+.atlas .panel-instrument {
+  display: grid;
+  justify-items: end;
+  align-self: start;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  margin: 0;
+}
+.panel-instrument canvas { display: block; width: min(21vw, 152px); height: auto; }
+.atlas .panel-instrument figcaption {
+  color: var(--panel-accent);
+  font: 500 9px/1.4 var(--interface-font);
+  margin-top: 4px;
+  padding: 0 3px;
+  text-transform: uppercase;
+  text-align: right;
+}
+.atlas .media-rotation {
+  grid-column: 1;
+  justify-self: start;
+  align-self: start;
+  margin-top: 6px;
+}
+.atlas #career :is(.spread, .fold) {
+  position: relative;
+}
+.atlas #career .spread {
+  border-left: 1px solid var(--panel-edge);
+  padding-left: 16px;
+}
+.atlas #career article, .atlas #essay-list article { position: relative; }
+.atlas #career article::before, .atlas #essay-list article::before {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  left: -19px;
+  top: 15px;
+  border: 1px solid var(--panel-accent);
+  background: #0a1420;
+  transform: rotate(45deg);
+}
+.atlas #essay-list {
+  border-left: 1px solid var(--panel-edge);
+  padding-left: 16px;
+}
+.atlas #journal article:nth-child(5n+1)::before,
+.atlas #career article:first-child::before {
+  background: var(--panel-accent);
+  box-shadow: 0 0 7px var(--panel-edge);
+}
+.atlas #media-list.exhibits .thumb { outline: 1px solid #714e835e; outline-offset: 3px; }
+.atlas #media-list.exhibits .thumb:focus-visible { outline-color: var(--panel-accent); }
+
+@media (max-width: 550px) {
+  .atlas main:has(.chamber) > section.manual { padding: 16px; }
+  .exhibit-selector button { min-height: 36px; }
+}
+.atlas .model-credit { color: #a3c3d1; margin-top: 8px; }

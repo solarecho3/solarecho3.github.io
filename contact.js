@@ -1,0 +1,216 @@
+const canvas = document.querySelector("#human");
+const ctx = canvas.getContext("2d");
+const cover = document.querySelector(".chamber");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const tau = Math.PI*2;
+let yaw = -.21;
+let exhibit = 3;
+let motionTime = 0;
+const ease = value => {
+  const t = Math.max(0, Math.min(1, value));
+  return t * t * (3 - 2 * t);
+};
+// Search, acquire, dwell on contact, transmit, and return to the search pose.
+const beats = [
+  // Seconds, shoulder, elbow, head, camera, beacon offset, charge
+  [0,   -.18, -.21, -.25, -.08, .85, .1],
+  [1.7, -.17, -.20,  .17,  .09, .85, .2],
+  [3.2,  .02,  .06,  .22,  .15,   0, .72],
+  [4.7,  .04,  .13,  .19,  .10,   0, 1],
+  [5.6,  .02,  .08,  .07,  .03,   0, .35],
+  [7.4, -.09, -.10, -.14, -.04, .58, .17],
+  [9,   -.18, -.21, -.25, -.08, .85, .1]
+];
+function motionAt(seconds) {
+  const t = seconds % beats.at(-1)[0];
+  const i = beats.findIndex(beat => beat[0] > t);
+  const a = beats[i - 1], b = beats[i];
+  const blend = ease((t - a[0]) / (b[0] - a[0]));
+  return [...a.slice(1).map((v, j) => v + (b[j + 1] - v) * blend), t];
+}
+function articulate([x,y,z], shoulder, elbow, head) {
+  const upper = ease((x - 1.5) / 1.65);
+  const forearm = ease((x - 3.15) / .55) * ease((y - 3.7) / 1.15);
+  if (forearm) {
+    const angle = elbow * forearm;
+    const dx = x - 3.45, dy = y - 3.8;
+    x = 3.45 + dx * Math.cos(angle) - dy * Math.sin(angle);
+    y = 3.8 + dx * Math.sin(angle) + dy * Math.cos(angle);
+  }
+  if (upper) {
+    const angle = shoulder * upper;
+    const dx = x - 1.65, dy = y - 5.25;
+    x = 1.65 + dx * Math.cos(angle) - dy * Math.sin(angle);
+    y = 5.25 + dx * Math.sin(angle) + dy * Math.cos(angle);
+  }
+  const neck = ease((y - 5.8) / 1.1) * (1 - ease((Math.abs(x) - 1.05) / .6));
+  const angle = head * neck;
+  return [x * Math.cos(angle) + (z - .4) * Math.sin(angle), y,
+    .4 - x * Math.sin(angle) + (z - .4) * Math.cos(angle)];
+}
+function drawPortal(x, y, radius, hue, strength) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-.34);
+  ctx.lineWidth = .8;
+  for (let i = 0; i < 28; i++) {
+    const angle = i * tau / 28;
+    const arc = Math.cos(angle * 3) * .12;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, radius * (1 + arc), radius * (.63 + arc), angle, .55, 2.45);
+    ctx.strokeStyle = `hsla(${hue + i * 1.8},90%,65%,${strength * (.15 + .11 * Math.sin(angle))})`;
+    ctx.stroke();
+    ctx.fillStyle = i % 4 ? "#78c8e1" : "#ef9acf";
+    ctx.globalAlpha = strength * .55;
+    ctx.fillRect(Math.cos(angle) * radius * 1.08, Math.sin(angle) * radius * .74, i % 4 ? 1 : 2, 1);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+function line(points,color,fill){
+  ctx.beginPath(); points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+  if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+  ctx.strokeStyle=color;ctx.stroke();
+}
+function draw(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
+  canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
+  ctx.fillStyle="#030509";ctx.fillRect(0,0,w,h);
+  const scroll = cover ? Math.min(1, Math.max(0, scrollY / (cover.offsetHeight * .82))) : 1;
+  const phase = document.body.dataset.encounter;
+  const travel = reducedMotion.matches ? Number(!cover || Boolean(phase && phase !== "top")) : scroll * scroll * (3 - 2 * scroll);
+  const wide = w >= 780;
+  const scale = (cyberneticFigure ? Math.min(h / 18.8, w / 14.3) : Math.min(h / 11.8, w / 10.7))
+    * (1 - travel * (wide ? .35 : .08));
+  const centerX = w * (.47 - (wide ? .24 : .05) * travel);
+  const centerY = h * (.54 - .025 * travel);
+  const hue = phase === "career" ? 162 : phase === "media" ? 245 + exhibit * 5 : phase === "journal" ? 193 : 210;
+  const [shoulder, elbow, head, turn, gap, charge, beat] = cover && !reducedMotion.matches
+    ? motionAt(motionTime) : [0, 0, 0, 0, 0, .6, 0];
+  const angle = yaw + turn;
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const project=point=>{
+    const [x,y,z] = articulate(point,shoulder,elbow,head);
+    return [centerX+(x*cos+z*sin)*scale,centerY-(y-3.9)*scale+z*scale*.055,z*cos-x*sin];
+  };
+  for(let i=0;i<720;i++){let x=(Math.sin(i*76.3)*5347%1+1)%1*w,y=(Math.cos(i*52.9)*7261%1+1)%1*h;ctx.fillStyle=i%8?'#47515a':'#939482';ctx.fillRect(x,y,1,1)}
+  for(let i=-16;i<=16;i++){line([[w*.51+i*w*.016,h*.47],[w*.51+i*w*.24,h]],'#16404b');line([[w*.51+i*w*.016,h*.41],[w*.51+i*w*.24,0]],'#112732')}
+  for(let i=0;i<15;i++){const t=(i/14)**2;line([[0,h*(.47+t*.53)],[w,h*(.47+t*.53)]],'#163039');line([[0,h*.41*(1-t)],[w,h*.41*(1-t)]],'#102530')}
+  const portalY = centerY - 1.9 * scale;
+  const bloom = ctx.createRadialGradient(centerX, portalY, 0, centerX, portalY, Math.max(1, scale * 6));
+  bloom.addColorStop(0, `hsla(${hue},84%,42%,.17)`);
+  bloom.addColorStop(1, `hsla(${hue},84%,42%,0)`);
+  ctx.fillStyle = bloom;
+  ctx.fillRect(0,0,w,h);
+  drawPortal(centerX, portalY, scale * 3.45, hue, .7 + scroll * .3);
+  const ring=(x,y,rx,ry,color,angle=0)=>{ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,tau);ctx.strokeStyle=color;ctx.stroke()};
+  const ringY = cyberneticFigure ? centerY + 7.4 * scale
+    : h * .88 * (1 - travel) + (centerY + 4 * scale) * travel;
+  for(let i=0;i<48;i++)ring(centerX,ringY,(2+i*.056)*scale,(.27+i*.011)*scale,'hsla('+ (195+i*2.5)+',95%,58%,.42)');
+  let touch;
+  if (cyberneticFigure) {
+    const reach = 1 - ease(gap / .85);
+    const transmit = ease((beat - 4.02) / .68) * (1 - ease((beat - 5.1) / .7));
+    touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit);
+  } else {
+    const vertices=anatomy.p.map(project);
+    const faces=anatomy.f.map(f=>({f,z:f.reduce((n,i)=>n+vertices[i][2],0)/f.length})).sort((a,b)=>a.z-b.z);
+    ctx.lineWidth=Math.max(.45,scale*.009);
+    for(const {f,z} of faces){
+      const [x,y]=anatomy.p[f[0]],light=Math.min(72,Math.max(17,38+z*11+8*Math.sin(y*3+x)));
+      const hue=x>2.5?185+(x-2.5)*62:203+15*Math.sin(x*2+y*.9);
+      line(f.map(i=>vertices[i]),'hsl('+hue+' 87% '+light+'%)','#040b13');
+    }
+    touch = project(anatomy.touch);
+  }
+  const [touchX,touchY]=touch;
+  const tx = touchX + gap * scale * .53;
+  const ty = touchY - gap * scale;
+  const r = scale * (.55 + .11 * charge), cy = ty - r * .92;
+  const wave = (beat - 4.7) / 1.9;
+  if (wave > 0 && wave < 1) {
+    for (let i = 0; i < 3; i++) {
+      const pulse = wave - i * .085;
+      if (pulse <= 0) continue;
+      const radius = scale * (.4 + pulse * 6.5);
+      ring(tx, ty, radius, radius * .44, `hsla(${288 - pulse * 105},100%,74%,${(1 - pulse) * .6})`, -.2);
+    }
+  }
+  if (scroll > .12 && wide) {
+    const anchor = w * .39;
+    const end = Math.max(anchor + 24, tx + scale * 1.7);
+    const signal = `hsla(${hue},92%,72%,${.59 * scroll})`;
+    for (let i = -3; i <= 3; i++) {
+      const offset = i * 4;
+      line([[tx, ty], [anchor, ty + offset], [anchor + 24, ty + 34 + offset], [end, ty + 34 + offset]], signal);
+    }
+  }
+  const halo=ctx.createRadialGradient(tx,cy,0,tx,cy,r*2.4);halo.addColorStop(0,`rgba(255,147,238,${.38+charge*.42})`);halo.addColorStop(.35,'#ec18af53');halo.addColorStop(1,'#db13bf00');ctx.fillStyle=halo;ctx.fillRect(tx-r*2.4,cy-r*2.4,r*4.8,r*4.8);
+  ctx.lineWidth=1;
+  for(let i=0;i<19;i++){const a=i*tau/18;line([[tx+r*Math.cos(a),cy-r*.38+r*.24*Math.sin(a)],[tx,ty]],'#ff61d5ad')}
+  for(let i=1;i<=12;i++){let k=i/12;ring(tx,ty-(ty-cy+r*.38)*k,r*k,r*.24*k,'#ff62ddc0')}
+  ctx.fillStyle='#fff3fd';ctx.fillRect(tx-2,ty-2,4,4);
+}
+let frame=0;
+function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
+cover?.querySelector(".stage").addEventListener("pointermove", event => {
+  if (reducedMotion.matches || event.pointerType === "touch") return;
+  yaw = -.21 + .38 * ((event.clientX - canvas.getBoundingClientRect().left) / canvas.clientWidth - .5);
+  queue();
+});
+let lastScroll = -1;
+function followScroll() {
+  const scroll = Math.min(cover.offsetHeight, Math.max(0, scrollY));
+  cover.classList.toggle("inside", scroll > cover.offsetHeight * .6);
+  if (reducedMotion.matches) return;
+  if (scroll === lastScroll) return;
+  lastScroll = scroll;
+  queue();
+}
+if (cover) {
+  window.addEventListener("scroll", followScroll, { passive: true });
+  followScroll();
+}
+for (const image of document.querySelectorAll("#media-list .thumb img")) {
+  const hideThumb = () => { image.closest(".thumb").hidden = true; };
+  image.addEventListener("error", hideThumb, { once: true });
+  if (image.complete && !image.naturalWidth) hideThumb();
+}
+reducedMotion.addEventListener("change", queue);
+document.addEventListener("encounter", queue);
+document.addEventListener("exhibit", event => {
+  exhibit = event.detail;
+  queue();
+});
+new ResizeObserver(queue).observe(canvas);draw();
+if (cover) {
+  const control = document.querySelector("#motion-toggle");
+  let paused = false;
+  let animation = 0;
+  let last = null;
+  function tick(now) {
+    animation = requestAnimationFrame(tick);
+    if (last === null) last = now;
+    const dt = now - last;
+    if (dt < 42) return;
+    motionTime += Math.min(dt, 160) / 1000;
+    last = now;
+    queue();
+  }
+  function syncMotion() {
+    control.hidden = reducedMotion.matches;
+    control.textContent = paused ? "▶" : "Ⅱ";
+    control.setAttribute("aria-label", paused ? "Play wireframe motion" : "Pause wireframe motion");
+    const run = !paused && !reducedMotion.matches && !document.hidden;
+    if (run && !animation) animation = requestAnimationFrame(tick);
+    if (!run) {
+      cancelAnimationFrame(animation);
+      animation = 0;
+      last = null;
+    }
+  }
+  control.addEventListener("click", () => { paused = !paused; syncMotion(); });
+  reducedMotion.addEventListener("change", syncMotion);
+  document.addEventListener("visibilitychange", syncMotion);
+  syncMotion();
+}

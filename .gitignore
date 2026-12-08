@@ -6,3 +6,13 @@ __pycache__/
 drafts/
 terrain.html
 terrain.js
+manuscript.css
+manuscript.js
+manuscript/
+jupiter/
+blackhole/
+textures/
+
+# Swarm coordination. Local only. GitHub Pages publishes every uploaded file.
+SWARM.md
+swarm/
