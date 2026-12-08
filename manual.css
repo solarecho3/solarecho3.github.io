@@ -108,6 +108,9 @@ body.atlas:has(.chamber), body.atlas.leaf {
   font-family: var(--interface-font);
   font-size: 10px;
 }
+.atlas .spine small {
+  font-size: 12px;
+}
 .atlas .stage .chapter {
   max-width: min(36rem, 70%);
   font-size: 10px;
