@@ -141,9 +141,10 @@ body.atlas:has(.chamber), body.atlas.leaf {
   outline-offset: 3px;
 }
 .atlas #contact-links {
-  position: absolute;
+  position: fixed;
   bottom: 3%;
-  left: 2%;
+  left: calc(var(--spine-width) + (100% - var(--spine-width)) * 0.02);
+  z-index: 4;
   display: flex;
   gap: 0;
   padding: 2px;
@@ -163,7 +164,6 @@ body.atlas:has(.chamber), body.atlas.leaf {
   color: #ffc0f1;
   background: #362445;
 }
-.atlas .chamber.inside #contact-links { visibility: hidden; }
 @media (max-width: 550px) {
   .atlas .chamber .spine h1 { font-size: clamp(25px, 6.6vw, 37px); }
 }
