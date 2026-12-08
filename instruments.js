@@ -51,7 +51,7 @@
     ctx.stroke();
   }
 
-  const career = attach("career", "Field / Intelligence / Larx");
+  const career = attach("career", "Combat / Intelligence / Software");
   frame(career.ctx, mint);
   const roles = [[26,49], [75,37], [123,21]];
   stroke(career.ctx, [[9,58], ...roles, [143,12]], mint);
