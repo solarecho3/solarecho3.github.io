@@ -235,6 +235,7 @@
     function next() {
       if (index >= urls.length) return;
       var script = document.createElement("script");
+      script.async = false;
       script.src = urls[index];
       index += 1;
       script.onload = next;
