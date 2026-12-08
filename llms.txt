@@ -49,6 +49,7 @@ The Larx entry’s prose is in `essays/larx.html`, in the textarea with id `essa
 - Ranger School (April 2009): Received the CSM Robert Spencer Enlisted Leadership Award, Ranger Class 04-09.
 - Graduated Special Forces Combat Diver Qualification Course (April 2008): Earned the Special Operations Diver Badge.
 - Graduated Special Forces Qualification Course (July 2007): Distinguished Honor Graduate of the Special Forces Communications Sergeant Course, with the highest academic rating throughout the course.
+- Graduated Army Airborne School (April 2006)
 - Began Special Forces training (March 2006)
 - Selected for Special Forces (April 2005)
 - Joined the Army (August 2003)
