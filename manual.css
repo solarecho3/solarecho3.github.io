@@ -110,7 +110,7 @@ body.atlas:has(.chamber), body.atlas.leaf {
 }
 .atlas .stage .chapter {
   max-width: min(36rem, 70%);
-  font-size: 13px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.45;
