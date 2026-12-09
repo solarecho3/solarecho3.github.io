@@ -69,15 +69,6 @@
   box-shadow: 0 0 16px #af50b92e, inset 0 0 12px #dc89fa23;
 }
 .exhibit-selector button:focus-visible { outline: 2px solid #ffb7fb; outline-offset: 2px; }
-.media-rotation {
-  appearance: none;
-  background: #0b1323;
-  border: 1px solid #37546a;
-  color: #d1e9f7;
-  padding: 7px 8px;
-  font: 10px/1.2 var(--data);
-  cursor: pointer;
-}
 .atlas #media-list.exhibits { display: block; }
 .atlas #media-list.exhibits > article[hidden] { display: none; }
 .atlas #media-list.exhibits > article { padding: 0; border: 0; }
@@ -159,12 +150,6 @@
   padding: 0 3px;
   text-transform: uppercase;
   text-align: right;
-}
-.atlas .media-rotation {
-  grid-column: 1;
-  justify-self: start;
-  align-self: start;
-  margin-top: 6px;
 }
 .atlas #career :is(.spread, .fold) {
   position: relative;

@@ -142,7 +142,7 @@ body.atlas.leaf.explorer {
   cursor: pointer;
 }
 .atlas .chamber.inside #motion-toggle { visibility: hidden; }
-.atlas #motion-toggle:focus-visible, .atlas .media-rotation:focus-visible {
+.atlas #motion-toggle:focus-visible {
   outline: 2px solid #ff86de;
   outline-offset: 3px;
 }
