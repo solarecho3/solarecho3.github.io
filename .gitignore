@@ -1,4 +1,8 @@
 # Local only. GitHub Pages publishes every file that is uploaded.
+# Source models. The page loads model/hyper-web.js.
+model/*.blend
+model/*.blend1
+model/*.glb
 editor.html
 edit.bat
 edit.py
