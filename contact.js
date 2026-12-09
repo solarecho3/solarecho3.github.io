@@ -151,7 +151,7 @@ function draw(){
   if (cyberneticFigure) {
     const reach = 1 - ease(gap / .85);
     const transmit = ease((beat - 4.02) / .68) * (1 - ease((beat - 5.1) / .7));
-    touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit,shoulder,elbow,head,pitch);
+    touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit,shoulder,elbow,head,pitch,Boolean(cover && !reducedMotion.matches));
   } else {
     const vertices=anatomy.p.map(project);
     const faces=anatomy.f.map(f=>({f,z:f.reduce((n,i)=>n+vertices[i][2],0)/f.length})).sort((a,b)=>a.z-b.z);
@@ -181,7 +181,8 @@ function draw(){
   const halo=ctx.createRadialGradient(tx,cy,0,tx,cy,r*2.4);halo.addColorStop(0,`rgba(255,147,238,${.38+charge*.42})`);halo.addColorStop(.35,'#ec18af53');halo.addColorStop(1,'#db13bf00');ctx.fillStyle=halo;ctx.fillRect(tx-r*2.4,cy-r*2.4,r*4.8,r*4.8);
   ctx.lineWidth=1;
   for(let i=0;i<19;i++){const a=i*tau/18;line([[tx+r*Math.cos(a),cy-r*.38+r*.24*Math.sin(a)],[tx,ty]],'#ff61d5ad')}
-  for(let i=1;i<=12;i++){let k=i/12;ring(tx,ty-(ty-cy+r*.38)*k,r*k,r*.24*k,'#ff62ddc0')}
+  const singularityColor = cyberneticFigure?.singularityColor ?? "#ff62dd";
+  for(let i=1;i<=12;i++){let k=i/12;ring(tx,ty-(ty-cy+r*.38)*k,r*k,r*.24*k,singularityColor + "c0")}
   ctx.fillStyle='#fff3fd';ctx.fillRect(tx-2,ty-2,4,4);
 }
 let frame=0;
