@@ -223,6 +223,7 @@ function draw(){
   const hue = phase === "career" ? 162 : phase === "media" ? 245 + exhibit * 5 : phase === "journal" ? 193 : 210;
   const [shoulder, elbow, head, turn, gap, charge, beat] = cover && !reducedMotion.matches
     ? motionAt(motionTime) : [0, 0, 0, 0, 0, .6, 0];
+  const pulseTime = beat - 4.7;
   const angle = yaw + turn;
   const cos = Math.cos(angle), sin = Math.sin(angle);
   const project=point=>{
@@ -250,7 +251,7 @@ function draw(){
     const transmit = ease((beat - 4.02) / .68) * (1 - ease((beat - 5.1) / .7));
     const eyeCharge = ease((beat - 1.7) / 1.5) * (1 - ease((beat - 5.6) / 1.8));
     const terrainSignalTime = cover && !reducedMotion.matches ? motionTime : -1;
-    touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit,shoulder,elbow,head,pitch,eyeCharge,terrainSignalTime);
+    touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit,shoulder,elbow,head,pitch,eyeCharge,terrainSignalTime,pulseTime);
   } else {
     const vertices=anatomy.p.map(project);
     const faces=anatomy.f.map(f=>({f,z:f.reduce((n,i)=>n+vertices[i][2],0)/f.length})).sort((a,b)=>a.z-b.z);
@@ -267,7 +268,6 @@ function draw(){
   const tx = touchX + targetGap * scale * .53;
   const ty = touchY - targetGap * scale;
   const r = scale * (.55 + .11 * charge), cy = ty - r * .92;
-  const pulseTime = beat - 4.7;
   const singularityColor = cyberneticFigure?.singularityColor ?? "#ff62dd";
   const wave = pulseTime / 1.9;
   if (wave > 0 && wave < 1) {

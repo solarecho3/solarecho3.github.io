@@ -51,9 +51,10 @@ const cyberneticFigure = (() => {
   const reach = {value:0};
   const eyeContact = {value:0};
   const signalTime = {value:-1};
+  const spinePulse = {value:-1};
   const singularityColor = "#ff62dd";
   const material = new THREE.ShaderMaterial({
-    extensions:{derivatives:true},uniforms:{reach,eyeContact,signalTime,singularityTint:{value:new THREE.Color(singularityColor)}},side:THREE.DoubleSide,
+    extensions:{derivatives:true},uniforms:{reach,eyeContact,signalTime,spinePulse,singularityTint:{value:new THREE.Color(singularityColor)}},side:THREE.DoubleSide,
     vertexShader:`attribute vec3 reached, pigment, corner;
       attribute float socket, terrain;
       uniform float reach;
@@ -70,7 +71,7 @@ const cyberneticFigure = (() => {
     fragmentShader:`varying vec3 tint, edge;
       varying float socketMask, terrainMask;
       varying vec3 terrainPoint;
-      uniform float eyeContact, signalTime;
+      uniform float eyeContact, signalTime, spinePulse;
       float terrainSignal(vec3 point) {
         // Stagger the packets across diagonal lanes. Elevation bends the
         // phase over ridges and offsets the lower terrain from the table.
@@ -82,6 +83,27 @@ const cyberneticFigure = (() => {
         float head = smoothstep(.00,.045,phase) * (1. - smoothstep(.075,.20,phase));
         float laneFade = smoothstep(0.,.14,fract(across)) * (1. - smoothstep(.86,1.,fract(across)));
         return head * laneFade * mix(.62,1.,stagger);
+      }
+      float spinalPath(vec3 point) {
+        // Follow the vertebrae behind the ribs, narrowing toward the neck.
+        float center = .022 - .013*smoothstep(.04,.16,point.y);
+        float axis = 1.-smoothstep(.010,.031,abs(point.x-center));
+        float back = 1.-smoothstep(-.33,-.285,point.z);
+        float extent = smoothstep(-.235,-.185,point.y) * (1.-smoothstep(.125,.172,point.y));
+        return axis * back * extent;
+      }
+
+      float spineSpark(vec3 point, float charge) {
+        float down = .155 - point.y;
+        float clock = max(0.,signalTime);
+        float seed = floor(down*104.);
+        float travel = fract(down*6.4-clock*.54 + .47);
+        float glint = smoothstep(.015,.085,travel) * (1.-smoothstep(.085,.25,travel));
+        float response = down - spinePulse*.63;
+        float front = 1.-smoothstep(.012,.09,abs(response));
+        float grain = fract(sin(seed*71.29 + floor(clock*18.)*9.31)*472.17);
+        float crackle = (.36 + .64*grain) * front;
+        return glint*.52 + charge*(.22*glint + .78*crackle);
       }
       uniform vec3 singularityTint;
       void main(){
@@ -100,6 +122,14 @@ const cyberneticFigure = (() => {
         float socketLight = smoothstep(.28,.9,socketMask);
         vec3 eyeTint = mix(vec3(.21,.72,1.),singularityTint,eyeContact);
         float emission = mix(.64,1.24,eyeContact);
+        if (terrainMask < .5 && signalTime >= 0.) {
+          float charge = smoothstep(0.,.08,spinePulse) * (1.-smoothstep(.47,.92,spinePulse));
+          float filament = 1.-smoothstep(.12,1.05,nearest);
+          float sparkle = clamp(spinalPath(terrainPoint)*spineSpark(terrainPoint,charge)*filament,0.,1.);
+          vec3 spineTint = mix(vec3(.21,.72,1.),singularityTint,charge);
+          vec3 spineLight = min(spineTint * emission, vec3(1.)) * .90;
+          surface = mix(surface,max(surface,spineLight),sparkle);
+        }
         surface = mix(surface,eyeTint * emission,socketLight);
         surface += eyeTint * socketMask * (.06 + .19 * eyeContact);
         gl_FragColor=vec4(surface,1.);
@@ -217,7 +247,7 @@ const cyberneticFigure = (() => {
   return {
     fixedContact:true,
     singularityColor,
-    draw(ctx,w,h,x,y,scale,yaw,amount,_transmit,_shoulder,_elbow,_head,pitch = 0, eyeCharge = 0, terrainSignalTime = -1) {
+    draw(ctx,w,h,x,y,scale,yaw,amount,_transmit,_shoulder,_elbow,_head,pitch = 0, eyeCharge = 0, terrainSignalTime = -1, pulseTime = -1) {
       if(renderer.domElement.width!==w || renderer.domElement.height!==h) {
         renderer.setSize(w,h,false);
         Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});
@@ -229,6 +259,7 @@ const cyberneticFigure = (() => {
       reach.value=amount;
       eyeContact.value = eyeCharge;
       signalTime.value = terrainSignalTime;
+      spinePulse.value = pulseTime;
       moveInhabitants(terrainSignalTime);
       renderer.render(scene,camera);
       ctx.drawImage(renderer.domElement,0,0,w,h);
