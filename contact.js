@@ -172,29 +172,46 @@ function drawLeads(originX, originY, width, height, pulseTime, pulseColor) {
 }
 function drawCelestialPass(width, height, time) {
   const seconds = time % 28;
+  const cycle = Math.floor(time / 28);
   const meteor = seconds < 11;
-  const progress = meteor ? (seconds - 5) / 3.2 : (seconds - 15.5) / 7;
+  const sample = offset => {
+    const value = Math.sin((cycle + 1)*78.233 + offset*21.17)*43758.5453;
+    return value - Math.floor(value);
+  };
+  const launch = meteor ? 4.1 + sample(1)*1.6 : 14.8 + sample(2)*1.7;
+  const duration = meteor ? 2.8 + sample(3)*.9 : 5.8 + sample(4)*1.6;
+  const progress = (seconds - launch) / duration;
   if (progress <= 0 || progress >= 1) return;
   const fade = ease(progress / .19) * ease((1 - progress) / .22);
 
   ctx.save();
   ctx.globalAlpha = fade;
   if (meteor) {
-    const x = width * (.10 + .39 * progress);
-    const y = height * (.14 + .12 * progress);
+    const direction = sample(5) < .5 ? 1 : -1;
+    const offset = .08 + sample(6)*.14;
+    const distance = .31 + sample(7)*.19;
+    const startY = .115 + sample(8)*.09;
+    const slope = -.047 + sample(9)*.17;
+    const x = width * (direction > 0 ? offset + distance*progress : 1 - offset - distance*progress);
+    const y = height * (startY + slope*progress);
     const tail = Math.min(45, width * .10);
-    const rise = tail * .12 * height / (.39 * width);
-    const trail = ctx.createLinearGradient(x - tail, y - rise, x, y);
+    const rise = tail * slope * height / (distance * width);
+    const tailX = x - direction*tail;
+    const trail = ctx.createLinearGradient(tailX, y - rise, x, y);
     trail.addColorStop(0, "#90bdd800");
     trail.addColorStop(.70, "#90bdd863");
     trail.addColorStop(1, "#c6deebbc");
     ctx.lineWidth = 1;
-    line([[x - tail, y - rise], [x, y]], trail);
+    line([[tailX, y - rise], [x, y]], trail);
     ctx.fillStyle = "#d0e5f0c7";
     ctx.fillRect(x - .75, y - .75, 1.5, 1.5);
   } else {
-    const x = width * (.91 - .27 * progress);
-    const y = height * (.20 + .046 * progress);
+    const direction = sample(10) < .67 ? -1 : 1;
+    const offset = .09 + sample(11)*.14;
+    const distance = .20 + sample(12)*.14;
+    const x = width * (direction > 0 ? offset + distance*progress : 1 - offset - distance*progress);
+    const y = height * (.15 + sample(13)*.10 + (sample(14)-.5)*.13*progress
+      + Math.sin(progress*Math.PI)*.018);
     const radius = Math.max(3.2, Math.min(5.4, width * .005));
     ctx.beginPath();
     ctx.arc(x,y,radius,0,tau);

@@ -214,6 +214,31 @@ const cyberneticFigure = (() => {
       animate(clock + phase*10,moving);
     }
   }
+  const satelliteGroup = new THREE.Group();
+  satelliteGroup.name = "Terrain satellites";
+  model.add(satelliteGroup);
+  const satellites = [
+    {center:[-.23,.065,.24], radius:[.14,.058], tilt:.020, period:29, phase:.85},
+    {center:[.24,.027,.23], radius:[.13,.074], tilt:.016, period:-34, phase:2.66},
+    {center:[.25,-.225,.35], radius:[.12,.059], tilt:.014, period:25, phase:4.35}
+  ].map(orbit => ({
+    ...orbit,
+    trace: sketch(satelliteGroup, [
+      [[-.007,0,0],[0,.0035,0],[.007,0,0],[0,-.0035,0],[-.007,0,0]],
+      [[-.013,0,-.002],[-.008,0,-.002]],
+      [[.008,0,.002],[.013,0,.002]]
+    ],faintTrace)
+  }));
+  function orbitSatellites(time) {
+    const seconds = Math.max(0,time);
+    for (const {center,radius,tilt,period,phase,trace} of satellites) {
+      const angle = seconds * 2*Math.PI / period + phase;
+      trace.position.set(center[0] + Math.cos(angle)*radius[0],
+        center[1] + Math.sin(angle + .45)*tilt,
+        center[2] + Math.sin(angle)*radius[1]);
+      trace.rotation.set(.18, -.34*Math.sin(angle), .28*Math.cos(angle));
+    }
+  }
   const [a,b,c]=hyperModel.target;
   const target=new THREE.Vector3(a,c,-b);
   const eyeCenters = (hyperModel.eyeCenters ?? []).map(([x,y,z]) => new THREE.Vector3(x,z,-y));
@@ -261,6 +286,7 @@ const cyberneticFigure = (() => {
       signalTime.value = terrainSignalTime;
       spinePulse.value = pulseTime;
       moveInhabitants(terrainSignalTime);
+      orbitSatellites(terrainSignalTime);
       renderer.render(scene,camera);
       ctx.drawImage(renderer.domElement,0,0,w,h);
       drawEyeGlow(ctx,w,h);
