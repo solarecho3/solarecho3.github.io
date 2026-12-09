@@ -293,58 +293,128 @@ const cyberneticFigure = (() => {
     return lines;
   }
 
-  const weather = roverRoutes.slice(0,2).map(({route}, index) => {
+  // Project each landscape onto a small height field once. Keep the upper
+  // surface at each sample so rain cannot land on the underside of a slab.
+  const fields = [new Map(),new Map()];
+  const step = .009;
+  const vertices = triangles.attributes.position;
+  const A = new THREE.Vector3(), B = A.clone(), C = A.clone();
+  for (let i=0;i<terrain.length;i+=3) {
+    if (!terrain[i]) continue;
+    A.fromBufferAttribute(vertices,i);
+    B.fromBufferAttribute(vertices,i+1);
+    C.fromBufferAttribute(vertices,i+2);
+    const field = fields[Number((A.y+B.y+C.y)/3 < -.22)];
+    const dx=B.x-A.x, dz=B.z-A.z, ex=C.x-A.x, ez=C.z-A.z;
+    const det=dx*ez-dz*ex;
+    if (Math.abs(det)<1e-10) continue;
+    for (let u=Math.ceil(Math.min(A.x,B.x,C.x)/step);u*step<=Math.max(A.x,B.x,C.x);u++) {
+      for (let v=Math.ceil(Math.min(A.z,B.z,C.z)/step);v*step<=Math.max(A.z,B.z,C.z);v++) {
+        const x=u*step, z=v*step;
+        const f=((x-A.x)*ez-(z-A.z)*ex)/det, g=(dx*(z-A.z)-dz*(x-A.x))/det;
+        if (f<0 || g<0 || f+g>1) continue;
+        const y=A.y+f*(B.y-A.y)+g*(C.y-A.y);
+        const key=u*512+v;
+        if (!field.has(key) || field.get(key).y<y) field.set(key,{x,y,z,key});
+      }
+    }
+  }
+
+  // A shared miniature year, with independent fronts on the two landscapes.
+  const seasons = [
+    // precipitation probability, thunder probability, snow line, ridge preference
+    [.84,.18,.69,.57], // spring
+    [.51,.76,1.1,.23], // summer
+    [.86,.12,.78,.66], // autumn
+    [.78,0,-.1,.78]    // winter
+  ];
+  const yearStart = Math.random()*160;
+  const weather = fields.map((field,index) => {
+    const sites = [...field.values()].sort((a,b)=>a.y-b.y);
+    const plain = sites[Math.floor(sites.length*.35)].y;
+    const relief = Math.max(.03,sites[Math.floor(sites.length*.99)].y-plain);
+    const plains=[], slopes=[[],[]];
+    for (const site of sites) {
+      site.height = Math.max(0,Math.min(1,(site.y-plain)/relief));
+      const west=field.get(site.key-1536), east=field.get(site.key+1536);
+      if (!west || !east || !field.has(site.key-3) || !field.has(site.key+3)) continue;
+      const rise = east.y-west.y;
+      if (site.height<.2 && Math.abs(rise)<.009) plains.push(site);
+      if (site.height>.24 && Math.abs(rise)>.008) slopes[Number(rise>0)].push(site);
+    }
     const group = new THREE.Group();
     group.name = index ? "Lower terrain weather" : "Table weather";
     model.add(group);
-    const center = route.reduce((total,point) => total.add(point),new THREE.Vector3())
-      .multiplyScalar(1/route.length);
     const cloud = new THREE.Sprite(new THREE.SpriteMaterial({
       map:cloudMap, transparent:true, depthWrite:false
     }));
-    const size = index ? .105 : .155;
-    const altitude = index ? .074 : .105;
-    cloud.scale.set(size,size*.50,1);
     group.add(cloud);
-    // Use the sampled rover path for ground heights so drops end at the terrain.
-    const ground = Array.from({length:28},(_,i) => route[Math.floor(i*route.length/28)]);
-    const rain = weatherLines(group,ground.length,0x9ac2df);
+    const rain = weatherLines(group,36,0x9ac2df);
     const bolt = weatherLines(group,7,0xd8e8ff);
-    return {center,cloud,ground,rain,bolt,altitude,offset:index*17};
+    return {sites,plains,slopes,cloud,rain,bolt,index,end:-1};
   });
+
+  function newFront(cell,clock) {
+    const {sites,plains,slopes,cloud,rain,index} = cell;
+    const season = Math.floor((clock+yearStart)/40)%4;
+    const [wet,thunder,snowLine,ridge] = seasons[season];
+    const wind = Math.random()<.5 ? -1 : 1;
+    const uphill = Math.random()<ridge;
+    const pool = uphill ? slopes[Number(wind>0)] : plains;
+    const pick = list => list[Math.floor(Math.random()*list.length)];
+    const center = pick(pool.length ? pool : sites);
+    const size = (index ? .091 : .132)*(.85+Math.random()*.39);
+    const nearby = sites.filter(p=>((p.x-center.x)/size)**2+((p.z-center.z)*1.6/size)**2<.115);
+    const ground = Array.from({length:36},()=>pick(nearby));
+    const snow = center.height>=snowLine;
+    const shower = Math.random()<wet+(uphill ? .1 : -.05);
+    const duration = 10+Math.random()*13;
+    const start = clock===0 ? -duration*.3 : clock;
+    const ceiling = nearby[nearby.length-1].y+size*(uphill ? .43 : .63);
+    cloud.scale.set(size,size*(season===2 ? .36 : .51),1);
+    cloud.material.color.setHex([0xe1faff,0xfff1de,0xc0cce0,0xe1eaff][season]);
+    rain.material.color.setHex(snow ? 0xe0f6ff : 0x9ac2df);
+    Object.assign(cell,{center,ground,ceiling,snow,shower,start,duration,season,
+      end:start+duration+Math.random()*(season===1 ? 9 : 4),
+      travel:wind*size*(uphill ? .15 : .36),
+      strike:shower && !snow && Math.random()<thunder ? duration*(.36+Math.random()*.32) : Infinity,
+      target:pick(nearby)});
+  }
 
   function updateWeather(time) {
     const clock = Math.max(0,time);
-    for (const {center,cloud,ground,rain,bolt,altitude,offset} of weather) {
-      const phase = (clock+offset)%44;
-      const storm = time < 0 ? 0 : Math.max(0,Math.min(1,(phase-5)/3,(22-phase)/5));
-      const drift = Math.sin(clock*.23+offset)*.016;
-      const ceiling = center.y+altitude;
-      cloud.position.set(center.x+drift,ceiling,center.z+.022);
-      cloud.material.opacity = .48 + .38*storm;
+    for (const cell of weather) {
+      if (clock>=cell.end || clock<cell.start) newFront(cell,clock);
+      const {center,cloud,ground,rain,bolt,ceiling,snow,target} = cell;
+      const age = clock-cell.start, phase = age/cell.duration;
+      const opacity = Math.max(0,Math.min(1,phase*5,(1-phase)*5));
+      const storm = time<0 || !cell.shower ? 0 : Math.max(0,Math.min(1,(phase-.17)*6,(.85-phase)*5));
+      const drift = (phase-.5)*cell.travel;
+      cloud.position.set(center.x+drift,ceiling,center.z);
+      cloud.material.opacity = opacity*(.55+.33*storm);
 
       rain.visible = storm > .015;
       if (rain.visible) {
         const points = rain.geometry.attributes.position;
         for (const [i,floor] of ground.entries()) {
-          const fall = 1-((clock*(.96+(i%5)*.09)+i*.618)%1);
+          const fall = 1-((clock*(snow ? .28 : 1.17)*(.8+(i%7)*.07)+i*.618)%1);
           const y = floor.y + (ceiling-floor.y)*fall;
-          const x = floor.x + drift*fall;
-          const z = floor.z + .022*fall;
-          points.setXYZ(i*2,x,y,z);
-          points.setXYZ(i*2+1,x+.003,Math.max(floor.y,y-.015),z-.003);
+          const gust = snow ? .005*Math.sin(clock*2+i)*fall : 0;
+          const x = floor.x + (drift-cell.travel*.11)*fall+gust;
+          points.setXYZ(i*2,x,y,floor.z);
+          points.setXYZ(i*2+1,x+cell.travel*(snow ? .018 : .05),
+            Math.max(floor.y,y-(snow ? .0028 : .014)),floor.z);
         }
         points.needsUpdate = true;
-        rain.material.opacity = storm*.53;
+        rain.material.opacity = storm*(snow ? .81 : .52);
       }
 
-      const strike = phase-14;
+      const strike = age-cell.strike;
       const flash = Math.max(0,1-strike/.13)*Number(strike>=0)
         + Math.max(0,1-(strike-.19)/.09)*Number(strike>=.19)*.42;
       bolt.visible = time >= 0 && flash > 0;
       if (bolt.visible) {
         const points = bolt.geometry.attributes.position;
-        const target = ground[offset ? 17 : 7];
         const tip = (part, bend) => [
           THREE.MathUtils.lerp(cloud.position.x,target.x,part)+bend,
           THREE.MathUtils.lerp(ceiling,target.y,part),
