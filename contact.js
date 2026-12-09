@@ -170,23 +170,73 @@ function drawLeads(originX, originY, width, height, pulseTime, pulseColor) {
     }
   }
 }
+function drawDistantDisk(kind, x, y, r, tilt) {
+  ctx.translate(x,y);
+  ctx.rotate(tilt);
+  ctx.lineWidth = 1;
+  if (kind === "black hole") {
+    // The far side of the disk appears above the shadow through gravitational lensing.
+    ctx.strokeStyle = "#bcb7df76";
+    ctx.beginPath();
+    ctx.ellipse(0,0,r*1.78,r*.39,0,Math.PI,tau);
+    ctx.stroke();
+    ctx.strokeStyle = "#d9adb188";
+    ctx.beginPath();
+    ctx.ellipse(0,-r*.10,r*.97,r*1.06,0,Math.PI,tau);
+    ctx.stroke();
+    ctx.fillStyle = "#010208";
+    ctx.beginPath();
+    ctx.arc(0,0,r*.79,0,tau);
+    ctx.fill();
+    ctx.strokeStyle = "#e9c398a6";
+    ctx.beginPath();
+    ctx.ellipse(0,0,r*1.78,r*.39,0,0,Math.PI);
+    ctx.stroke();
+    return;
+  }
+  const ringed = kind === "ringed planet";
+  if (ringed) {
+    ctx.strokeStyle = "#93b2c173";
+    ctx.beginPath();
+    ctx.ellipse(0,0,r*1.82,r*.46,0,Math.PI,tau);
+    ctx.stroke();
+  }
+  ctx.fillStyle = ringed ? "#547e92" : "#182333";
+  ctx.beginPath();
+  ctx.arc(0,0,r,0,tau);
+  ctx.fill();
+  if (ringed) {
+    ctx.strokeStyle = "#c9bba29c";
+    ctx.beginPath();
+    ctx.ellipse(0,0,r*1.82,r*.46,0,0,Math.PI);
+    ctx.stroke();
+  } else {
+    ctx.beginPath();
+    ctx.arc(0,0,r,-1.3,1.15);
+    ctx.quadraticCurveTo(r*.22,0,r*Math.cos(-1.3),r*Math.sin(-1.3));
+    ctx.fillStyle = "#a0b5bfad";
+    ctx.fill();
+  }
+}
 function drawCelestialPass(width, height, time) {
   const seconds = time % 28;
   const cycle = Math.floor(time / 28);
-  const meteor = seconds < 11;
+  const fast = seconds < 11;
+  const quickObjects = ["meteor","comet","fragments"];
+  const distantObjects = ["black hole","crescent","ringed planet","crescent","ringed planet"];
+  const kind = fast ? quickObjects[cycle % quickObjects.length] : distantObjects[cycle % distantObjects.length];
   const sample = offset => {
     const value = Math.sin((cycle + 1)*78.233 + offset*21.17)*43758.5453;
     return value - Math.floor(value);
   };
-  const launch = meteor ? 4.1 + sample(1)*1.6 : 14.8 + sample(2)*1.7;
-  const duration = meteor ? 2.8 + sample(3)*.9 : 5.8 + sample(4)*1.6;
+  const launch = fast ? 4.1 + sample(1)*1.6 : 14.8 + sample(2)*1.7;
+  const duration = fast ? 2.8 + sample(3)*.9 : 5.8 + sample(4)*1.6;
   const progress = (seconds - launch) / duration;
   if (progress <= 0 || progress >= 1) return;
-  const fade = ease(progress / .19) * ease((1 - progress) / .22);
 
   ctx.save();
-  ctx.globalAlpha = fade;
-  if (meteor) {
+  ctx.globalAlpha = ease(progress / .19) * ease((1 - progress) / .22);
+  if (fast) {
     const direction = sample(5) < .5 ? 1 : -1;
     const offset = .08 + sample(6)*.14;
     const distance = .31 + sample(7)*.19;
@@ -194,17 +244,23 @@ function drawCelestialPass(width, height, time) {
     const slope = -.047 + sample(9)*.17;
     const x = width * (direction > 0 ? offset + distance*progress : 1 - offset - distance*progress);
     const y = height * (startY + slope*progress);
-    const tail = Math.min(45, width * .10);
+    const comet = kind === "comet";
+    const tail = Math.min(comet ? 60 : 45,width*.12);
     const rise = tail * slope * height / (distance * width);
     const tailX = x - direction*tail;
-    const trail = ctx.createLinearGradient(tailX, y - rise, x, y);
-    trail.addColorStop(0, "#90bdd800");
-    trail.addColorStop(.70, "#90bdd863");
-    trail.addColorStop(1, "#c6deebbc");
+    const trail = ctx.createLinearGradient(tailX,y-rise,x,y);
+    trail.addColorStop(0,"#90bdd800");
+    trail.addColorStop(.70,comet ? "#8abbb257" : "#90bdd863");
+    trail.addColorStop(1,comet ? "#c0ded5af" : "#c6deebbc");
     ctx.lineWidth = 1;
-    line([[tailX, y - rise], [x, y]], trail);
+    line([[tailX,y-rise],[x,y]],trail);
+    if (comet) {
+      line([[tailX,y-rise+4],[x-direction*tail*.43,y-rise*.4+1],[x,y]],trail);
+    } else if (kind === "fragments") {
+      line([[x-direction*tail*.66,y-rise*.66+6],[x-direction*tail*.22,y-rise*.22+6]],trail);
+    }
     ctx.fillStyle = "#d0e5f0c7";
-    ctx.fillRect(x - .75, y - .75, 1.5, 1.5);
+    ctx.fillRect(x-.75,y-.75,1.5,1.5);
   } else {
     const direction = sample(10) < .67 ? -1 : 1;
     const offset = .09 + sample(11)*.14;
@@ -212,16 +268,8 @@ function drawCelestialPass(width, height, time) {
     const x = width * (direction > 0 ? offset + distance*progress : 1 - offset - distance*progress);
     const y = height * (.15 + sample(13)*.10 + (sample(14)-.5)*.13*progress
       + Math.sin(progress*Math.PI)*.018);
-    const radius = Math.max(3.2, Math.min(5.4, width * .005));
-    ctx.beginPath();
-    ctx.arc(x,y,radius,0,tau);
-    ctx.fillStyle = "#182333";
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x,y,radius,-1.3,1.15);
-    ctx.quadraticCurveTo(x + radius*.22,y,x + radius*Math.cos(-1.3),y + radius*Math.sin(-1.3));
-    ctx.fillStyle = "#a0b5bfad";
-    ctx.fill();
+    const radius = Math.max(3.2,Math.min(5.4,width*.005));
+    drawDistantDisk(kind,x,y,radius*(kind === "black hole" ? 1.32 : 1),-.12+(sample(15)-.5)*.44);
   }
   ctx.restore();
 }

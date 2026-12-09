@@ -245,19 +245,19 @@ const cyberneticFigure = (() => {
   const launch = new THREE.Group();
   launch.name = "Terrain launch";
   launch.visible = false;
+  launch.scale.setScalar(.61);
   model.add(launch);
   const hull = trace.clone();
   hull.color.setHex(0xb7d3d1);
   sketch(launch, [
-    [[-.005,0,0],[-.004,.010,0],[0,.017,0],[.004,.010,0],[.005,0,0]],
-    [[-.006,.001,0],[0,.004,.002],[.006,.001,0]]
+    [[-.003,.002,0],[0,.014,0],[.003,.004,0]],
+    [[0,.009,0],[0,.002,0]]
   ],hull);
   const exhaust = faintTrace.clone();
   exhaust.color.setHex(0xc6b68e);
   const wake = sketch(launch, [
-    [[0,-.003,0],[.001,-.014,0],[0,-.027,0]],
-    [[-.003,-.004,0],[-.002,-.013,0]],
-    [[.003,-.004,0],[.003,-.009,0]]
+    [[0,-.002,0],[.001,-.010,0],[0,-.022,0]],
+    [[-.002,-.005,0],[-.001,-.012,0]]
   ],exhaust);
   function flyLaunch(time, width, height) {
     const cycleLength = 41;
