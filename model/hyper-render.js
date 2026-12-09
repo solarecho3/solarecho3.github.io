@@ -62,9 +62,9 @@ const cyberneticFigure = (() => {
         vec3 surface = mix(vec3(.009,.026,.044),tint,ink);
         float socketLight = smoothstep(.28,.9,socketMask);
         vec3 eyeTint = mix(vec3(.21,.72,1.),singularityTint,eyeContact);
-        float emission = mix(.42,1.,eyeContact);
+        float emission = mix(.64,1.24,eyeContact);
         surface = mix(surface,eyeTint * emission,socketLight);
-        surface += eyeTint * socketMask * (.035 + .13 * eyeContact);
+        surface += eyeTint * socketMask * (.06 + .19 * eyeContact);
         gl_FragColor=vec4(surface,1.);
       }`
   });
@@ -74,13 +74,14 @@ const cyberneticFigure = (() => {
   const target=new THREE.Vector3(a,c,-b);
   const eyeCenters = (hyperModel.eyeCenters ?? []).map(([x,y,z]) => new THREE.Vector3(x,z,-y));
   const eyePosition = new THREE.Vector3();
-  const idleTint = new THREE.Color("#45b8ff");
+  const idleTint = new THREE.Color("#7bddff");
   const contactTint = new THREE.Color(singularityColor);
   const glowTint = new THREE.Color();
   function drawEyeGlow(ctx, width, height) {
     const intensity = eyeContact.value;
-    const radius = Math.max(1.5, model.scale.x * (.008 + .009 * intensity));
+    const radius = Math.max(1.5, model.scale.x * (.013 + .010 * intensity));
     const color = "#" + glowTint.copy(idleTint).lerp(contactTint, intensity).getHexString();
+    const alpha = value => Math.round(value * 255).toString(16).padStart(2, "0");
     ctx.save();
     ctx.globalCompositeOperation = "screen";
     for (const center of eyeCenters) {
@@ -89,8 +90,9 @@ const cyberneticFigure = (() => {
       ctx.translate(width/2 + eyePosition.x, height/2 - eyePosition.y);
       ctx.scale(1,.66);
       const glow = ctx.createRadialGradient(0,0,0,0,0,radius);
-      glow.addColorStop(0,color + (intensity > .6 ? "ff" : "bf"));
-      glow.addColorStop(.33,color + (intensity > .6 ? "a8" : "66"));
+      glow.addColorStop(0,color + alpha(.88 + .12 * intensity));
+      glow.addColorStop(.33,color + alpha(.55 + .28 * intensity));
+      glow.addColorStop(.64,color + alpha(.16 + .24 * intensity));
       glow.addColorStop(1,color + "00");
       ctx.fillStyle = glow;
       ctx.fillRect(-radius,-radius,2*radius,2*radius);
@@ -101,7 +103,7 @@ const cyberneticFigure = (() => {
   return {
     fixedContact:true,
     singularityColor,
-    draw(ctx,w,h,x,y,scale,yaw,amount,_transmit,_shoulder,_elbow,_head,pitch = 0, contactEnabled = false) {
+    draw(ctx,w,h,x,y,scale,yaw,amount,_transmit,_shoulder,_elbow,_head,pitch = 0, eyeCharge = 0) {
       if(renderer.domElement.width!==w || renderer.domElement.height!==h) {
         renderer.setSize(w,h,false);
         Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});
@@ -111,8 +113,7 @@ const cyberneticFigure = (() => {
       model.rotation.set(.24 + pitch,yaw,0,'YXZ');
       model.position.set(x-w/2,h/2-y+scale,0);
       reach.value=amount;
-      const contactBlend = contactEnabled ? Math.max(0, Math.min(1, (amount - .96) / .04)) : 0;
-      eyeContact.value = contactBlend * contactBlend * (3 - 2 * contactBlend);
+      eyeContact.value = eyeCharge;
       renderer.render(scene,camera);
       ctx.drawImage(renderer.domElement,0,0,w,h);
       drawEyeGlow(ctx,w,h);

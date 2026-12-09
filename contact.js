@@ -74,7 +74,40 @@ function line(points,color,fill){
   if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
   ctx.strokeStyle=color;ctx.stroke();
 }
-function drawLeads(originX, originY, width, height) {
+// Sample a short band by distance so it crosses bends without jumping.
+function drawCurrent(points, distance, tail, color, strength, flicker = 0) {
+  const band = [];
+  let traveled = 0;
+  for (let i = 1; i < points.length; i++) {
+    const [x, y] = points[i - 1];
+    const dx = points[i][0] - x, dy = points[i][1] - y;
+    const length = Math.hypot(dx, dy);
+    const from = Math.max(0, distance - tail - traveled);
+    const to = Math.min(length, distance - traveled);
+    if (length && to > from) {
+      const steps = flicker ? Math.ceil((to - from) / 7) : 1;
+      for (let j = 0; j <= steps; j++) {
+        const along = from + (to - from) * j / steps;
+        const jitter = j > 0 && j < steps ? 2 * Math.sin((traveled + along) * .71 + flicker) : 0;
+        band.push([x + (dx * along - dy * jitter) / length, y + (dy * along + dx * jitter) / length]);
+      }
+    }
+    traveled += length;
+  }
+  if (band.length < 2) return;
+  ctx.save();
+  ctx.globalAlpha = strength;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 12;
+  ctx.lineWidth = 3;
+  line(band, color);
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 1;
+  line(band, "#fff0fc");
+  ctx.restore();
+}
+
+function drawLeads(originX, originY, width, height, pulseTime, pulseColor) {
   const viewport = canvas.getBoundingClientRect();
   const visible = frames.map(frame => ({frame, rect: frame.getBoundingClientRect()}))
     .filter(({rect}) => rect.bottom > viewport.top + 10 && rect.top < viewport.top + height - 10);
@@ -90,6 +123,8 @@ function drawLeads(originX, originY, width, height) {
   const topEntry = originX > left && originY + 34 < top;
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 
+  const cableDuration = .52;
+  let junction;
   ctx.save();
   ctx.globalAlpha = .65;
   ctx.lineWidth = 1;
@@ -109,8 +144,31 @@ function drawLeads(originX, originY, width, height) {
     const [x, y] = points.at(-1);
     ctx.fillStyle = accent;
     ctx.fillRect(x - 2, y - 2, 4, 4);
+    if (!lane) junction = topEntry ? [x, top - 1] : [left - 1, y];
+    const laneTime = pulseTime - Math.abs(lane) * .027;
+    if (laneTime > 0 && laneTime < cableDuration * 1.25) {
+      const length = points.slice(1).reduce((sum, [px, py], i) =>
+        sum + Math.hypot(px - points[i][0], py - points[i][1]), 0);
+      drawCurrent(points, length * laneTime / cableDuration, Math.max(18, length * .22), pulseColor, 1);
+    }
   }
   ctx.restore();
+
+  const frameTime = pulseTime - cableDuration;
+  if (frameTime <= 0 || frameTime >= 1.15) return;
+  const corners = [[left - 1, top - 1], [right + 1, top - 1],
+    [right + 1, bottom + 1], [left - 1, bottom + 1]];
+  if (!topEntry) corners.unshift(corners.pop());
+  const forward = [junction, ...corners, junction];
+  const reverse = forward.slice().reverse();
+  const strength = 1 - ease(frameTime / 1.15);
+  const speed = Math.max(450, width * .63);
+  for (const path of [forward, reverse]) {
+    drawCurrent(path, frameTime * speed, 78 + 60 * frameTime, pulseColor, strength, frameTime * 70);
+    if (frameTime > .11) {
+      drawCurrent(path, (frameTime - .11) * speed, 52, accent, strength * .48, frameTime * 47);
+    }
+  }
 }
 function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
@@ -151,7 +209,8 @@ function draw(){
   if (cyberneticFigure) {
     const reach = 1 - ease(gap / .85);
     const transmit = ease((beat - 4.02) / .68) * (1 - ease((beat - 5.1) / .7));
-    touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit,shoulder,elbow,head,pitch,Boolean(cover && !reducedMotion.matches));
+    const eyeCharge = ease((beat - 1.7) / 1.5) * (1 - ease((beat - 5.6) / 1.8));
+    touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit,shoulder,elbow,head,pitch,eyeCharge);
   } else {
     const vertices=anatomy.p.map(project);
     const faces=anatomy.f.map(f=>({f,z:f.reduce((n,i)=>n+vertices[i][2],0)/f.length})).sort((a,b)=>a.z-b.z);
@@ -168,7 +227,9 @@ function draw(){
   const tx = touchX + targetGap * scale * .53;
   const ty = touchY - targetGap * scale;
   const r = scale * (.55 + .11 * charge), cy = ty - r * .92;
-  const wave = (beat - 4.7) / 1.9;
+  const pulseTime = beat - 4.7;
+  const singularityColor = cyberneticFigure?.singularityColor ?? "#ff62dd";
+  const wave = pulseTime / 1.9;
   if (wave > 0 && wave < 1) {
     for (let i = 0; i < 3; i++) {
       const pulse = wave - i * .085;
@@ -177,11 +238,10 @@ function draw(){
       ring(tx, ty, radius, radius * .44, `hsla(${288 - pulse * 105},100%,74%,${(1 - pulse) * .6})`, -.2);
     }
   }
-  if (frames.length) drawLeads(tx, ty, w, h);
+  if (frames.length) drawLeads(tx, ty, w, h, pulseTime, singularityColor);
   const halo=ctx.createRadialGradient(tx,cy,0,tx,cy,r*2.4);halo.addColorStop(0,`rgba(255,147,238,${.38+charge*.42})`);halo.addColorStop(.35,'#ec18af53');halo.addColorStop(1,'#db13bf00');ctx.fillStyle=halo;ctx.fillRect(tx-r*2.4,cy-r*2.4,r*4.8,r*4.8);
   ctx.lineWidth=1;
   for(let i=0;i<19;i++){const a=i*tau/18;line([[tx+r*Math.cos(a),cy-r*.38+r*.24*Math.sin(a)],[tx,ty]],'#ff61d5ad')}
-  const singularityColor = cyberneticFigure?.singularityColor ?? "#ff62dd";
   for(let i=1;i<=12;i++){let k=i/12;ring(tx,ty-(ty-cy+r*.38)*k,r*k,r*.24*k,singularityColor + "c0")}
   ctx.fillStyle='#fff3fd';ctx.fillRect(tx-2,ty-2,4,4);
 }
