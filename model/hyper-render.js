@@ -174,11 +174,12 @@ const cyberneticFigure = (() => {
     const moving = time >= 0;
     for (const {root,animate,route,phase,kind} of inhabitants) {
       const clock = Math.max(0,time);
-      const position = ((phase + clock * speeds[kind]) % 1) * route.length;
+      const pace = speeds[kind] * (.82 + phase*.40);
+      const position = ((phase + clock * pace) % 1) * route.length;
       const index = Math.floor(position);
       const here = route[index], next = route[(index + 1) % route.length];
       root.position.copy(here).lerp(next,position-index);
-      root.position.y += kind === "drone" ? .032 + .004*Math.sin(clock*2 + phase*6) : .0018;
+      root.position.y += kind === "drone" ? .026 + phase*.017 + .004*Math.sin(clock*2 + phase*6) : .0018;
       root.rotation.y = Math.atan2(next.x-here.x,next.z-here.z);
       animate(clock + phase*10,moving);
     }
