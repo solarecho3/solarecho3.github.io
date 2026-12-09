@@ -107,64 +107,62 @@ const cyberneticFigure = (() => {
   });
   const model=new THREE.Mesh(triangles,material);
   scene.add(model);
-  const unitBox = new THREE.BoxGeometry(1,1,1);
-  const smallSphere = new THREE.SphereGeometry(.5,8,5);
-  const shell = new THREE.MeshBasicMaterial({color:0xb8d4cb});
-  const shadow = new THREE.MeshBasicMaterial({color:0x385367});
-  const marker = new THREE.MeshBasicMaterial({color:0xffd689});
-  const lamp = new THREE.MeshBasicMaterial({color:0xc8f7ff});
-  function part(parent, x,y,z, width,height,length, material, shape = unitBox) {
-    const mesh = new THREE.Mesh(shape, material);
-    mesh.position.set(x,y,z);
-    mesh.scale.set(width,height,length);
-    parent.add(mesh);
-    return mesh;
+  const trace = new THREE.LineBasicMaterial({
+    color:0x96c9bd, transparent:true, opacity:.74, depthWrite:false
+  });
+  const faintTrace = new THREE.LineBasicMaterial({
+    color:0x82b5c1, transparent:true, opacity:.48, depthWrite:false
+  });
+  function sketch(parent, strokes, material = trace) {
+    const points = [];
+    for (const stroke of strokes) {
+      for (let i = 1; i < stroke.length; i++) {
+        points.push(new THREE.Vector3(...stroke[i-1]),new THREE.Vector3(...stroke[i]));
+      }
+    }
+    const lines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),material);
+    parent.add(lines);
+    return lines;
   }
   function makeWalker(root) {
-    const torso = part(root,0,.010,0,.006,.008,.004,shell);
-    const head = part(root,0,.0165,0,.0048,.0048,.0048,marker,smallSphere);
-    const limbs = [-1,1].flatMap(side => {
+    sketch(root, [
+      [[-.0025,.008,0],[.001,.014,0],[.0005,.017,.001]],
+      [[-.0034,.011,0],[.0032,.012,0]]
+    ]);
+    const legs = [-1,1].map(side => {
       const leg = new THREE.Group();
-      const arm = new THREE.Group();
-      leg.position.set(side*.0018,.0075,0);
-      arm.position.set(side*.0036,.013,0);
-      root.add(leg,arm);
-      part(leg,0,-.0033,0,.0018,.007,.0025,shell);
-      part(arm,0,-.003,0,.0015,.006,.002,shadow);
-      return [leg,arm];
+      leg.position.set(side*.0017,.008,0);
+      root.add(leg);
+      sketch(leg, [[[0,0,0],[side*.0006,-.004,.001],[0,-.008,0]]]);
+      return leg;
     });
     return (time, moving) => {
-      const stride = moving ? Math.sin(time*12) : 0;
-      limbs.forEach((limb,index) => {
-        limb.rotation.x = stride * (index===0 || index===3 ? .65 : -.65);
-      });
-      torso.position.y = .010 + .0007*Math.abs(stride);
-      head.position.y = torso.position.y + .0065;
+      const stride = moving ? Math.sin(time*12)*.60 : 0;
+      legs[0].rotation.x = stride;
+      legs[1].rotation.x = -stride;
     };
   }
   function makeRover(root) {
-    part(root,0,.005,0,.013,.005,.021,shell);
-    part(root,0,.009,.001,.011,.005,.009,shadow);
-    for (const side of [-1,1]) {
-      part(root,side*.006,.003,0,.004,.006,.022,shadow);
-      part(root,side*.004,.006,.011,.002,.002,.001,marker);
+    for (const x of [-.005,.005]) {
+      sketch(root, [[[x,.002,-.009],[x,.005,-.006],[x,.006,.005],[x,.002,.009],[x,.002,-.009]]]);
     }
+    sketch(root, [
+      [[-.005,.006,.005],[.005,.006,.005]],
+      [[-.005,.005,-.006],[.005,.002,.009]]
+    ],faintTrace);
     return () => {};
   }
   function makeDrone(root) {
-    part(root,0,0,0,.010,.004,.006,shell);
-    part(root,0,-.003,.003,.003,.002,.003,lamp);
-    part(root,0,0,0,.025,.0015,.002,shadow);
-    const rotors = [-1,1].map(side => {
-      const pivot = new THREE.Group();
-      pivot.position.set(side*.011,.002,0);
-      root.add(pivot);
-      part(pivot,0,0,0,.012,.001,.002,shell);
-      return pivot;
-    });
-    return time => rotors.forEach((rotor,index) => {
-      rotor.rotation.y = time * (index ? -19 : 19);
-    });
+    sketch(root, [
+      [[-.009,0,-.002],[0,.002,.005],[.009,0,-.002]],
+      [[-.009,0,-.002],[0,-.002,-.005],[.009,0,-.002]]
+    ]);
+    const vanes = sketch(root, [
+      [[-.012,0,0],[-.007,0,0]],
+      [[.007,0,0],[.012,0,0]]
+    ],faintTrace);
+    vanes.position.y = .001;
+    return time => { vanes.rotation.y = .23*Math.sin(time*10); };
   }
   const speeds = {walker:.021, rover:.039, drone:.047};
   const builders = {walker:makeWalker, rover:makeRover, drone:makeDrone};
