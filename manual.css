@@ -15,6 +15,7 @@ html:has(.chamber){scroll-behavior:auto}
 /* The cover and the archive share one fixed scene. */
 body.atlas:has(.chamber), body.atlas.leaf {
   --spine-width: clamp(48px, 6.5vw, 110px);
+  --cover-header-top: 3svh;
   --panel: #040b15eb;
   --seam: #3d697b;
   background: #030509;
@@ -37,7 +38,7 @@ body.atlas:has(.chamber), body.atlas.leaf {
 }
 .atlas .scene-nav {
   position: fixed;
-  top: 3%;
+  top: var(--cover-header-top);
   right: 3%;
   bottom: auto;
   z-index: 3;
@@ -94,7 +95,6 @@ body.atlas.leaf.explorer {
     width: calc(100% - var(--spine-width) - 26px);
     margin-right: 13px;
   }
-  .atlas .chapter { top: 65px; }
   .atlas.leaf { width: calc(100% - 26px); margin-inline: 13px; }
   body.atlas:has(.chamber), body.atlas.leaf { --panel: #040b15ed; }
 }
@@ -132,11 +132,19 @@ body.atlas.leaf.explorer {
   font-size: 12px;
 }
 .atlas .stage .chapter {
-  max-width: min(36rem, 70%);
+  top: var(--cover-header-top);
+  right: calc(3vw + 13rem);
+  max-width: 36rem;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.45;
+}
+@media (max-width: 540px) {
+  .atlas .stage .chapter {
+    top: calc(var(--cover-header-top) + 42px);
+    right: 3vw;
+  }
 }
 .atlas .spine h1 {
   font-family: var(--interface-font);
