@@ -104,6 +104,20 @@ body.atlas.leaf.explorer {
   .atlas .manual #media-list, .atlas .manual #essay-list { grid-template-columns: minmax(0, 1fr); }
 }
 .atlas .chamber.inside .chapter { visibility: hidden; }
+/* Both badges leave with the cover and return along the same scroll range. */
+@media (prefers-reduced-motion: no-preference) {
+  .atlas .chamber { view-timeline-name: --cover; }
+  .atlas .stage :is(#motion-toggle, .sign) {
+    animation: cover-controls-exit 1ms linear both;
+    animation-timeline: --cover;
+    animation-range: exit 38% exit 84%;
+  }
+  .atlas .stage #motion-toggle:focus-visible { animation: none; }
+}
+@keyframes cover-controls-exit {
+  from { opacity: 1; visibility: visible; }
+  to { opacity: 0; visibility: hidden; }
+}
 .atlas #media-list .thumb[hidden] { display: none; }
 .atlas {
   --interface-font: "Hyperhuman Mono", "Cascadia Mono", Consolas, monospace;
