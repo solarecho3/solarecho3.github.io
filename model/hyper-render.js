@@ -239,6 +239,49 @@ const cyberneticFigure = (() => {
       trace.rotation.set(.18, -.34*Math.sin(angle), .28*Math.cos(angle));
     }
   }
+  const roverRoutes = inhabitants.filter(({kind}) => kind === "rover");
+  const launchSites = [roverRoutes[0]?.route[21],roverRoutes[2]?.route[67],roverRoutes[4]?.route[20]]
+    .filter(Boolean);
+  const launch = new THREE.Group();
+  launch.name = "Terrain launch";
+  launch.visible = false;
+  model.add(launch);
+  const hull = trace.clone();
+  hull.color.setHex(0xb7d3d1);
+  sketch(launch, [
+    [[-.005,0,0],[-.004,.010,0],[0,.017,0],[.004,.010,0],[.005,0,0]],
+    [[-.006,.001,0],[0,.004,.002],[.006,.001,0]]
+  ],hull);
+  const exhaust = faintTrace.clone();
+  exhaust.color.setHex(0xc6b68e);
+  const wake = sketch(launch, [
+    [[0,-.003,0],[.001,-.014,0],[0,-.027,0]],
+    [[-.003,-.004,0],[-.002,-.013,0]],
+    [[.003,-.004,0],[.003,-.009,0]]
+  ],exhaust);
+  function flyLaunch(time, width, height) {
+    const cycleLength = 41;
+    const cycle = Math.floor(time / cycleLength);
+    const sample = offset => {
+      const value = Math.sin((cycle + 1)*41.63 + offset*15.37)*18293.17;
+      return value - Math.floor(value);
+    };
+    const ignition = 8 + sample(1)*8;
+    const duration = 4.3 + sample(2)*1.5;
+    const progress = (time % cycleLength - ignition) / duration;
+    launch.visible = time >= 0 && launchSites.length > 0 && progress >= 0 && progress < 1;
+    if (!launch.visible) return;
+
+    const site = launchSites[Math.floor(sample(3)*launchSites.length)];
+    const lift = progress*progress;
+    const rise = height/model.scale.x*1.65;
+    const sweep = width/model.scale.x*(sample(4)-.5)*.46;
+    const bend = .28 * (sample(5)-.5);
+    launch.position.set(site.x + sweep*lift*progress,site.y + .004 + rise*lift,site.z + bend*lift);
+    launch.rotation.z = -Math.atan2(1.5*sweep*progress,rise);
+    wake.scale.y = .40 + .9*progress;
+    exhaust.opacity = .31 + .15*Math.sin(time*20)**2;
+  }
   const [a,b,c]=hyperModel.target;
   const target=new THREE.Vector3(a,c,-b);
   const eyeCenters = (hyperModel.eyeCenters ?? []).map(([x,y,z]) => new THREE.Vector3(x,z,-y));
@@ -287,6 +330,7 @@ const cyberneticFigure = (() => {
       spinePulse.value = pulseTime;
       moveInhabitants(terrainSignalTime);
       orbitSatellites(terrainSignalTime);
+      flyLaunch(terrainSignalTime,w,h);
       renderer.render(scene,camera);
       ctx.drawImage(renderer.domElement,0,0,w,h);
       drawEyeGlow(ctx,w,h);
