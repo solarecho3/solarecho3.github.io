@@ -170,6 +170,44 @@ function drawLeads(originX, originY, width, height, pulseTime, pulseColor) {
     }
   }
 }
+function drawCelestialPass(width, height, time) {
+  const seconds = time % 28;
+  const meteor = seconds < 11;
+  const progress = meteor ? (seconds - 5) / 3.2 : (seconds - 15.5) / 7;
+  if (progress <= 0 || progress >= 1) return;
+  const fade = ease(progress / .19) * ease((1 - progress) / .22);
+
+  ctx.save();
+  ctx.globalAlpha = fade;
+  if (meteor) {
+    const x = width * (.10 + .39 * progress);
+    const y = height * (.14 + .12 * progress);
+    const tail = Math.min(45, width * .10);
+    const rise = tail * .12 * height / (.39 * width);
+    const trail = ctx.createLinearGradient(x - tail, y - rise, x, y);
+    trail.addColorStop(0, "#90bdd800");
+    trail.addColorStop(.70, "#90bdd863");
+    trail.addColorStop(1, "#c6deebbc");
+    ctx.lineWidth = 1;
+    line([[x - tail, y - rise], [x, y]], trail);
+    ctx.fillStyle = "#d0e5f0c7";
+    ctx.fillRect(x - .75, y - .75, 1.5, 1.5);
+  } else {
+    const x = width * (.91 - .27 * progress);
+    const y = height * (.20 + .046 * progress);
+    const radius = Math.max(3.2, Math.min(5.4, width * .005));
+    ctx.beginPath();
+    ctx.arc(x,y,radius,0,tau);
+    ctx.fillStyle = "#182333";
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x,y,radius,-1.3,1.15);
+    ctx.quadraticCurveTo(x + radius*.22,y,x + radius*Math.cos(-1.3),y + radius*Math.sin(-1.3));
+    ctx.fillStyle = "#a0b5bfad";
+    ctx.fill();
+  }
+  ctx.restore();
+}
 function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
   canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
@@ -192,6 +230,7 @@ function draw(){
     return [centerX+(x*cos+z*sin)*scale,centerY-(y-3.9)*scale+z*scale*.055,z*cos-x*sin];
   };
   for(let i=0;i<720;i++){let x=(Math.sin(i*76.3)*5347%1+1)%1*w,y=(Math.cos(i*52.9)*7261%1+1)%1*h;ctx.fillStyle=i%8?'#47515a':'#939482';ctx.fillRect(x,y,1,1)}
+  if (cover && !reducedMotion.matches) drawCelestialPass(w, h, motionTime);
   for(let i=-16;i<=16;i++){line([[w*.51+i*w*.016,h*.47],[w*.51+i*w*.24,h]],'#16404b');line([[w*.51+i*w*.016,h*.41],[w*.51+i*w*.24,0]],'#112732')}
   for(let i=0;i<15;i++){const t=(i/14)**2;line([[0,h*(.47+t*.53)],[w,h*(.47+t*.53)]],'#163039');line([[0,h*.41*(1-t)],[w,h*.41*(1-t)]],'#102530')}
   const portalY = centerY - 1.9 * scale;
