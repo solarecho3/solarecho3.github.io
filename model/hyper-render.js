@@ -265,6 +265,104 @@ const cyberneticFigure = (() => {
     wake.scale.y = .40 + .9*progress;
     exhaust.opacity = .31 + .15*Math.sin(time*20)**2;
   }
+  // A soft sprite gives the miniature clouds some volume without obscuring the landscape.
+  const cloudCanvas = document.createElement("canvas");
+  cloudCanvas.width = 128;
+  cloudCanvas.height = 64;
+  const cloudInk = cloudCanvas.getContext("2d");
+  cloudInk.scale(1,.62);
+  for (const [x,y,r] of [[25,61,20],[45,48,24],[69,38,28],[93,52,24],[106,64,16],[64,65,33]]) {
+    const puff = cloudInk.createRadialGradient(x-3,y-8,1,x,y,r);
+    puff.addColorStop(0,"#a5b8cba0");
+    puff.addColorStop(.44,"#5a73917c");
+    puff.addColorStop(1,"#34466200");
+    cloudInk.fillStyle = puff;
+    cloudInk.fillRect(x-r,y-r,r*2,r*2);
+  }
+  const cloudMap = new THREE.CanvasTexture(cloudCanvas);
+
+  function weatherLines(group, count, color) {
+    const points = new THREE.BufferAttribute(new Float32Array(count*6),3);
+    points.setUsage(THREE.DynamicDrawUsage);
+    const geometry = new THREE.BufferGeometry().setAttribute("position",points);
+    const material = new THREE.LineBasicMaterial({color,transparent:true,depthWrite:false});
+    const lines = new THREE.LineSegments(geometry,material);
+    lines.frustumCulled = false;
+    lines.visible = false;
+    group.add(lines);
+    return lines;
+  }
+
+  const weather = roverRoutes.slice(0,2).map(({route}, index) => {
+    const group = new THREE.Group();
+    group.name = index ? "Lower terrain weather" : "Table weather";
+    model.add(group);
+    const center = route.reduce((total,point) => total.add(point),new THREE.Vector3())
+      .multiplyScalar(1/route.length);
+    const cloud = new THREE.Sprite(new THREE.SpriteMaterial({
+      map:cloudMap, transparent:true, depthWrite:false
+    }));
+    const size = index ? .105 : .155;
+    const altitude = index ? .074 : .105;
+    cloud.scale.set(size,size*.50,1);
+    group.add(cloud);
+    // Use the sampled rover path for ground heights so drops end at the terrain.
+    const ground = Array.from({length:28},(_,i) => route[Math.floor(i*route.length/28)]);
+    const rain = weatherLines(group,ground.length,0x9ac2df);
+    const bolt = weatherLines(group,7,0xd8e8ff);
+    return {center,cloud,ground,rain,bolt,altitude,offset:index*17};
+  });
+
+  function updateWeather(time) {
+    const clock = Math.max(0,time);
+    for (const {center,cloud,ground,rain,bolt,altitude,offset} of weather) {
+      const phase = (clock+offset)%44;
+      const storm = time < 0 ? 0 : Math.max(0,Math.min(1,(phase-5)/3,(22-phase)/5));
+      const drift = Math.sin(clock*.23+offset)*.016;
+      const ceiling = center.y+altitude;
+      cloud.position.set(center.x+drift,ceiling,center.z+.022);
+      cloud.material.opacity = .48 + .38*storm;
+
+      rain.visible = storm > .015;
+      if (rain.visible) {
+        const points = rain.geometry.attributes.position;
+        for (const [i,floor] of ground.entries()) {
+          const fall = 1-((clock*(.96+(i%5)*.09)+i*.618)%1);
+          const y = floor.y + (ceiling-floor.y)*fall;
+          const x = floor.x + drift*fall;
+          const z = floor.z + .022*fall;
+          points.setXYZ(i*2,x,y,z);
+          points.setXYZ(i*2+1,x+.003,Math.max(floor.y,y-.015),z-.003);
+        }
+        points.needsUpdate = true;
+        rain.material.opacity = storm*.53;
+      }
+
+      const strike = phase-14;
+      const flash = Math.max(0,1-strike/.13)*Number(strike>=0)
+        + Math.max(0,1-(strike-.19)/.09)*Number(strike>=.19)*.42;
+      bolt.visible = time >= 0 && flash > 0;
+      if (bolt.visible) {
+        const points = bolt.geometry.attributes.position;
+        const target = ground[offset ? 17 : 7];
+        const tip = (part, bend) => [
+          THREE.MathUtils.lerp(cloud.position.x,target.x,part)+bend,
+          THREE.MathUtils.lerp(ceiling,target.y,part),
+          THREE.MathUtils.lerp(cloud.position.z,target.z,part)
+        ];
+        const nodes = [tip(0,0),tip(.22,-.008),tip(.41,.006),tip(.60,-.006),tip(.79,.004),tip(1,0)];
+        const segments = nodes.slice(1).map((end,i) => [nodes[i],end]);
+        const fork = tip(.67,.020);
+        segments.push([nodes[2],fork],[fork,tip(.84,.015)]);
+        segments.forEach(([a,b],i) => {
+          points.setXYZ(i*2,...a);
+          points.setXYZ(i*2+1,...b);
+        });
+        points.needsUpdate = true;
+        bolt.material.opacity = .87*flash;
+      }
+    }
+  }
   const [a,b,c]=hyperModel.target;
   const target=new THREE.Vector3(a,c,-b);
   const eyeCenters = (hyperModel.eyeCenters ?? []).map(([x,y,z]) => new THREE.Vector3(x,z,-y));
@@ -315,6 +413,7 @@ const cyberneticFigure = (() => {
       moveInhabitants(animationTime);
       orbitSatellites(animationTime);
       flyLaunch(animationTime,w,h);
+      updateWeather(animationTime);
       renderer.render(scene,camera);
       ctx.drawImage(renderer.domElement,0,0,w,h);
       drawEyeGlow(ctx,w,h);
