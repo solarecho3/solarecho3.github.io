@@ -107,6 +107,87 @@ const cyberneticFigure = (() => {
   });
   const model=new THREE.Mesh(triangles,material);
   scene.add(model);
+  const unitBox = new THREE.BoxGeometry(1,1,1);
+  const smallSphere = new THREE.SphereGeometry(.5,8,5);
+  const shell = new THREE.MeshBasicMaterial({color:0xb8d4cb});
+  const shadow = new THREE.MeshBasicMaterial({color:0x385367});
+  const marker = new THREE.MeshBasicMaterial({color:0xffd689});
+  const lamp = new THREE.MeshBasicMaterial({color:0xc8f7ff});
+  function part(parent, x,y,z, width,height,length, material, shape = unitBox) {
+    const mesh = new THREE.Mesh(shape, material);
+    mesh.position.set(x,y,z);
+    mesh.scale.set(width,height,length);
+    parent.add(mesh);
+    return mesh;
+  }
+  function makeWalker(root) {
+    const torso = part(root,0,.010,0,.006,.008,.004,shell);
+    const head = part(root,0,.0165,0,.0048,.0048,.0048,marker,smallSphere);
+    const limbs = [-1,1].flatMap(side => {
+      const leg = new THREE.Group();
+      const arm = new THREE.Group();
+      leg.position.set(side*.0018,.0075,0);
+      arm.position.set(side*.0036,.013,0);
+      root.add(leg,arm);
+      part(leg,0,-.0033,0,.0018,.007,.0025,shell);
+      part(arm,0,-.003,0,.0015,.006,.002,shadow);
+      return [leg,arm];
+    });
+    return (time, moving) => {
+      const stride = moving ? Math.sin(time*12) : 0;
+      limbs.forEach((limb,index) => {
+        limb.rotation.x = stride * (index===0 || index===3 ? .65 : -.65);
+      });
+      torso.position.y = .010 + .0007*Math.abs(stride);
+      head.position.y = torso.position.y + .0065;
+    };
+  }
+  function makeRover(root) {
+    part(root,0,.005,0,.013,.005,.021,shell);
+    part(root,0,.009,.001,.011,.005,.009,shadow);
+    for (const side of [-1,1]) {
+      part(root,side*.006,.003,0,.004,.006,.022,shadow);
+      part(root,side*.004,.006,.011,.002,.002,.001,marker);
+    }
+    return () => {};
+  }
+  function makeDrone(root) {
+    part(root,0,0,0,.010,.004,.006,shell);
+    part(root,0,-.003,.003,.003,.002,.003,lamp);
+    part(root,0,0,0,.025,.0015,.002,shadow);
+    const rotors = [-1,1].map(side => {
+      const pivot = new THREE.Group();
+      pivot.position.set(side*.011,.002,0);
+      root.add(pivot);
+      part(pivot,0,0,0,.012,.001,.002,shell);
+      return pivot;
+    });
+    return time => rotors.forEach((rotor,index) => {
+      rotor.rotation.y = time * (index ? -19 : 19);
+    });
+  }
+  const speeds = {walker:.021, rover:.039, drone:.047};
+  const builders = {walker:makeWalker, rover:makeRover, drone:makeDrone};
+  const inhabitants = (hyperModel.terrainLife ?? []).map(({kind, phase, path}) => {
+    const root = new THREE.Group();
+    const animate = builders[kind](root);
+    const route = path.map(point => new THREE.Vector3(...point));
+    model.add(root);
+    return {root,animate,route,phase,kind};
+  });
+  function moveInhabitants(time) {
+    const moving = time >= 0;
+    for (const {root,animate,route,phase,kind} of inhabitants) {
+      const clock = Math.max(0,time);
+      const position = ((phase + clock * speeds[kind]) % 1) * route.length;
+      const index = Math.floor(position);
+      const here = route[index], next = route[(index + 1) % route.length];
+      root.position.copy(here).lerp(next,position-index);
+      root.position.y += kind === "drone" ? .032 + .004*Math.sin(clock*2 + phase*6) : .0018;
+      root.rotation.y = Math.atan2(next.x-here.x,next.z-here.z);
+      animate(clock + phase*10,moving);
+    }
+  }
   const [a,b,c]=hyperModel.target;
   const target=new THREE.Vector3(a,c,-b);
   const eyeCenters = (hyperModel.eyeCenters ?? []).map(([x,y,z]) => new THREE.Vector3(x,z,-y));
@@ -152,6 +233,7 @@ const cyberneticFigure = (() => {
       reach.value=amount;
       eyeContact.value = eyeCharge;
       signalTime.value = terrainSignalTime;
+      moveInhabitants(terrainSignalTime);
       renderer.render(scene,camera);
       ctx.drawImage(renderer.domElement,0,0,w,h);
       drawEyeGlow(ctx,w,h);
