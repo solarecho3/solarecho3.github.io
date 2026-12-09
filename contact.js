@@ -273,6 +273,36 @@ function drawCelestialPass(width, height, time) {
   }
   ctx.restore();
 }
+function drawPerspectiveGrid(width, height) {
+  const center = width*.51;
+  const nearSpacing = width*.016;
+  const farSpacing = width*.24;
+  // Include every column that can cross the viewport at the narrowest depth.
+  const first = Math.floor(-center/nearSpacing);
+  const last = Math.ceil((width-center)/nearSpacing);
+  for (const [horizon,edge,columns,rows] of [
+    [.47,1,"#16404b","#163039"],
+    [.41,0,"#112732","#102530"]
+  ]) {
+    const nearY = height*horizon, farY = height*edge;
+    ctx.beginPath();
+    for (let column = first; column <= last; column++) {
+      ctx.moveTo(center + column*nearSpacing, nearY);
+      ctx.lineTo(center + column*farSpacing, farY);
+    }
+    ctx.strokeStyle = columns;
+    ctx.stroke();
+
+    ctx.beginPath();
+    for (let row = 0; row < 15; row++) {
+      const y = nearY + (farY-nearY)*(row/14)**2;
+      ctx.moveTo(0,y);
+      ctx.lineTo(width,y);
+    }
+    ctx.strokeStyle = rows;
+    ctx.stroke();
+  }
+}
 function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
   canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
@@ -297,8 +327,7 @@ function draw(){
   };
   for(let i=0;i<720;i++){let x=(Math.sin(i*76.3)*5347%1+1)%1*w,y=(Math.cos(i*52.9)*7261%1+1)%1*h;ctx.fillStyle=i%8?'#47515a':'#939482';ctx.fillRect(x,y,1,1)}
   if (cover && !reducedMotion.matches) drawCelestialPass(w, h, motionTime);
-  for(let i=-16;i<=16;i++){line([[w*.51+i*w*.016,h*.47],[w*.51+i*w*.24,h]],'#16404b');line([[w*.51+i*w*.016,h*.41],[w*.51+i*w*.24,0]],'#112732')}
-  for(let i=0;i<15;i++){const t=(i/14)**2;line([[0,h*(.47+t*.53)],[w,h*(.47+t*.53)]],'#163039');line([[0,h*.41*(1-t)],[w,h*.41*(1-t)]],'#102530')}
+  drawPerspectiveGrid(w,h);
   const portalY = centerY - 1.9 * scale;
   const bloom = ctx.createRadialGradient(centerX, portalY, 0, centerX, portalY, Math.max(1, scale * 6));
   bloom.addColorStop(0, `hsla(${hue},84%,42%,.17)`);
