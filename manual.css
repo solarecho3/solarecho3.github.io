@@ -103,7 +103,7 @@ body.atlas.leaf.explorer {
   .atlas .chamber .spine h1 { font-size: clamp(26px, 7vw, 38px); }
   .atlas .manual #media-list, .atlas .manual #essay-list { grid-template-columns: minmax(0, 1fr); }
 }
-.atlas .chamber.inside :is(.chapter, .sign) { visibility: hidden; }
+.atlas .chamber.inside .chapter { visibility: hidden; }
 .atlas #media-list .thumb[hidden] { display: none; }
 .atlas {
   --interface-font: "Hyperhuman Mono", "Cascadia Mono", Consolas, monospace;
@@ -141,7 +141,6 @@ body.atlas.leaf.explorer {
   font: 15px/1 sans-serif;
   cursor: pointer;
 }
-.atlas .chamber.inside #motion-toggle { visibility: hidden; }
 .atlas #motion-toggle:focus-visible {
   outline: 2px solid #ff86de;
   outline-offset: 3px;
