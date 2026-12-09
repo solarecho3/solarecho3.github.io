@@ -410,8 +410,8 @@ function draw(){
     const reach = 1 - ease(gap / .85);
     const transmit = ease((beat - 4.02) / .68) * (1 - ease((beat - 5.1) / .7));
     const eyeCharge = ease((beat - 1.7) / 1.5) * (1 - ease((beat - 5.6) / 1.8));
-    const terrainSignalTime = cover && !reducedMotion.matches ? motionTime : -1;
-    touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit,shoulder,elbow,head,pitch,eyeCharge,terrainSignalTime,pulseTime);
+    const animationTime = cover && !reducedMotion.matches ? motionTime : -1;
+    touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit,shoulder,elbow,head,pitch,eyeCharge,animationTime,pulseTime);
   } else {
     const vertices=anatomy.p.map(project);
     const faces=anatomy.f.map(f=>({f,z:f.reduce((n,i)=>n+vertices[i][2],0)/f.length})).sort((a,b)=>a.z-b.z);

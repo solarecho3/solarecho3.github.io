@@ -34,7 +34,7 @@ const cyberneticFigure = (() => {
   }
   triangles.setAttribute('corner', new THREE.BufferAttribute(corners,3));
   // The bake stores the figure in one cyan and elevation in a separate palette.
-  // Mask whole faces so the packets stay on the terrain at shared seams.
+  // Mask whole faces so the spine glow stays on the figure at shared seams.
   const pigments = triangles.attributes.pigment.array;
   const terrain = new Uint8Array(triangles.attributes.position.count);
   for (let vertex = 0; vertex < terrain.length; vertex += 3) {
@@ -50,40 +50,28 @@ const cyberneticFigure = (() => {
   triangles.setAttribute('terrain', new THREE.BufferAttribute(terrain, 1));
   const reach = {value:0};
   const eyeContact = {value:0};
-  const signalTime = {value:-1};
+  const animationClock = {value:-1};
   const spinePulse = {value:-1};
   const singularityColor = "#ff62dd";
   const material = new THREE.ShaderMaterial({
-    extensions:{derivatives:true},uniforms:{reach,eyeContact,signalTime,spinePulse,singularityTint:{value:new THREE.Color(singularityColor)}},side:THREE.DoubleSide,
+    extensions:{derivatives:true},uniforms:{reach,eyeContact,animationClock,spinePulse,singularityTint:{value:new THREE.Color(singularityColor)}},side:THREE.DoubleSide,
     vertexShader:`attribute vec3 reached, pigment, corner;
       attribute float socket, terrain;
       uniform float reach;
       varying float socketMask, terrainMask;
-      varying vec3 terrainPoint;
+      varying vec3 modelPoint;
       varying vec3 tint, edge;
       void main(){
         tint=pigment; edge=corner;
         socketMask=socket;
         terrainMask=terrain;
-        terrainPoint=position;
+        modelPoint=position;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(mix(position,reached,reach),1.);
       }`,
     fragmentShader:`varying vec3 tint, edge;
       varying float socketMask, terrainMask;
-      varying vec3 terrainPoint;
-      uniform float eyeContact, signalTime, spinePulse;
-      float terrainSignal(vec3 point) {
-        // Stagger the packets across diagonal lanes. Elevation bends the
-        // phase over ridges and offsets the lower terrain from the table.
-        float across = (point.z - .38 * point.x) / .075;
-        float lane = floor(across);
-        float stagger = fract(sin(lane * 43.71) * 479.23);
-        float along = point.x + .48 * point.z + .34 * point.y;
-        float phase = fract(along / .29 - signalTime * .47 + stagger);
-        float head = smoothstep(.00,.045,phase) * (1. - smoothstep(.075,.20,phase));
-        float laneFade = smoothstep(0.,.14,fract(across)) * (1. - smoothstep(.86,1.,fract(across)));
-        return head * laneFade * mix(.62,1.,stagger);
-      }
+      varying vec3 modelPoint;
+      uniform float eyeContact, animationClock, spinePulse;
       float spinalPath(vec3 point) {
         // Follow the vertebrae behind the ribs, narrowing toward the neck.
         float center = .022 - .013*smoothstep(.04,.16,point.y);
@@ -95,7 +83,7 @@ const cyberneticFigure = (() => {
 
       float spineSpark(vec3 point, float charge) {
         float down = .155 - point.y;
-        float clock = max(0.,signalTime);
+        float clock = max(0.,animationClock);
         float seed = floor(down*104.);
         float travel = fract(down*6.4-clock*.54 + .47);
         float glint = smoothstep(.015,.085,travel) * (1.-smoothstep(.085,.25,travel));
@@ -114,18 +102,13 @@ const cyberneticFigure = (() => {
         float density=max(width.x,max(width.y,width.z));
         ink*=1./(1.+density*1.5);
         vec3 surface = mix(vec3(.009,.026,.044),tint,ink);
-        if (terrainMask > .5 && signalTime >= 0.) {
-          float packet = terrainSignal(terrainPoint);
-          vec3 signal = mix(tint,vec3(.82,.98,1.),.54);
-          surface += signal * packet * pow(ink,.7) * .88;
-        }
         float socketLight = smoothstep(.28,.9,socketMask);
         vec3 eyeTint = mix(vec3(.21,.72,1.),singularityTint,eyeContact);
         float emission = mix(.64,1.24,eyeContact);
-        if (terrainMask < .5 && signalTime >= 0.) {
+        if (terrainMask < .5 && animationClock >= 0.) {
           float charge = smoothstep(0.,.08,spinePulse) * (1.-smoothstep(.47,.92,spinePulse));
           float filament = 1.-smoothstep(.12,1.05,nearest);
-          float sparkle = clamp(spinalPath(terrainPoint)*spineSpark(terrainPoint,charge)*filament,0.,1.);
+          float sparkle = clamp(spinalPath(modelPoint)*spineSpark(modelPoint,charge)*filament,0.,1.);
           vec3 spineTint = mix(vec3(.21,.72,1.),singularityTint,charge);
           vec3 spineLight = min(spineTint * emission, vec3(1.)) * .90;
           surface = mix(surface,max(surface,spineLight),sparkle);
@@ -316,7 +299,7 @@ const cyberneticFigure = (() => {
     fixedContact:true,
     sceneScale(width, scale) { return Math.min(scale,width*.92/17.4); },
     singularityColor,
-    draw(ctx,w,h,x,y,scale,yaw,amount,_transmit,_shoulder,_elbow,_head,pitch = 0, eyeCharge = 0, terrainSignalTime = -1, pulseTime = -1) {
+    draw(ctx,w,h,x,y,scale,yaw,amount,_transmit,_shoulder,_elbow,_head,pitch = 0, eyeCharge = 0, animationTime = -1, pulseTime = -1) {
       if(renderer.domElement.width!==w || renderer.domElement.height!==h) {
         renderer.setSize(w,h,false);
         Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});
@@ -327,11 +310,11 @@ const cyberneticFigure = (() => {
       model.position.set(x-w/2,h/2-y+scale,0);
       reach.value=amount;
       eyeContact.value = eyeCharge;
-      signalTime.value = terrainSignalTime;
+      animationClock.value = animationTime;
       spinePulse.value = pulseTime;
-      moveInhabitants(terrainSignalTime);
-      orbitSatellites(terrainSignalTime);
-      flyLaunch(terrainSignalTime,w,h);
+      moveInhabitants(animationTime);
+      orbitSatellites(animationTime);
+      flyLaunch(animationTime,w,h);
       renderer.render(scene,camera);
       ctx.drawImage(renderer.domElement,0,0,w,h);
       drawEyeGlow(ctx,w,h);
