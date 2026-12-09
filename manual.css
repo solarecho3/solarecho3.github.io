@@ -105,14 +105,16 @@ body.atlas.leaf.explorer {
 }
 .atlas .chamber.inside .chapter { visibility: hidden; }
 /* Both badges leave with the cover and return along the same scroll range. */
-@media (prefers-reduced-motion: no-preference) {
-  .atlas .chamber { view-timeline-name: --cover; }
-  .atlas .stage :is(#motion-toggle, .sign) {
-    animation: cover-controls-exit 1ms linear both;
-    animation-timeline: --cover;
-    animation-range: exit 38% exit 84%;
+@supports (animation-timeline: --cover) {
+  @media (prefers-reduced-motion: no-preference) {
+    .atlas .chamber { view-timeline-name: --cover; }
+    .atlas .stage :is(#motion-toggle, .sign) {
+      animation: cover-controls-exit 1ms linear both;
+      animation-timeline: --cover;
+      animation-range: exit 38% exit 84%;
+    }
+    .atlas .stage #motion-toggle:focus-visible { animation: none; }
   }
-  .atlas .stage #motion-toggle:focus-visible { animation: none; }
 }
 @keyframes cover-controls-exit {
   from { opacity: 1; visibility: visible; }

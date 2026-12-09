@@ -52,7 +52,7 @@
   margin-block: 14px 20px;
 }
 
-.exhibit-selector button, .exhibit-open {
+.exhibit-selector button, .exhibit-open, .atlas .media-rotation {
   background: #0b1323;
   border: 1px solid #37546a;
   border-radius: 0;
@@ -187,3 +187,34 @@
   .exhibit-selector button { min-height: 36px; }
 }
 .atlas .model-credit { color: #a3c3d1; margin-top: 8px; }
+
+.atlas .media-rotation {
+  justify-self: start;
+  margin-top: 6px;
+  color: var(--panel-accent);
+  border-color: var(--panel-edge);
+  background: transparent;
+}
+.atlas .media-rotation:hover { background: #281c35; }
+.atlas .media-rotation:focus-visible { outline: 2px solid var(--panel-accent); }
+@media (max-width: 860px) {
+  .atlas #contact-links {
+    position: absolute;
+    left: 2%;
+  }
+  .atlas .media-rotation { min-height: 32px; }
+}
+
+@media (max-width: 860px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: --cover) {
+    .atlas .stage #contact-links {
+      animation: cover-controls-exit 1ms linear both;
+      animation-timeline: --cover;
+      animation-range: exit 38% exit 84%;
+    }
+    .atlas .stage #contact-links:focus-within { animation: none; }
+  }
+}
+@media (max-width: 860px) and (prefers-reduced-motion: reduce) {
+  .atlas .chamber.inside #contact-links { visibility: hidden; }
+}

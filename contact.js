@@ -107,7 +107,7 @@ function drawCurrent(points, distance, tail, color, strength, flicker = 0) {
   ctx.restore();
 }
 
-function drawLeads(originX, originY, width, height, pulseTime, pulseColor) {
+function drawLeads(originX, originY, width, height, pulseTime, pulseColor, scale) {
   const viewport = canvas.getBoundingClientRect();
   const visible = frames.map(frame => ({frame, rect: frame.getBoundingClientRect()}))
     .filter(({rect}) => rect.bottom > viewport.top + 10 && rect.top < viewport.top + height - 10);
@@ -126,7 +126,7 @@ function drawLeads(originX, originY, width, height, pulseTime, pulseColor) {
   const cableDuration = .52;
   let junction;
   ctx.save();
-  ctx.globalAlpha = .65;
+  ctx.globalAlpha = .48;
   ctx.lineWidth = 1;
   for (let lane = -2; lane <= 2; lane++) {
     const offset = lane * 4;
@@ -138,7 +138,17 @@ function drawLeads(originX, originY, width, height, pulseTime, pulseColor) {
     } else {
       const y = clamp(originY + 35, Math.max(12, top + 12), Math.min(height - 12, bottom - 12)) + offset;
       const gutter = Math.max(3, left - 24 - Math.abs(offset) * .4);
-      points = [[originX, originY], [gutter, originY + offset], [gutter, y], [left + 1, y]];
+      if (gutter > originX + 3*scale) {
+        // Lift the cable bundle over the skull and bring it into the frame at a right angle.
+        const rail = Math.max(24, originY - 3.5*scale) + offset;
+        const entry = clamp(rail, Math.max(12,top+12)+offset, Math.min(height-12,bottom-12)+offset);
+        const elbow = Math.min(originX + 1.6*scale, gutter - 26);
+        const turn = Math.min(20, Math.abs(entry-rail));
+        points = [[originX,originY],[elbow-24+offset*.5,rail+24],
+          [elbow,rail],[gutter-turn,rail],[gutter,entry],[left+1,entry]];
+      } else {
+        points = [[originX,originY],[gutter,originY+offset],[gutter,y],[left+1,y]];
+      }
     }
     line(points, accent);
     const [x, y] = points.at(-1);
@@ -149,7 +159,7 @@ function drawLeads(originX, originY, width, height, pulseTime, pulseColor) {
     if (laneTime > 0 && laneTime < cableDuration * 1.25) {
       const length = points.slice(1).reduce((sum, [px, py], i) =>
         sum + Math.hypot(px - points[i][0], py - points[i][1]), 0);
-      drawCurrent(points, length * laneTime / cableDuration, Math.max(18, length * .22), pulseColor, 1);
+      drawCurrent(points, length * laneTime / cableDuration, Math.max(14, length * .14), pulseColor, .62);
     }
   }
   ctx.restore();
@@ -251,6 +261,8 @@ function drawDistantDisk(kind, x, y, r, tilt, time) {
     ctx.fill();
   }
 }
+// Keep a pass continuous while the viewer scrolls, and vary the sequence on each visit.
+const skySeed = Math.floor(Math.random()*4096);
 function drawCelestialPass(width, height, time) {
   const seconds = time % 28;
   const cycle = Math.floor(time / 28);
@@ -260,11 +272,11 @@ function drawCelestialPass(width, height, time) {
   const slot = cycle % objects.length;
   const kind = objects[slot];
   // Each object gets all four combinations over its repeated appearances.
-  const quadrant = (Math.floor(cycle/objects.length) + slot + (fast ? 1 : 3)) % 4;
+  const quadrant = (Math.floor(cycle/objects.length) + slot + skySeed + (fast ? 1 : 3)) % 4;
   const direction = quadrant % 2 ? -1 : 1;
   const belowHorizon = quadrant >= 2;
   const sample = offset => {
-    const value = Math.sin((cycle + 1)*78.233 + offset*21.17)*43758.5453;
+    const value = Math.sin((cycle + 1 + skySeed)*78.233 + offset*21.17)*43758.5453;
     return value - Math.floor(value);
   };
   const launch = fast ? 4.1 + sample(1)*1.6 : 14.8 + sample(2)*1.7;
@@ -272,9 +284,9 @@ function drawCelestialPass(width, height, time) {
   const progress = (seconds - launch) / duration;
   if (progress <= 0 || progress >= 1) return;
 
-  const offset = .035 + sample(6)*.18;
-  const distance = (fast ? .30 : .15) + sample(7)*.17;
-  const startY = belowHorizon ? .54 + sample(8)*.23 : .115 + sample(8)*.22;
+  const offset = .025 + sample(6)*.12;
+  const distance = (fast ? .29 : .13) + sample(7)*.13;
+  const startY = belowHorizon ? .55 + sample(8)*.24 : .145 + sample(8)*.175;
   const slope = (sample(9)-.5) * (fast ? .17 : .12);
   const x = width * (direction > 0 ? offset + distance*progress : 1 - offset - distance*progress);
   const curve = fast ? 0 : Math.sin(progress*Math.PI)*(sample(13)-.5)*.05;
@@ -284,7 +296,7 @@ function drawCelestialPass(width, height, time) {
   ctx.globalAlpha = ease(progress / .19) * ease((1 - progress) / .22);
   if (fast) {
     const comet = kind === "comet";
-    const tail = Math.min(comet ? 60 : 45,width*.12);
+    const tail = Math.min(comet ? 56 : 38,width*.12);
     const rise = tail * slope * height / (distance * width);
     const tailX = x - direction*tail;
     const trail = ctx.createLinearGradient(tailX,y-rise,x,y);
@@ -294,12 +306,18 @@ function drawCelestialPass(width, height, time) {
     ctx.lineWidth = 1;
     line([[tailX,y-rise],[x,y]],trail);
     if (comet) {
-      line([[tailX,y-rise+4],[x-direction*tail*.43,y-rise*.4+1],[x,y]],trail);
+      ctx.beginPath();
+      ctx.moveTo(tailX,y-rise+6);
+      ctx.quadraticCurveTo(x-direction*tail*.38,y-rise*.38,x,y);
+      ctx.strokeStyle = trail;
+      ctx.stroke();
     } else if (kind === "fragments") {
       line([[x-direction*tail*.66,y-rise*.66+6],[x-direction*tail*.22,y-rise*.22+6]],trail);
     }
     ctx.fillStyle = "#d0e5f0c7";
-    ctx.fillRect(x-.75,y-.75,1.5,1.5);
+    ctx.beginPath();
+    ctx.arc(x,y,comet ? 1.2 : .85,0,tau);
+    ctx.fill();
   } else {
     const radius = Math.max(3.2,Math.min(5.4,width*.005));
     drawDistantDisk(kind,x,y,radius*(kind === "black hole" ? 1.52 : 1),-.12+(sample(15)-.5)*.44,time);
@@ -323,7 +341,11 @@ function drawPerspectiveGrid(width, height) {
       ctx.moveTo(center + column*nearSpacing, nearY);
       ctx.lineTo(center + column*farSpacing, farY);
     }
-    ctx.strokeStyle = columns;
+    const depth = ctx.createLinearGradient(0,nearY,0,farY);
+    depth.addColorStop(0,columns + "38");
+    depth.addColorStop(.14,columns + "ce");
+    depth.addColorStop(1,columns);
+    ctx.strokeStyle = depth;
     ctx.stroke();
 
     ctx.beginPath();
@@ -332,21 +354,31 @@ function drawPerspectiveGrid(width, height) {
       ctx.moveTo(0,y);
       ctx.lineTo(width,y);
     }
-    ctx.strokeStyle = rows;
+    const crossbars = ctx.createLinearGradient(0,nearY,0,farY);
+    crossbars.addColorStop(0,rows + "48");
+    crossbars.addColorStop(.16,rows);
+    ctx.strokeStyle = crossbars;
     ctx.stroke();
   }
 }
 function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
-  canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
+  if (!w || !h) return;
+  const pixelWidth = Math.round(w*dpr), pixelHeight = Math.round(h*dpr);
+  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.lineWidth = 1;
   ctx.fillStyle="#030509";ctx.fillRect(0,0,w,h);
   const scroll = cover ? Math.min(1, Math.max(0, scrollY / (cover.offsetHeight * .82))) : 1;
   const phase = document.body.dataset.encounter;
   const travel = reducedMotion.matches ? Number(!cover || Boolean(phase && phase !== "top")) : scroll * scroll * (3 - 2 * scroll);
-  const wide = w >= 780;
+  const wide = innerWidth > 860;
   const scale = (cyberneticFigure ? Math.min(h / 18.8, w / 14.3) : Math.min(h / 11.8, w / 10.7))
     * (1 - travel * (wide ? .35 : .08));
-  const centerX = w * (.47 - (wide ? .24 : .05) * travel);
+  const centerX = w * (wide ? .47 - .24*travel : .50 - .04*travel);
   const centerY = h * (.54 - .025 * travel);
   const hue = phase === "career" ? 162 : phase === "media" ? 245 + exhibit * 5 : phase === "journal" ? 193 : 210;
   const [shoulder, elbow, head, turn, gap, charge, beat] = cover && !reducedMotion.matches
@@ -369,9 +401,10 @@ function draw(){
   ctx.fillRect(0,0,w,h);
   drawPortal(centerX, portalY, scale * 3.45, hue, .7 + scroll * .3);
   const ring=(x,y,rx,ry,color,angle=0)=>{ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,tau);ctx.strokeStyle=color;ctx.stroke()};
-  const ringY = cyberneticFigure ? centerY + 7.4 * scale
+  const ringScale = cyberneticFigure ? cyberneticFigure.sceneScale(w,scale) : scale;
+  const ringY = cyberneticFigure ? centerY - .2*scale + 7.6*ringScale
     : h * .88 * (1 - travel) + (centerY + 4 * scale) * travel;
-  for(let i=0;i<48;i++)ring(centerX,ringY,(2+i*.056)*scale,(.27+i*.011)*scale,'hsla('+ (195+i*2.5)+',95%,58%,.42)');
+  for(let i=0;i<48;i++)ring(centerX,ringY,(2+i*.056)*ringScale,(.27+i*.011)*ringScale,'hsla('+ (195+i*2.5)+',95%,58%,.42)');
   let touch;
   if (cyberneticFigure) {
     const reach = 1 - ease(gap / .85);
@@ -397,15 +430,15 @@ function draw(){
   const r = scale * (.55 + .11 * charge), cy = ty - r * .92;
   const singularityColor = cyberneticFigure?.singularityColor ?? "#ff62dd";
   const wave = pulseTime / 1.9;
-  if (wave > 0 && wave < 1) {
+  if (wave > 0 && wave < 1.17) {
     for (let i = 0; i < 3; i++) {
       const pulse = wave - i * .085;
-      if (pulse <= 0) continue;
+      if (pulse <= 0 || pulse >= 1) continue;
       const radius = scale * (.4 + pulse * 6.5);
       ring(tx, ty, radius, radius * .44, `hsla(${288 - pulse * 105},100%,74%,${(1 - pulse) * .6})`, -.2);
     }
   }
-  if (frames.length) drawLeads(tx, ty, w, h, pulseTime, singularityColor);
+  if (frames.length) drawLeads(tx, ty, w, h, pulseTime, singularityColor, ringScale);
   const halo=ctx.createRadialGradient(tx,cy,0,tx,cy,r*2.4);halo.addColorStop(0,`rgba(255,147,238,${.38+charge*.42})`);halo.addColorStop(.35,'#ec18af53');halo.addColorStop(1,'#db13bf00');ctx.fillStyle=halo;ctx.fillRect(tx-r*2.4,cy-r*2.4,r*4.8,r*4.8);
   ctx.lineWidth=1;
   for(let i=0;i<19;i++){const a=i*tau/18;line([[tx+r*Math.cos(a),cy-r*.38+r*.24*Math.sin(a)],[tx,ty]],'#ff61d5ad')}
@@ -459,7 +492,8 @@ if (cover) {
     animation = requestAnimationFrame(tick);
     if (last === null) last = now;
     const dt = now - last;
-    if (dt < 42) return;
+    const interval = 1000/30;
+    if (dt < interval - .5) return;
     motionTime += Math.min(dt, 160) / 1000;
     last = now;
     queue();

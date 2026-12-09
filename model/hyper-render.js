@@ -314,6 +314,7 @@ const cyberneticFigure = (() => {
   }
   return {
     fixedContact:true,
+    sceneScale(width, scale) { return Math.min(scale,width*.92/17.4); },
     singularityColor,
     draw(ctx,w,h,x,y,scale,yaw,amount,_transmit,_shoulder,_elbow,_head,pitch = 0, eyeCharge = 0, terrainSignalTime = -1, pulseTime = -1) {
       if(renderer.domElement.width!==w || renderer.domElement.height!==h) {
@@ -321,7 +322,7 @@ const cyberneticFigure = (() => {
         Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});
         camera.updateProjectionMatrix();
       }
-      model.scale.setScalar(Math.min(scale*17.4,w*.92));
+      model.scale.setScalar(this.sceneScale(w,scale)*17.4);
       model.rotation.set(.24 + pitch,yaw,0,'YXZ');
       model.position.set(x-w/2,h/2-y+scale,0);
       reach.value=amount;
