@@ -229,17 +229,17 @@ function drawDistantDisk(kind, x, y, r, tilt, time) {
   }
   const ringed = kind === "ringed planet";
   if (ringed) {
-    ctx.strokeStyle = "#93b2c173";
+    ctx.strokeStyle = "#7896a655";
     ctx.beginPath();
     ctx.ellipse(0,0,r*1.82,r*.46,0,Math.PI,tau);
     ctx.stroke();
   }
-  ctx.fillStyle = ringed ? "#547e92" : "#182333";
+  ctx.fillStyle = ringed ? "#344b59aa" : "#101922b5";
   ctx.beginPath();
   ctx.arc(0,0,r,0,tau);
   ctx.fill();
   if (ringed) {
-    ctx.strokeStyle = "#c9bba29c";
+    ctx.strokeStyle = "#9c9c8d72";
     ctx.beginPath();
     ctx.ellipse(0,0,r*1.82,r*.46,0,0,Math.PI);
     ctx.stroke();
@@ -247,7 +247,7 @@ function drawDistantDisk(kind, x, y, r, tilt, time) {
     ctx.beginPath();
     ctx.arc(0,0,r,-1.3,1.15);
     ctx.quadraticCurveTo(r*.22,0,r*Math.cos(-1.3),r*Math.sin(-1.3));
-    ctx.fillStyle = "#a0b5bfad";
+    ctx.fillStyle = "#81959e84";
     ctx.fill();
   }
 }
@@ -255,9 +255,14 @@ function drawCelestialPass(width, height, time) {
   const seconds = time % 28;
   const cycle = Math.floor(time / 28);
   const fast = seconds < 11;
-  const quickObjects = ["meteor","comet","fragments"];
-  const distantObjects = ["black hole","crescent","ringed planet","crescent","ringed planet"];
-  const kind = fast ? quickObjects[cycle % quickObjects.length] : distantObjects[cycle % distantObjects.length];
+  const objects = fast ? ["meteor","comet","fragments"]
+    : ["black hole","crescent","ringed planet","crescent","ringed planet"];
+  const slot = cycle % objects.length;
+  const kind = objects[slot];
+  // Each object gets all four combinations over its repeated appearances.
+  const quadrant = (Math.floor(cycle/objects.length) + slot + (fast ? 1 : 3)) % 4;
+  const direction = quadrant % 2 ? -1 : 1;
+  const belowHorizon = quadrant >= 2;
   const sample = offset => {
     const value = Math.sin((cycle + 1)*78.233 + offset*21.17)*43758.5453;
     return value - Math.floor(value);
@@ -267,16 +272,17 @@ function drawCelestialPass(width, height, time) {
   const progress = (seconds - launch) / duration;
   if (progress <= 0 || progress >= 1) return;
 
+  const offset = .035 + sample(6)*.18;
+  const distance = (fast ? .30 : .15) + sample(7)*.17;
+  const startY = belowHorizon ? .54 + sample(8)*.23 : .115 + sample(8)*.22;
+  const slope = (sample(9)-.5) * (fast ? .17 : .12);
+  const x = width * (direction > 0 ? offset + distance*progress : 1 - offset - distance*progress);
+  const curve = fast ? 0 : Math.sin(progress*Math.PI)*(sample(13)-.5)*.05;
+  const y = height * (startY + slope*progress + curve);
+
   ctx.save();
   ctx.globalAlpha = ease(progress / .19) * ease((1 - progress) / .22);
   if (fast) {
-    const direction = sample(5) < .5 ? 1 : -1;
-    const offset = .08 + sample(6)*.14;
-    const distance = .31 + sample(7)*.19;
-    const startY = .115 + sample(8)*.09;
-    const slope = -.047 + sample(9)*.17;
-    const x = width * (direction > 0 ? offset + distance*progress : 1 - offset - distance*progress);
-    const y = height * (startY + slope*progress);
     const comet = kind === "comet";
     const tail = Math.min(comet ? 60 : 45,width*.12);
     const rise = tail * slope * height / (distance * width);
@@ -295,12 +301,6 @@ function drawCelestialPass(width, height, time) {
     ctx.fillStyle = "#d0e5f0c7";
     ctx.fillRect(x-.75,y-.75,1.5,1.5);
   } else {
-    const direction = sample(10) < .67 ? -1 : 1;
-    const offset = .09 + sample(11)*.14;
-    const distance = .20 + sample(12)*.14;
-    const x = width * (direction > 0 ? offset + distance*progress : 1 - offset - distance*progress);
-    const y = height * (.15 + sample(13)*.10 + (sample(14)-.5)*.13*progress
-      + Math.sin(progress*Math.PI)*.018);
     const radius = Math.max(3.2,Math.min(5.4,width*.005));
     drawDistantDisk(kind,x,y,radius*(kind === "black hole" ? 1.52 : 1),-.12+(sample(15)-.5)*.44,time);
   }
