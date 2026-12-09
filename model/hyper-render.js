@@ -124,22 +124,19 @@ const cyberneticFigure = (() => {
     parent.add(lines);
     return lines;
   }
-  function makeWalker(root) {
-    sketch(root, [
-      [[-.0025,.008,0],[.001,.014,0],[.0005,.017,.001]],
-      [[-.0034,.011,0],[.0032,.012,0]]
-    ]);
-    const legs = [-1,1].map(side => {
-      const leg = new THREE.Group();
-      leg.position.set(side*.0017,.008,0);
-      root.add(leg);
-      sketch(leg, [[[0,0,0],[side*.0006,-.004,.001],[0,-.008,0]]]);
-      return leg;
-    });
-    return (time, moving) => {
-      const stride = moving ? Math.sin(time*12)*.60 : 0;
-      legs[0].rotation.x = stride;
-      legs[1].rotation.x = -stride;
+  function makeGroundTrace(root) {
+    const ink = faintTrace.clone();
+    ink.color.setHex(0xb5d6ae);
+    const marks = sketch(root, [
+      [[-.006,.001,-.004],[-.002,.004,-.001],[.001,.003,.004]],
+      [[.002,.002,-.005],[.006,.003,-.002],[.007,.001,.001]],
+      [[-.003,.001,.005],[.002,.002,.008]]
+    ],ink);
+    return (time,moving) => {
+      const drift = moving ? Math.sin(time*1.8) : 0;
+      marks.rotation.y = drift*.16;
+      marks.scale.x = 1 + drift*.12;
+      ink.opacity = .57 + drift*.12;
     };
   }
   function makeRover(root) {
@@ -165,7 +162,7 @@ const cyberneticFigure = (() => {
     return time => { vanes.rotation.y = .23*Math.sin(time*10); };
   }
   const speeds = {walker:.021, rover:.039, drone:.047};
-  const builders = {walker:makeWalker, rover:makeRover, drone:makeDrone};
+  const builders = {walker:makeGroundTrace, rover:makeRover, drone:makeDrone};
   const inhabitants = (hyperModel.terrainLife ?? []).map(({kind, phase, path}) => {
     const root = new THREE.Group();
     const animate = builders[kind](root);
