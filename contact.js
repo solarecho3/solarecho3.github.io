@@ -1,9 +1,11 @@
 const canvas = document.querySelector("#human");
 const ctx = canvas.getContext("2d");
 const cover = document.querySelector(".chamber");
+const frames = [...document.querySelectorAll("main > section.manual")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const tau = Math.PI*2;
 let yaw = -.21;
+let pitch = 0;
 let exhibit = 3;
 let motionTime = 0;
 const ease = value => {
@@ -72,6 +74,44 @@ function line(points,color,fill){
   if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
   ctx.strokeStyle=color;ctx.stroke();
 }
+function drawLeads(originX, originY, width, height) {
+  const viewport = canvas.getBoundingClientRect();
+  const visible = frames.map(frame => ({frame, rect: frame.getBoundingClientRect()}))
+    .filter(({rect}) => rect.bottom > viewport.top + 10 && rect.top < viewport.top + height - 10);
+  const target = visible.find(({frame}) => frame.id === document.body.dataset.encounter) ?? visible[0];
+  if (!target) return;
+
+  const {frame, rect} = target;
+  const left = rect.left - viewport.left;
+  const top = rect.top - viewport.top;
+  const bottom = rect.bottom - viewport.top;
+  const right = rect.right - viewport.left;
+  const accent = getComputedStyle(frame).getPropertyValue("--panel-accent").trim() || "#91def1";
+  const topEntry = originX > left && originY + 34 < top;
+  const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+
+  ctx.save();
+  ctx.globalAlpha = .65;
+  ctx.lineWidth = 1;
+  for (let lane = -2; lane <= 2; lane++) {
+    const offset = lane * 4;
+    let points;
+    if (topEntry) {
+      const x = clamp(originX + 28, left + 14, Math.min(right - 14, width - 14)) + offset;
+      const approach = Math.max(originY + 12, top - 22);
+      points = [[originX, originY], [x, approach], [x, top + 1]];
+    } else {
+      const y = clamp(originY + 35, Math.max(12, top + 12), Math.min(height - 12, bottom - 12)) + offset;
+      const gutter = Math.max(3, left - 24 - Math.abs(offset) * .4);
+      points = [[originX, originY], [gutter, originY + offset], [gutter, y], [left + 1, y]];
+    }
+    line(points, accent);
+    const [x, y] = points.at(-1);
+    ctx.fillStyle = accent;
+    ctx.fillRect(x - 2, y - 2, 4, 4);
+  }
+  ctx.restore();
+}
 function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
   canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
@@ -111,7 +151,7 @@ function draw(){
   if (cyberneticFigure) {
     const reach = 1 - ease(gap / .85);
     const transmit = ease((beat - 4.02) / .68) * (1 - ease((beat - 5.1) / .7));
-    touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit);
+    touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit,shoulder,elbow,head,pitch);
   } else {
     const vertices=anatomy.p.map(project);
     const faces=anatomy.f.map(f=>({f,z:f.reduce((n,i)=>n+vertices[i][2],0)/f.length})).sort((a,b)=>a.z-b.z);
@@ -124,8 +164,9 @@ function draw(){
     touch = project(anatomy.touch);
   }
   const [touchX,touchY]=touch;
-  const tx = touchX + gap * scale * .53;
-  const ty = touchY - gap * scale;
+  const targetGap = cyberneticFigure && cyberneticFigure.fixedContact ? 0 : gap;
+  const tx = touchX + targetGap * scale * .53;
+  const ty = touchY - targetGap * scale;
   const r = scale * (.55 + .11 * charge), cy = ty - r * .92;
   const wave = (beat - 4.7) / 1.9;
   if (wave > 0 && wave < 1) {
@@ -136,15 +177,7 @@ function draw(){
       ring(tx, ty, radius, radius * .44, `hsla(${288 - pulse * 105},100%,74%,${(1 - pulse) * .6})`, -.2);
     }
   }
-  if (scroll > .12 && wide) {
-    const anchor = w * .39;
-    const end = Math.max(anchor + 24, tx + scale * 1.7);
-    const signal = `hsla(${hue},92%,72%,${.59 * scroll})`;
-    for (let i = -3; i <= 3; i++) {
-      const offset = i * 4;
-      line([[tx, ty], [anchor, ty + offset], [anchor + 24, ty + 34 + offset], [end, ty + 34 + offset]], signal);
-    }
-  }
+  if (frames.length) drawLeads(tx, ty, w, h);
   const halo=ctx.createRadialGradient(tx,cy,0,tx,cy,r*2.4);halo.addColorStop(0,`rgba(255,147,238,${.38+charge*.42})`);halo.addColorStop(.35,'#ec18af53');halo.addColorStop(1,'#db13bf00');ctx.fillStyle=halo;ctx.fillRect(tx-r*2.4,cy-r*2.4,r*4.8,r*4.8);
   ctx.lineWidth=1;
   for(let i=0;i<19;i++){const a=i*tau/18;line([[tx+r*Math.cos(a),cy-r*.38+r*.24*Math.sin(a)],[tx,ty]],'#ff61d5ad')}
@@ -155,16 +188,18 @@ let frame=0;
 function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
 cover?.querySelector(".stage").addEventListener("pointermove", event => {
   if (reducedMotion.matches || event.pointerType === "touch") return;
-  yaw = -.21 + .38 * ((event.clientX - canvas.getBoundingClientRect().left) / canvas.clientWidth - .5);
+  const rect = canvas.getBoundingClientRect();
+  const across = (event.clientX - rect.left) / canvas.clientWidth - .5;
+  const down = (event.clientY - rect.top) / canvas.clientHeight - .5;
+  yaw = -.21 + .38 * across;
+  // A positive pitch raises the face: the crown moves away from the camera.
+  // Pointer above the middle makes `down` negative, so the sign is flipped.
+  pitch = -.85 * down;
   queue();
 });
-let lastScroll = -1;
 function followScroll() {
   const scroll = Math.min(cover.offsetHeight, Math.max(0, scrollY));
   cover.classList.toggle("inside", scroll > cover.offsetHeight * .6);
-  if (reducedMotion.matches) return;
-  if (scroll === lastScroll) return;
-  lastScroll = scroll;
   queue();
 }
 if (cover) {
@@ -178,11 +213,15 @@ for (const image of document.querySelectorAll("#media-list .thumb img")) {
 }
 reducedMotion.addEventListener("change", queue);
 document.addEventListener("encounter", queue);
+document.addEventListener("figure-ready", queue);
 document.addEventListener("exhibit", event => {
   exhibit = event.detail;
   queue();
 });
-new ResizeObserver(queue).observe(canvas);draw();
+const layoutObserver = new ResizeObserver(queue);
+layoutObserver.observe(canvas);
+for (const frame of frames) layoutObserver.observe(frame);
+draw();
 if (cover) {
   const control = document.querySelector("#motion-toggle");
   let paused = false;
