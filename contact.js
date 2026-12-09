@@ -170,28 +170,61 @@ function drawLeads(originX, originY, width, height, pulseTime, pulseColor) {
     }
   }
 }
-function drawDistantDisk(kind, x, y, r, tilt) {
+const accretionDust = Array.from({length:72}, (_, index) => {
+  const hash = offset => {
+    const n = Math.sin((index+1)*52.641 + offset*78.233)*43758.5453;
+    return n - Math.floor(n);
+  };
+  return {
+    orbit: .94 + hash(1)*.96,
+    phase: hash(2)*tau,
+    spread: hash(3)-.5,
+    flicker: hash(4),
+    size: .47 + hash(5)*.69
+  };
+});
+function drawAccretionDisk(radius, time) {
+  const light = ctx.globalAlpha;
+  // Render the far dust first, then the shadow and the near dust.
+  for (const near of [false,true]) {
+    if (near) {
+      ctx.fillStyle = "#010208";
+      ctx.beginPath();
+      ctx.arc(0,0,radius*.76,0,tau);
+      ctx.fill();
+    }
+    ctx.strokeStyle = near ? "#ddab7c62" : "#b6a0ce54";
+    ctx.beginPath();
+    ctx.ellipse(0,0,radius*1.73,radius*.37,0,near ? 0 : Math.PI,near ? Math.PI : tau);
+    ctx.stroke();
+
+    for (const grain of accretionDust) {
+      // Inner particles overtake the outer lanes.
+      const phase = grain.phase + time*2.5 / grain.orbit**1.5;
+      const side = Math.sin(phase);
+      if ((side >= 0) !== near) continue;
+      const orbit = radius * grain.orbit;
+      const x = Math.cos(phase)*orbit;
+      const lens = near ? 0 : radius*.57*Math.max(0,1-Math.abs(x)/radius);
+      const y = side*orbit*.27 + grain.spread*radius*.17 - lens;
+      const flicker = .65 + .35*Math.sin(time*5.1 + grain.phase*3);
+      ctx.globalAlpha = light * (.28 + grain.flicker*.57) * flicker;
+      ctx.fillStyle = near ? (grain.flicker > .64 ? "#f1c896" : "#c98974") : "#bdabd9";
+      ctx.fillRect(x-grain.size/2,y-grain.size/2,grain.size,grain.size);
+    }
+    ctx.globalAlpha = light;
+  }
+  ctx.strokeStyle = "#d9adb154";
+  ctx.beginPath();
+  ctx.ellipse(0,-radius*.10,radius*.92,radius*.96,0,Math.PI,tau);
+  ctx.stroke();
+}
+function drawDistantDisk(kind, x, y, r, tilt, time) {
   ctx.translate(x,y);
   ctx.rotate(tilt);
   ctx.lineWidth = 1;
   if (kind === "black hole") {
-    // The far side of the disk appears above the shadow through gravitational lensing.
-    ctx.strokeStyle = "#bcb7df76";
-    ctx.beginPath();
-    ctx.ellipse(0,0,r*1.78,r*.39,0,Math.PI,tau);
-    ctx.stroke();
-    ctx.strokeStyle = "#d9adb188";
-    ctx.beginPath();
-    ctx.ellipse(0,-r*.10,r*.97,r*1.06,0,Math.PI,tau);
-    ctx.stroke();
-    ctx.fillStyle = "#010208";
-    ctx.beginPath();
-    ctx.arc(0,0,r*.79,0,tau);
-    ctx.fill();
-    ctx.strokeStyle = "#e9c398a6";
-    ctx.beginPath();
-    ctx.ellipse(0,0,r*1.78,r*.39,0,0,Math.PI);
-    ctx.stroke();
+    drawAccretionDisk(r,time);
     return;
   }
   const ringed = kind === "ringed planet";
@@ -269,7 +302,7 @@ function drawCelestialPass(width, height, time) {
     const y = height * (.15 + sample(13)*.10 + (sample(14)-.5)*.13*progress
       + Math.sin(progress*Math.PI)*.018);
     const radius = Math.max(3.2,Math.min(5.4,width*.005));
-    drawDistantDisk(kind,x,y,radius*(kind === "black hole" ? 1.32 : 1),-.12+(sample(15)-.5)*.44);
+    drawDistantDisk(kind,x,y,radius*(kind === "black hole" ? 1.52 : 1),-.12+(sample(15)-.5)*.44,time);
   }
   ctx.restore();
 }
