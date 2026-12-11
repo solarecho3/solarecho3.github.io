@@ -338,6 +338,38 @@ const cyberneticFigure = (() => {
     [[0,-.002,0],[.001,-.010,0],[0,-.022,0]],
     [[-.002,-.005,0],[-.001,-.012,0]]
   ],exhaust);
+  const feet = sketch(launch,[
+    [[-.002,.005,0],[-.006,0,0],[-.008,0,0]],
+    [[.002,.005,0],[.006,0,0],[.008,0,0]]
+  ],hull);
+  const intercept = new THREE.Vector3();
+  function landOnMoon(site,age,ignitionTime) {
+    const angularSpeed = turn*(1/day-1/lunarPeriod);
+    const arrival = THREE.MathUtils.euclideanModulo(moonAngle(ignitionTime+7),turn);
+    // Skip the far arc behind the torso and allow time to clear the shoulder.
+    const wait = arrival>.65 && arrival<2.55 ? (2.55-arrival)/angularSpeed : 0;
+    const remaining = 7+wait-age;
+    launch.visible = age>=0 && remaining> -4;
+    if (!launch.visible) return;
+    const progress = Math.min(1,age/(7+wait));
+    const transfer = THREE.MathUtils.smoothstep(progress,0,.86);
+    const braking = THREE.MathUtils.smoothstep(progress,.58,.91);
+    // Lead the Moon on ascent, then match its velocity for the final descent.
+    const lead = Math.max(0,remaining)*(1-braking);
+    orbitPoint(intercept,moonAngle(ignitionTime+age+lead));
+    launch.position.copy(site).lerp(intercept,transfer);
+    const arc = .24*Math.sin(Math.PI*progress)**2;
+    const up = intercept.set(0,1,0).applyQuaternion(moon.quaternion);
+    launch.position.addScaledVector(up,arc+.004*(1-transfer)+.01421*transfer);
+    launch.quaternion.copy(moon.quaternion);
+    const tilt = (moon.position.x-site.x)*Math.sin(Math.PI*transfer);
+    launch.rotateZ(-tilt);
+    feet.visible = remaining<1.6;
+    feet.scale.x = 1-THREE.MathUtils.smoothstep(remaining,.6,1.6);
+    hull.opacity = .96*(1-THREE.MathUtils.smoothstep(-remaining,2.5,4));
+    wake.scale.y = .24+.72*(1-transfer);
+    exhaust.opacity = (.48+.14*Math.sin(age*17)**2)*THREE.MathUtils.smoothstep(remaining,0,.45);
+  }
   function flyLaunch(time, width, height) {
     const cycleLength = 41;
     const cycle = Math.floor(time / cycleLength);
@@ -346,18 +378,26 @@ const cyberneticFigure = (() => {
       return value - Math.floor(value);
     };
     const ignition = 8 + sample(1)*8;
+    const site = launchSites[Math.floor(sample(3)*launchSites.length)];
+    // Select the ordinary launch whose cycle contains the rare event.
+    const eventAge = deepEvent(3,(cycle+1)*cycleLength);
+    if (site && time>=0 && eventAge>=0 && eventAge<cycleLength) {
+      landOnMoon(site,time%cycleLength-ignition,cycle*cycleLength+ignition);
+      return;
+    }
+    feet.visible = false;
+    hull.opacity = trace.opacity;
     const duration = 4.3 + sample(2)*1.5;
     const progress = (time % cycleLength - ignition) / duration;
     launch.visible = time >= 0 && launchSites.length > 0 && progress >= 0 && progress < 1;
     if (!launch.visible) return;
 
-    const site = launchSites[Math.floor(sample(3)*launchSites.length)];
     const lift = progress*progress;
     const rise = height/model.scale.x*1.65;
     const sweep = width/model.scale.x*(sample(4)-.5)*.46;
     const bend = .28 * (sample(5)-.5);
     launch.position.set(site.x + sweep*lift*progress,site.y + .004 + rise*lift,site.z + bend*lift);
-    launch.rotation.z = -Math.atan2(1.5*sweep*progress,rise);
+    launch.rotation.set(0,0,-Math.atan2(1.5*sweep*progress,rise));
     wake.scale.y = .40 + .9*progress;
     exhaust.opacity = .31 + .15*Math.sin(time*20)**2;
   }
@@ -829,8 +869,14 @@ const cyberneticFigure = (() => {
       interior.visible = aim.applyQuaternion(model.quaternion).z>0;
     }
   }
+  function moonAngle(clock) {
+    return turn*(clock/day+.084)-turn*(clock+lunarStart)/lunarPeriod;
+  }
+  function orbitPoint(point,angle) {
+    point.set(...polar(angle)).multiply(dial.scale).applyQuaternion(dial.quaternion).add(dial.position);
+  }
   function placeBody(body,angle) {
-    body.position.set(...polar(angle)).multiply(dial.scale).applyQuaternion(dial.quaternion).add(dial.position);
+    orbitPoint(body.position,angle);
     body.quaternion.copy(model.quaternion).invert();
   }
   function updateSky(time) {
@@ -839,7 +885,7 @@ const cyberneticFigure = (() => {
     const longitude = turn*(clock+yearStart)/year;
     phase.value = turn*(clock+lunarStart)/lunarPeriod;
     placeBody(sun,angle);
-    placeBody(moon,angle-phase.value);
+    placeBody(moon,moonAngle(clock));
     const alignment = 1-THREE.MathUtils.smoothstep(Math.abs(Math.sin(phase.value/2)),0,.035);
     eclipse.value = alignment;
     const elevation = Math.sin(angle);
