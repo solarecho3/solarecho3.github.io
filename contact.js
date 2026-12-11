@@ -257,6 +257,33 @@ function drawAccretionDisk(radius, time) {
   ctx.ellipse(0,-radius*.10,radius*.92,radius*.96,0,Math.PI,tau);
   ctx.stroke();
 }
+// Two tails: a straight ion filament and a wider plume of drifting dust.
+rareSky.set(0,{duration:18,draw(w,h,age) {
+  const u=age/18, span=Math.min(w*.24,h*.29);
+  ctx.translate(w*(.02+.78*u),h*(.29-.17*u+.026*Math.sin(u*Math.PI)));
+  ctx.rotate(-.23);
+  const opacity=ease(age/3)*ease((18-age)/4);
+  ctx.globalAlpha=opacity;
+  const trail=ctx.createLinearGradient(-span,0,0,0);
+  trail.addColorStop(0,'#609dcc00');
+  trail.addColorStop(1,'#8feaffb0');
+  line([[-span,0],[0,0]],trail);
+  ctx.fillStyle='#bde8ee';
+  for(let i=0;i<250;i++) {
+    const f=((i*.618+age*.105)%1)**1.45;
+    const spread=Math.sin(i*91.3)*.049+Math.cos(i*17.2)*.026;
+    ctx.globalAlpha=opacity*(1-f)*(.28+.49*Math.cos(i)**2);
+    ctx.fillRect(-span*f,span*f*(spread+.11*f),1.25,1.25);
+  }
+  ctx.globalAlpha=opacity;
+  const halo=ctx.createRadialGradient(0,0,0,0,0,10);
+  halo.addColorStop(0,'#effffb');
+  halo.addColorStop(.22,'#82e6f28c');
+  halo.addColorStop(1,'#5ce3ff00');
+  ctx.fillStyle=halo;
+  ctx.fillRect(-10,-10,20,20);
+}});
+
 function drawDistantDisk(kind, x, y, r, tilt, time) {
   ctx.translate(x,y);
   ctx.rotate(tilt);
