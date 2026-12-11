@@ -371,6 +371,13 @@ const cyberneticFigure = (() => {
     exhaust.opacity = (.48+.14*Math.sin(age*17)**2)*THREE.MathUtils.smoothstep(remaining,0,.45);
   }
   function flyLaunch(time, width, height) {
+    const requested = triggeredAt.get(3);
+    if (requested !== undefined && time>=requested && launchSites.length) {
+      const pad = Math.floor(requested/41)%launchSites.length;
+      landOnMoon(launchSites[pad],time-requested,requested);
+      if (launch.visible) return;
+      triggeredAt.delete(3);
+    }
     const cycleLength = 41;
     const cycle = Math.floor(time / cycleLength);
     const sample = offset => {
@@ -749,7 +756,8 @@ const cyberneticFigure = (() => {
     color:0xfff5c3,transparent:true,depthWrite:false,sizeAttenuation:false
   }));
   function lightGuestStar(time) {
-    const age = deepEvent(4,time);
+    const requested = triggeredAt.get(4);
+    const age = requested !== undefined && time-requested<38 ? time-requested : deepEvent(4,time);
     guestStar.visible = age>=0 && age<38;
     if (!guestStar.visible) return;
     const birth = THREE.MathUtils.smoothstep(age,0,3);

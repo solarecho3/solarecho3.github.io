@@ -196,6 +196,7 @@ const accretionDust = Array.from({length:72}, (_, index) => {
 // One rare encounter per two-minute window. Randomize the first event,
 // then visit each of the five in turn before repeating.
 const rareSky = new Map();
+const triggeredAt = new Map();
 const encounterSeed = Math.floor(Math.random()*100000);
 function deepEvent(kind,time) {
   if (time<0) return -1;
@@ -205,20 +206,23 @@ function deepEvent(kind,time) {
   return time%120-34-44*(jitter-Math.floor(jitter));
 }
 function drawRareSky(width,height,time) {
+  let visible = false;
   for (const [kind,event] of rareSky) {
-    const age=deepEvent(kind,time);
+    const started = triggeredAt.get(kind);
+    const manual = started !== undefined && time-started<event.duration;
+    const age = manual ? time-started : deepEvent(kind,time);
     if (age<0 || age>=event.duration) continue;
     ctx.save();
-    const slot = Math.floor(time/120);
+    const slot = Math.floor((time-age)/120);
     if ((slot+encounterSeed)%2) {
       ctx.translate(width,0);
       ctx.scale(-1,1);
     }
     event.draw(width,height,age);
     ctx.restore();
-    return true;
+    visible = true;
   }
-  return false;
+  return visible;
 }
 
 function drawAccretionDisk(radius, time) {
@@ -655,57 +659,39 @@ if (cover) {
   document.addEventListener("visibilitychange", syncMotion);
   syncMotion();
 
-  // Temporary local review controls. Seek the real clock so all effects,
-  // including the moon's position at ignition, follow their normal paths.
-  if (location.protocol==="file:" && !reducedMotion.matches) {
-    const menu=document.createElement("div");
-    menu.setAttribute("role","group");
-    menu.setAttribute("aria-label","Deep time previews");
-    menu.style.cssText="position:fixed;right:4vw;bottom:10vh;z-index:1000;padding:6px;background:#030912f5;border:1px solid #447286";
+  // The hidden menu starts individual encounters on the live animation clock.
+  const menu = document.createElement("div");
+  menu.setAttribute("role","group");
+  menu.setAttribute("aria-label","Deep time");
+  menu.style.cssText="position:fixed;right:4vw;bottom:10vh;z-index:1000;padding:6px;background:#030912f5;border:1px solid #447286";
+  menu.hidden=true;
+  document.body.append(menu);
+  function trigger(kind) {
     menu.hidden=true;
-    document.body.append(menu);
-    let saved;
-    function preview(kind) {
-      menu.hidden=true;
-      if (kind===5) {
-        if (!saved) return;
-        motionTime=saved.time;
-        paused=saved.paused;
-        saved=null;
-      } else {
-        saved ??= {time:motionTime,paused};
-        const slot=(kind-encounterSeed%5+5)%5;
-        const probe=slot*120+90;
-        const start=probe-deepEvent(kind,probe);
-        motionTime=start;
-        if (kind===3) {
-          const cycle=Math.floor(start/41);
-          const seed=Math.sin((cycle+1)*41.63+15.37)*18293.17;
-          motionTime=cycle*41+8+8*(seed-Math.floor(seed));
-        }
-        paused=false;
-      }
-      last=null;
+    triggeredAt.set(kind,motionTime);
+    if (paused) {
+      paused=false;
       syncMotion();
-      queue();
     }
-    const labels=["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Return to live"];
-    labels.forEach((label,i)=>{
-      const button=document.createElement("button");
-      button.type="button";
-      button.textContent=(i===5?"Esc":i+1)+"  "+label;
-      button.style.cssText="display:block;width:100%;padding:10px 14px;text-align:left;color:#b2e9f5;background:transparent;border:0;font:12px monospace;cursor:pointer";
-      button.onclick=()=>preview(i);
-      menu.append(button);
-    });
-    document.addEventListener("keydown",event=>{
-      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
-          event.target.closest("input,textarea,select,[contenteditable]")) return;
-      if (event.key.toLowerCase()==="d") menu.hidden=!menu.hidden;
-      else if (event.key==="Escape") preview(5);
-      else if (/^[1-5]$/.test(event.key)) preview(Number(event.key)-1);
-      else return;
-      event.preventDefault();
-    });
+    queue();
   }
+  const labels=["Comet","Meteor shower","Supernova","Moon landing","Zodiac star"];
+  labels.forEach((label,i)=>{
+    const button=document.createElement("button");
+    button.type="button";
+    button.textContent=(i+1)+"  "+label;
+    button.style.cssText="display:block;width:100%;padding:10px 14px;text-align:left;color:#b2e9f5;background:transparent;border:0;font:12px monospace;cursor:pointer";
+    button.onclick=()=>trigger(i);
+    menu.append(button);
+  });
+  document.addEventListener("keydown",event=>{
+    if (reducedMotion.matches || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+        event.target.closest("input,textarea,select,[contenteditable]")) return;
+    if (event.key.toLowerCase()==="d") menu.hidden=!menu.hidden;
+    else if (event.key==="Escape" && !menu.hidden) menu.hidden=true;
+    else if (/^[1-5]$/.test(event.key)) trigger(Number(event.key)-1);
+    else return;
+    event.preventDefault();
+  });
+  reducedMotion.addEventListener("change",()=>{ menu.hidden=true; });
 }
