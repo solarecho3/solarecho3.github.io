@@ -201,6 +201,7 @@ const cyberneticFigure = (() => {
     // Integrate the daily speed variation so vehicles ease through dusk.
     const travel = clock - .23*day/turn*Math.cos(turn*(clock/day+.084));
     updateCity(travel);
+    runMaglev(time);
     for (const {root,animate,route,phase,kind} of inhabitants) {
       const pace = speeds[kind] * (.82 + phase*.40);
       const position = ((phase + travel * pace) % 1) * route.length;
@@ -607,6 +608,41 @@ const cyberneticFigure = (() => {
     };
   }
   const updateCity = buildCity(fields[0]);
+
+  // Both ends of the grade dip below the terrain, hiding each carriage in turn.
+  const rail = new THREE.CatmullRomCurve3([
+    [-.23,-.135,.225],[-.176,-.102,.271],[-.122,-.103,.289],
+    [-.068,-.102,.285],[-.005,-.103,.251],[.034,-.105,.244],[.075,-.131,.244]
+  ].map(point=>new THREE.Vector3(...point)));
+  const track = rail.getSpacedPoints(55);
+  const viaduct = [track.map(p=>p.toArray())];
+  for (let i=5;i<track.length;i+=5) {
+    const {x,y,z} = track[i];
+    if (y>-.11) viaduct.push([[x,y,z],[x,-.116,z]]);
+  }
+  sketch(model,viaduct,dialInk(0x84bfc7,.56));
+  const train = Array.from({length:4},(_,i)=>{
+    const car = new THREE.Group();
+    model.add(car);
+    const end = i===0 ? .009 : .007;
+    sketch(car,[[[-.007,0,0],[-.007,.004,0],[.005,.004,0],[end,0,0],[-.007,0,0]]],
+      dialInk(0xa2e9ff,.9));
+    sketch(car,[[[-.005,.002,.001],[-.001,.002,.001]],[[.001,.002,.001],[.005,.002,.001]]],
+      dialInk(0xffcc79,.98));
+    return car;
+  });
+  function runMaglev(time) {
+    const progress = THREE.MathUtils.clamp((time%24-3)/10,0,1);
+    const distance = (.5-.5*Math.cos(Math.PI*progress))*(rail.getLength()+.055);
+    train.forEach((car,i)=>{
+      const u = (distance-i*.017)/rail.getLength();
+      car.visible = u>0 && u<1;
+      if (!car.visible) return;
+      rail.getPointAt(u,car.position);
+      car.quaternion.setFromUnitVectors(trackAxis,rail.getTangentAt(u));
+    });
+  }
+  const trackAxis = new THREE.Vector3(1,0,0);
 
   // A shared miniature year, with independent fronts on the two landscapes.
   const seasons = [
