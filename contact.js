@@ -324,7 +324,36 @@ function drawCelestialPass(width, height, time) {
   }
   ctx.restore();
 }
-function drawPerspectiveGrid(width, height) {
+// A compact radial deflection with zero displacement and slope at the boundary.
+function contactLens(x,y,radius,strength) {
+  function project(px,py) {
+    const dx=px-x, dy=py-y;
+    const distance=Math.hypot(dx,dy)/radius;
+    if (distance>=1) return [px,py];
+    const stretch=strength*.72*(1-distance*distance)**3;
+    return [px+dx*stretch,py+dy*stretch];
+  }
+  function segment(ax,ay,bx,by) {
+    ctx.moveTo(ax,ay);
+    const length=Math.hypot(bx-ax,by-ay);
+    const ux=(bx-ax)/length, uy=(by-ay)/length;
+    const along=(x-ax)*ux+(y-ay)*uy;
+    if (Math.abs((x-ax)*uy-(y-ay)*ux)<radius) {
+      const end=Math.min(length,along+radius);
+      for(let t=Math.max(0,along-radius);t<end;t+=radius/22) {
+        ctx.lineTo(...project(ax+t*ux,ay+t*uy));
+      }
+    }
+    ctx.lineTo(...project(bx,by));
+  }
+  return {project,segment};
+}
+function drawPerspectiveGrid(width, height, lens) {
+  function segment(ax,ay,bx,by) {
+    if (lens) return lens.segment(ax,ay,bx,by);
+    ctx.moveTo(ax,ay);
+    ctx.lineTo(bx,by);
+  }
   const center = width*.51;
   const nearSpacing = width*.016;
   const farSpacing = width*.24;
@@ -338,8 +367,7 @@ function drawPerspectiveGrid(width, height) {
     const nearY = height*horizon, farY = height*edge;
     ctx.beginPath();
     for (let column = first; column <= last; column++) {
-      ctx.moveTo(center + column*nearSpacing, nearY);
-      ctx.lineTo(center + column*farSpacing, farY);
+      segment(center + column*nearSpacing,nearY,center + column*farSpacing,farY);
     }
     const depth = ctx.createLinearGradient(0,nearY,0,farY);
     depth.addColorStop(0,columns + "38");
@@ -351,8 +379,7 @@ function drawPerspectiveGrid(width, height) {
     ctx.beginPath();
     for (let row = 0; row < 15; row++) {
       const y = nearY + (farY-nearY)*(row/14)**2;
-      ctx.moveTo(0,y);
-      ctx.lineTo(width,y);
+      segment(0,y,width,y);
     }
     const crossbars = ctx.createLinearGradient(0,nearY,0,farY);
     crossbars.addColorStop(0,rows + "48");
@@ -390,9 +417,23 @@ function draw(){
     const [x,y,z] = articulate(point,shoulder,elbow,head);
     return [centerX+(x*cos+z*sin)*scale,centerY-(y-3.9)*scale+z*scale*.055,z*cos-x*sin];
   };
-  for(let i=0;i<720;i++){let x=(Math.sin(i*76.3)*5347%1+1)%1*w,y=(Math.cos(i*52.9)*7261%1+1)%1*h;ctx.fillStyle=i%8?'#47515a':'#939482';ctx.fillRect(x,y,1,1)}
+  let lens;
+  const strength = ease((beat-2.9)/.9)*(1-ease((beat-5.5)/1.45));
+  if (cyberneticFigure && strength>0) {
+    const [x,y,z]=hyperModel.target;
+    const anchor=new THREE.Vector3(x,z,-y)
+      .applyEuler(new THREE.Euler(.24+pitch,angle,0,'YXZ'))
+      .multiplyScalar(cyberneticFigure.sceneScale(w,scale)*17.4);
+    lens=contactLens(centerX+anchor.x,centerY-.2*scale-anchor.y-scale*.58,scale*3.15,strength);
+  }
+  for(let i=0;i<720;i++) {
+    let x=(Math.sin(i*76.3)*5347%1+1)%1*w, y=(Math.cos(i*52.9)*7261%1+1)%1*h;
+    if (lens) [x,y]=lens.project(x,y);
+    ctx.fillStyle=i%8?'#47515a':'#939482';
+    ctx.fillRect(x,y,1,1);
+  }
   if (cover && !reducedMotion.matches) drawCelestialPass(w, h, motionTime);
-  drawPerspectiveGrid(w,h);
+  drawPerspectiveGrid(w,h,lens);
   const portalY = centerY - 1.9 * scale;
   const bloom = ctx.createRadialGradient(centerX, portalY, 0, centerX, portalY, Math.max(1, scale * 6));
   bloom.addColorStop(0, `hsla(${hue},84%,42%,.17)`);
