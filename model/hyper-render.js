@@ -338,35 +338,7 @@ const cyberneticFigure = (() => {
     [[0,-.002,0],[.001,-.010,0],[0,-.022,0]],
     [[-.002,-.005,0],[-.001,-.012,0]]
   ],exhaust);
-  const formation = [-2,-1,0,1,2].map(lane=>{
-    const ship = sketch(model,[
-      [[-.006,0,0],[0,.012,0],[.006,0,0],[0,.003,0],[-.006,0,0]],
-      [[0,0,0],[0,-.009,0]]
-    ],dialInk(0xb9f6ff,.8));
-    return {lane,ship};
-  });
-  function depart(age,width,height) {
-    for(const {lane,ship} of formation) {
-      const t=(age-.46*Math.abs(lane))/9;
-      ship.visible=t>0 && t<1;
-      if (!ship.visible) continue;
-      const climb=t*t;
-      const spread=.018+.046*Math.sin(t*Math.PI);
-      ship.position.set(.085+lane*spread+.54*climb*width/model.scale.x,
-        -.104+climb*height/model.scale.x,.282+t*.12);
-      ship.rotation.z=-.63*t;
-      ship.scale.setScalar(1.12-.68*climb);
-      ship.material.opacity=.86*THREE.MathUtils.smoothstep(t,0,.09)*
-        (1-THREE.MathUtils.smoothstep(t,.64,.98));
-    }
-  }
   function flyLaunch(time, width, height) {
-    const departure = deepEvent(3,time);
-    depart(departure,width,height);
-    if (departure>=0 && departure<10) {
-      launch.visible=false;
-      return;
-    }
     const cycleLength = 41;
     const cycle = Math.floor(time / cycleLength);
     const sample = offset => {
