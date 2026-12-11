@@ -440,6 +440,7 @@ const cyberneticFigure = (() => {
         line([left,y+floor,front],[left+width*.48,y+floor,front],floor<.012 ? gold : tint);
       }
     }
+    const towerBeacons = [];
     // Low perimeter blocks frame the stepped central towers.
     for (const [u,v,h,tint] of [
       [3,18,13,teal],[6,18,24,ice],[9,18,17,pink],[13,18,12,gold],
@@ -453,9 +454,66 @@ const cyberneticFigure = (() => {
       if (h>=28) {
         block(x,y+height,z,.008,.008,.007,tint);
         line([x,y+height+.007,z],[x,y+height+.016,z],ice);
-        line([x,y+height+.016,z],[x,y+height+.018,z],pink);
+        const beacon = new THREE.Points(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x,y+height+.017,z)]),
+          new THREE.PointsMaterial({color:0xff3027,transparent:true,depthWrite:false,sizeAttenuation:false})
+        );
+        beacon.renderOrder = 2;
+        model.add(beacon);
+        towerBeacons.push(beacon);
       }
     }
+    // Blade signs project from the street-facing corners. The broken strokes
+    // share a small atlas so the whole row of signs takes one draw call.
+    const signs = [
+      [4,21,-1,22,'#ff287f',[[12,17,5,35],[17,24,9,4],[20,36,6,9]]],
+      [7,21,1,37,'#ff22bc',[[11,15,10,4],[17,19,5,13],[10,26,6,5],[11,37,12,4],[14,44,5,8]]],
+      [10,21,1,25,'#55faff',[[11,14,5,14],[18,21,6,5],[12,33,11,5],[19,38,4,10]]],
+      [6,25,-1,15,'#ff9c39',[[11,17,12,5],[15,26,5,16],[10,35,4,6]]],
+      [10,25,-1,21,'#60fff1',[[11,17,5,25],[18,19,6,6],[17,31,5,5],[12,46,10,4]]],
+      [14,21,1,16,'#ff5088',[[10,16,13,5],[13,24,5,8],[19,28,5,15],[11,39,5,5]]]
+    ];
+    const atlas = document.createElement('canvas');
+    atlas.width = 256;
+    atlas.height = 64;
+    const ink = atlas.getContext('2d');
+    const panels = [], uv = [];
+    signs.forEach(([u,v,side,top,color,strokes],i)=>{
+      const {x,y,z} = field.get(u*512+v);
+      const edge = x+side*.007, center = edge+side*.007;
+      // Mount on the side wall, recessed behind the street-facing facades.
+      // The opaque building shells then mask the entire panel, including its halo.
+      const front = z+.001, high = y+top*.001;
+      line([edge,high-.002,front],[center,high-.002,front],teal);
+      ink.save();
+      ink.translate(i*32,0);
+      ink.fillStyle = color;
+      ink.shadowColor = color;
+      ink.shadowBlur = 6;
+      ink.globalAlpha = .54;
+      ink.fillRect(7,10,19,45);
+      ink.globalAlpha = 1;
+      ink.fillRect(side>0 ? 24 : 6,10,2,45);
+      for (const [left,down,w,h] of strokes) {
+        ink.fillStyle = color;
+        ink.fillRect(left-1,down-1,w+2,h+2);
+        ink.fillStyle = '#fff5e8';
+        ink.fillRect(left,down,Math.max(2,w-2),h-1);
+      }
+      ink.restore();
+      const size = Math.min(.031,top*.00135);
+      for (const [a,b] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) {
+        panels.push(center+(a-.5)*.018,high+(b-.83)*size,front+.0005);
+        uv.push((i+a)/8,b);
+      }
+    });
+    const signage = new THREE.BufferGeometry();
+    signage.setAttribute('position',new THREE.Float32BufferAttribute(panels,3));
+    signage.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    const neon = new THREE.MeshBasicMaterial({
+      map:new THREE.CanvasTexture(atlas),transparent:true,depthTest:true,depthWrite:false,blending:THREE.AdditiveBlending
+    });
+    model.add(new THREE.Mesh(signage,neon));
     const boulevard = [[0,23],[14,23],[17,26],[19,26],[19,28],[16,31],[2,31],[-2,27],[-2,25],[0,23]];
     const circuit = new THREE.CurvePath();
     for (const route of [boulevard,[[8,31],[8,24],[9,23]]]) {
@@ -526,6 +584,13 @@ const cyberneticFigure = (() => {
     model.add(traffic);
     return travel=>{
       lightsMaterial.opacity = 1-.39*daylight.value;
+      neon.opacity = 1-.74*daylight.value;
+      towerBeacons.forEach(({material},i)=>{
+        const clock = Math.max(0,animationClock.value);
+        const blink = (.5+.5*Math.cos(turn*(clock/1.9+i*.43)))**6;
+        material.size = Math.max(1.6,model.scale.x*.0032);
+        material.opacity = (1-daylight.value)*(.1+.9*blink);
+      });
       bodyInk.opacity = .24+.76*daylight.value;
       traffic.visible = daylight.value<1;
       cars.forEach(({offset,direction,halfLength},i)=>{
@@ -554,6 +619,8 @@ const cyberneticFigure = (() => {
   const day = 40;
   const year = day * 16;
   const yearStart = Math.random() * year;
+  const lunarPeriod = 8 * day;
+  const lunarStart = Math.random() * lunarPeriod;
   const turn = 2 * Math.PI;
   const dial = new THREE.Group();
   dial.name = "Ecliptic";
@@ -715,7 +782,7 @@ const cyberneticFigure = (() => {
     const clock = Math.max(time,0);
     const angle = turn*(clock/day+.084);
     const longitude = turn*(clock+yearStart)/year;
-    phase.value = turn*(clock-83)/(8*day);
+    phase.value = turn*(clock+lunarStart)/lunarPeriod;
     placeBody(sun,angle);
     placeBody(moon,angle-phase.value);
     const alignment = 1-THREE.MathUtils.smoothstep(Math.abs(Math.sin(phase.value/2)),0,.035);
