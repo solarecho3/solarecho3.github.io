@@ -183,7 +183,7 @@ const cyberneticFigure = (() => {
     const beacon = sketch(root,[[[0,.002,0],[0,.004,0]]],dialInk(0xff9075,0));
     return time => {
       vanes.rotation.y = .23*Math.sin(time*10);
-      beacon.material.opacity = (1-daylight.value)*(.48+.52*Math.cos(time*3)**8);
+      beacon.material.opacity = (1-daylight.value)*(.58+.42*Math.cos(time*3)**8);
     };
   }
   const speeds = {walker:.021, rover:.039, drone:.047};
