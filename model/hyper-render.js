@@ -854,7 +854,45 @@ const cyberneticFigure = (() => {
       target:pick(nearby)});
   }
 
+  // A folded curtain over the high ridges. Longitude controls the folds
+  // while the much finer vertical rays drift along the fabric.
+  const auroraStrength = {value:0};
+  const aurora = new THREE.Mesh(new THREE.PlaneGeometry(1,1,96,1),new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+    uniforms:{animationClock,auroraStrength},
+    vertexShader:`
+      uniform float animationClock;
+      varying vec2 curtain;
+      void main(){
+        curtain=uv;
+        float t=animationClock*.32;
+        float fold=sin(uv.x*12.+t)+.45*sin(uv.x*24.-t);
+        vec3 p=vec3(-.39+uv.x*.43,.034+fold*.015+uv.y*.11,.18-.032*fold);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 curtain;
+      uniform float animationClock,auroraStrength;
+      void main(){
+        float x=curtain.x, y=curtain.y;
+        float u=x*385.+animationClock*1.8;
+        float rays=.68+.19*sin(u+sin(u*.43)*3.)+.13*sin(u*1.73);
+        float hem=smoothstep(0.,.06,y)*exp(-3.4*y)*(1.-smoothstep(.74,1.,y));
+        float edge=smoothstep(0.,.22,x)*smoothstep(0.,.22,1.-x);
+        vec3 color=mix(vec3(.17,1.,.69),vec3(.25,.76,1.),smoothstep(.05,.3,y));
+        color=mix(color,vec3(.75,.36,1.),smoothstep(.22,.57,y));
+        gl_FragColor=vec4(color,auroraStrength*edge*hem*rays);
+      }`
+  }));
+  aurora.frustumCulled=false;
+  model.add(aurora);
+
   function updateWeather(time) {
+    const night = Math.floor(Math.max(time,0)/day);
+    const activity = .5+.5*Math.cos(night*2.4+yearStart);
+    const envelope = Math.sin(Math.PI*THREE.MathUtils.clamp((time-night*day-17)/19,0,1));
+    auroraStrength.value = (.33+.43*activity)*envelope*(1-daylight.value);
+    aurora.visible = time>=0 && activity>.28 && auroraStrength.value>.005;
     const clock = Math.max(0,time);
     for (const cell of weather) {
       if (clock>=cell.end || clock<cell.start) newFront(cell,clock);
