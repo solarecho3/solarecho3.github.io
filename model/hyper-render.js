@@ -53,8 +53,9 @@ const cyberneticFigure = (() => {
   const animationClock = {value:-1};
   const spinePulse = {value:-1};
   const singularityColor = "#ff62dd";
+  const daylight = {value:1}, twilight = {value:0};
   const material = new THREE.ShaderMaterial({
-    extensions:{derivatives:true},uniforms:{reach,eyeContact,animationClock,spinePulse,singularityTint:{value:new THREE.Color(singularityColor)}},side:THREE.DoubleSide,
+    extensions:{derivatives:true},uniforms:{daylight,twilight,reach,eyeContact,animationClock,spinePulse,singularityTint:{value:new THREE.Color(singularityColor)}},side:THREE.DoubleSide,
     vertexShader:`attribute vec3 reached, pigment, corner;
       attribute float socket, terrain;
       uniform float reach;
@@ -71,7 +72,7 @@ const cyberneticFigure = (() => {
     fragmentShader:`varying vec3 tint, edge;
       varying float socketMask, terrainMask;
       varying vec3 modelPoint;
-      uniform float eyeContact, animationClock, spinePulse;
+      uniform float eyeContact, animationClock, spinePulse, daylight, twilight;
       float spinalPath(vec3 point) {
         // Follow the vertebrae behind the ribs, narrowing toward the neck.
         float center = .022 - .013*smoothstep(.04,.16,point.y);
@@ -102,6 +103,13 @@ const cyberneticFigure = (() => {
         float density=max(width.x,max(width.y,width.z));
         ink*=1./(1.+density*1.5);
         vec3 surface = mix(vec3(.009,.026,.044),tint,ink);
+        if (terrainMask > .5) {
+          float ridge = smoothstep(-.112,.01,modelPoint.y) + (1.-step(-.22,modelPoint.y))*smoothstep(-.36,-.28,modelPoint.y);
+          vec3 night = surface*vec3(.4,.52,.71) + ink*ridge*vec3(.13,.22,.37);
+          surface = mix(night,surface,daylight);
+          vec3 dusk = twilight>0. ? vec3(1.,.55,.2) : vec3(.76,.38,1.);
+          surface = mix(surface,dusk*ink,abs(twilight)*(.22+.51*ridge));
+        }
         float socketLight = smoothstep(.28,.9,socketMask);
         vec3 eyeTint = mix(vec3(.21,.72,1.),singularityTint,eyeContact);
         float emission = mix(.64,1.24,eyeContact);
@@ -172,7 +180,11 @@ const cyberneticFigure = (() => {
       [[.007,0,0],[.012,0,0]]
     ],faintTrace);
     vanes.position.y = .001;
-    return time => { vanes.rotation.y = .23*Math.sin(time*10); };
+    const beacon = sketch(root,[[[0,.002,0],[0,.004,0]]],dialInk(0xff9075,0));
+    return time => {
+      vanes.rotation.y = .23*Math.sin(time*10);
+      beacon.material.opacity = (1-daylight.value)*(.48+.52*Math.cos(time*3)**8);
+    };
   }
   const speeds = {walker:.021, rover:.039, drone:.047};
   const builders = {walker:makeGroundTrace, rover:makeRover, drone:makeDrone};
@@ -185,10 +197,13 @@ const cyberneticFigure = (() => {
   });
   function moveInhabitants(time) {
     const moving = time >= 0;
+    const clock = Math.max(0,time);
+    // Integrate the daily speed variation so vehicles ease through dusk.
+    const travel = clock - .23*day/turn*Math.cos(turn*(clock/day+.084));
+    updateCity(travel);
     for (const {root,animate,route,phase,kind} of inhabitants) {
-      const clock = Math.max(0,time);
       const pace = speeds[kind] * (.82 + phase*.40);
-      const position = ((phase + clock * pace) % 1) * route.length;
+      const position = ((phase + travel * pace) % 1) * route.length;
       const index = Math.floor(position);
       const here = route[index], next = route[(index + 1) % route.length];
       root.position.copy(here).lerp(next,position-index);
@@ -361,12 +376,19 @@ const cyberneticFigure = (() => {
         line([x,y+height+.016,z],[x,y+height+.018,z],pink);
       }
     }
-    for (const route of [[[0,23],[14,23],[17,26],[19,26]],[[8,30],[8,24],[9,23]]]) {
+    const boulevard = [[0,23],[14,23],[17,26],[19,26],[19,28],[16,31],[2,31],[-2,27],[-2,25],[0,23]];
+    const circuit = new THREE.CurvePath();
+    for (const route of [boulevard,[[8,31],[8,24],[9,23]]]) {
       const road = route.map(([u,v])=> {
         const {x,y,z}=field.get(u*512+v);
         return [x,y+.0008,z];
       });
-      for (let i=1;i<road.length;i++) line(road[i-1],road[i],gold);
+      for (let i=1;i<road.length;i++) {
+        line(road[i-1],road[i],0x926239);
+        if (route===boulevard) {
+          circuit.add(new THREE.LineCurve3(new THREE.Vector3(...road[i-1]),new THREE.Vector3(...road[i])));
+        }
+      }
     }
     const shells = new THREE.BufferGeometry();
     shells.setAttribute('position',new THREE.Float32BufferAttribute(walls,3));
@@ -376,9 +398,70 @@ const cyberneticFigure = (() => {
     const lights = new THREE.BufferGeometry();
     lights.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));
     lights.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-    model.add(new THREE.LineSegments(lights,new THREE.LineBasicMaterial({vertexColors:true})));
+    const lightsMaterial = new THREE.LineBasicMaterial({vertexColors:true,transparent:true});
+    model.add(new THREE.LineSegments(lights,lightsMaterial));
+    const paint = [0x98b7c0,0xc9815b,0x659aa6,0xc4beb0,0x8189a8];
+    const cars = [0,.09,.31,.55,.72,.81,.04,.26,.39,.67,.86].map((offset,i)=>({
+      offset, direction:i<6 ? 1 : -1,
+      halfLength:[.0021,.0027,.0018,.0032][i%4],
+      color:new THREE.Color(paint[i%paint.length])
+    }));
+    const lamps = new THREE.BufferGeometry();
+    const positions = new THREE.BufferAttribute(new Float32Array(cars.length*6),3);
+    positions.setUsage(THREE.DynamicDrawUsage);
+    lamps.setAttribute('position',positions);
+    // One pair of endpoints draws both the painted body and its running lights.
+    const bodies = new THREE.BufferGeometry();
+    bodies.setAttribute('position',positions);
+    bodies.setAttribute('color',new THREE.Float32BufferAttribute(
+      cars.flatMap(({color})=>[...color.toArray(),...color.toArray()]),3));
+    const bodyInk = new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false});
+    const vehicles = new THREE.LineSegments(bodies,bodyInk);
+    vehicles.frustumCulled = false;
+    model.add(vehicles);
+    lamps.setAttribute('lamp',new THREE.Float32BufferAttribute(
+      cars.flatMap((car,i)=>[.85+car.halfLength*100,-(.83+.09*(i%3))]),1));
+    const bulbs = new THREE.ShaderMaterial({
+      transparent:true,depthWrite:false,uniforms:{daylight},
+      vertexShader:`
+        attribute float lamp;
+        varying vec3 tint;
+        void main(){
+          tint = lamp>0. ? vec3(1.,.95,.78) : vec3(1.,.21,.09);
+          gl_PointSize = 2.4*abs(lamp);
+          gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        uniform float daylight;
+        varying vec3 tint;
+        void main(){
+          float radius = length(gl_PointCoord-.5);
+          float glow = 1.-smoothstep(.08,.5,radius);
+          gl_FragColor = vec4(tint,glow*(1.-daylight));
+        }`
+    });
+    const traffic = new THREE.Points(lamps,bulbs);
+    traffic.frustumCulled = false;
+    traffic.renderOrder = 1;
+    model.add(traffic);
+    return travel=>{
+      lightsMaterial.opacity = 1-.39*daylight.value;
+      bodyInk.opacity = .24+.76*daylight.value;
+      traffic.visible = daylight.value<1;
+      cars.forEach(({offset,direction,halfLength},i)=>{
+        const lap = travel/(direction>0 ? 14 : 17);
+        const progress = THREE.MathUtils.euclideanModulo(offset+direction*lap,1);
+        const point = circuit.getPoint(progress);
+        const tangent = circuit.getTangent(progress).multiplyScalar(direction);
+        const x = point.x-tangent.z*.004;
+        const z = point.z+tangent.x*.004;
+        positions.setXYZ(2*i,x+tangent.x*halfLength,point.y+.002,z+tangent.z*halfLength);
+        positions.setXYZ(2*i+1,x-tangent.x*halfLength,point.y+.002,z-tangent.z*halfLength);
+      });
+      positions.needsUpdate = true;
+    };
   }
-  buildCity(fields[0]);
+  const updateCity = buildCity(fields[0]);
 
   // A shared miniature year, with independent fronts on the two landscapes.
   const seasons = [
@@ -388,7 +471,136 @@ const cyberneticFigure = (() => {
     [.86,.12,.78,.66], // autumn
     [.78,0,-.1,.78]    // winter
   ];
-  const yearStart = Math.random()*160;
+  const day = 40;
+  const year = day * 16;
+  const yearStart = Math.random() * year;
+  const turn = 2 * Math.PI;
+  const dial = new THREE.Group();
+  dial.name = "Ecliptic";
+  dial.position.set(-.018,-.076,.21);
+  dial.rotation.x = -1.30;
+  dial.scale.set(.545,.454,1);
+  model.add(dial);
+
+  function polar(angle,radius=1) {
+    return [radius*Math.cos(angle),radius*Math.sin(angle),0];
+  }
+  function ring(radius) {
+    return Array.from({length:193},(_,i)=>polar(turn*i/192,radius));
+  }
+  function dialInk(color,opacity) {
+    return new THREE.LineBasicMaterial({color,opacity,transparent:true,depthWrite:false});
+  }
+  const engraving = dialInk(0xcab483,.39);
+  const construction = dialInk(0x80dfff,0);
+  const ticks = [ring(1)];
+  const guides = [ring(.94),ring(1.12)];
+  for (let i=0;i<144;i++) {
+    const a = turn*i/144;
+    ticks.push([polar(a,.988),polar(a,i%12===0 ? 1.06 : i%3===0 ? 1.023 : 1.006)]);
+    if (i%12===0) guides.push([polar(a,.25),polar(a,1.12)]);
+  }
+  sketch(dial,ticks,engraving);
+  sketch(dial,guides,construction);
+
+  // Miniature stick charts in zodiac order, starting at Aries.
+  const charts = [
+    [[0,2],[2,3],[6,2],[7,1]],
+    [[0,4],[3,2],[4,0],[5,2],[8,4],[5,2],[3,2]],
+    [[0,0],[2,2],[2,4],[2,2],[6,2],[6,4],[6,2],[8,0]],
+    [[1,0],[4,2],[4,4],[4,2],[7,0]],
+    [[0,1],[2,3],[5,2],[5,4],[7,4],[8,3],[6,2],[6,0],[0,1]],
+    [[0,3],[2,2],[4,3],[6,2],[8,3],[6,2],[4,0],[2,2],[1,0]],
+    [[0,0],[1,2],[4,4],[7,2],[1,2],[7,2],[8,0]],
+    [[0,2],[1,1],[2,1],[2,0],[4,0],[6,3],[8,4],[6,3],[8,2]],
+    [[0,2],[2,3],[3,4],[5,3],[7,3],[8,1],[6,1],[5,3],[3,1],[2,3]],
+    [[0,4],[3,3],[8,4],[5,0],[2,1],[0,4]],
+    [[0,1],[2,3],[3,2],[4,4],[5,2],[7,1],[8,2]],
+    [[0,3],[1,4],[2,3],[0,3],[4,0],[7,2],[8,3],[6,3],[7,2]]
+  ];
+  const zodiac = new THREE.Group();
+  dial.add(zodiac);
+  const signs = charts.map((chart,i)=>{
+    const stars = chart.map(([x,y])=>polar(turn*(i+.5)/12+(x-4)*.026,1.083+(y-2)*.023));
+    const links = sketch(zodiac,[stars],dialInk(0xffdc99,.32));
+    const points = new THREE.Points(links.geometry,new THREE.PointsMaterial({
+      color:0xffebba,size:2,transparent:true,depthWrite:false,sizeAttenuation:false
+    }));
+    zodiac.add(points);
+    return {links,points};
+  });
+
+  // Camera-facing discs keep the lunar terminator round at every table angle.
+  const phase = {value:0};
+  const eclipse = {value:0};
+  function disc(lunar) {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(.098,.098),new THREE.ShaderMaterial({
+      uniforms:{lunar:{value:lunar},phase,eclipse,animationClock,daylight},
+      transparent:true,depthWrite:false,
+      vertexShader:`varying vec2 point;
+        void main(){
+          point=(uv-.5)*2.;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`varying vec2 point;
+        uniform float phase,eclipse,animationClock,daylight;
+        uniform bool lunar;
+        void main(){
+          float r=length(point);
+          float edge=max(.009,fwidth(r));
+          float core=1.-smoothstep(.29-edge,.29+edge,r);
+          if(lunar){
+            vec3 normal=vec3(point/.29,sqrt(max(0.,1.-r*r/.0841)));
+            float light=smoothstep(-.09,.09,dot(normal,vec3(sin(phase),0.,-cos(phase))));
+            vec3 face=mix(vec3(.055,.103,.17),vec3(.76,.91,1.),light);
+            float rim=smoothstep(.23,.29,r)*.32;
+            gl_FragColor=vec4(mix(face+rim,vec3(.01,.018,.033),eclipse),core);
+          } else {
+            float a=atan(point.y,point.x);
+            float rays=.76+.14*sin(41.*a+animationClock)+.1*sin(71.*a-3.*animationClock);
+            float glow=exp(-5.*abs(r-.29))*rays*(1.-smoothstep(.7,1.,r));
+            vec3 amber=mix(vec3(1.,.48,.12),vec3(1.,.88,.54),core);
+            float power=max(daylight,eclipse);
+            float rim=smoothstep(.21,.29,r);
+            amber=mix(vec3(.18,.083,.035)+rim*vec3(.62,.33,.10),amber,power);
+            gl_FragColor=vec4(amber,max(core,glow*(.09+.69*power+eclipse)));
+          }
+        }`
+    }));
+    mesh.material.extensions.derivatives = true;
+    mesh.renderOrder = lunar ? 3 : 2;
+    model.add(mesh);
+    return mesh;
+  }
+  const sun = disc(false), moon = disc(true);
+  function placeBody(body,angle) {
+    body.position.set(...polar(angle)).multiply(dial.scale).applyQuaternion(dial.quaternion).add(dial.position);
+    body.quaternion.copy(model.quaternion).invert();
+  }
+  function updateSky(time) {
+    const clock = Math.max(time,0);
+    const angle = turn*(clock/day+.084);
+    const longitude = turn*(clock+yearStart)/year;
+    phase.value = turn*(clock-83)/(8*day);
+    placeBody(sun,angle);
+    placeBody(moon,angle-phase.value);
+    const alignment = 1-THREE.MathUtils.smoothstep(Math.abs(Math.sin(phase.value/2)),0,.035);
+    eclipse.value = alignment;
+    const elevation = Math.sin(angle);
+    daylight.value = THREE.MathUtils.smoothstep(elevation,-.32,.32)*(1-alignment);
+    twilight.value = (1-THREE.MathUtils.smoothstep(Math.abs(elevation),0,.42))*Math.sign(Math.cos(angle));
+    const reveal = eyeContact.value;
+    construction.opacity = .23*reveal;
+    engraving.opacity = .48+.24*reveal;
+    zodiac.rotation.z = -longitude;
+    signs.forEach(({links,points},i)=>{
+      const distance = Math.cos(turn*(i+.5)/12-longitude);
+      const active = THREE.MathUtils.smoothstep(distance,.88,1);
+      links.material.opacity = .23+.48*active+.25*reveal;
+      points.material.opacity = .46+.42*active+.12*reveal;
+      points.material.size = Math.max(1.2,model.scale.x*.0018)+active+reveal*.6;
+    });
+  }
   const weather = fields.map((field,index) => {
     const sites = [...field.values()].sort((a,b)=>a.y-b.y);
     const plain = sites[Math.floor(sites.length*.35)].y;
@@ -416,7 +628,7 @@ const cyberneticFigure = (() => {
 
   function newFront(cell,clock) {
     const {sites,plains,slopes,cloud,rain,index} = cell;
-    const season = Math.floor((clock+yearStart)/40)%4;
+    const season = Math.floor((clock+yearStart)/(year/4))%4;
     const [wet,thunder,snowLine,ridge] = seasons[season];
     const wind = Math.random()<.5 ? -1 : 1;
     const uphill = Math.random()<ridge;
@@ -540,6 +752,7 @@ const cyberneticFigure = (() => {
       eyeContact.value = eyeCharge;
       animationClock.value = animationTime;
       spinePulse.value = pulseTime;
+      updateSky(animationTime);
       moveInhabitants(animationTime);
       orbitSatellites(animationTime);
       flyLaunch(animationTime,w,h);
