@@ -320,6 +320,66 @@ const cyberneticFigure = (() => {
     }
   }
 
+  // The plain between the eastern foothills and the sinkhole, in height-field cells.
+  function buildCity(field) {
+    const walls = [], edges = [], colors = [];
+    const teal = 0x459fab, ice = 0x87eaff, pink = 0xff69bd, gold = 0xffbf63;
+    function line(a,b,tint) {
+      edges.push(...a,...b);
+      const color = new THREE.Color(tint);
+      colors.push(color.r,color.g,color.b,color.r,color.g,color.b);
+    }
+    function block(x,y,z,width,depth,height,tint) {
+      const corners = [[-1,-1],[1,-1],[1,1],[-1,1]];
+      const base = corners.map(([u,v])=>[x+u*width/2,y,z+v*depth/2]);
+      const roof = base.map(([a,b,c])=>[a,b+height,c]);
+      walls.push(...roof[0],...roof[1],...roof[2],...roof[0],...roof[2],...roof[3]);
+      for (let i=0;i<4;i++) {
+        const j=(i+1)%4;
+        walls.push(...base[i],...base[j],...roof[j],...roof[j],...roof[i],...base[i]);
+        line(base[i],roof[i],teal);
+        line(roof[i],roof[j],tint);
+      }
+      for (let floor=.005;floor<height-.003;floor+=.006) {
+        const left=x-width*.31, front=z+depth/2+.0003;
+        line([left,y+floor,front],[left+width*.48,y+floor,front],floor<.012 ? gold : tint);
+      }
+    }
+    // Low perimeter blocks frame the stepped central towers.
+    for (const [u,v,h,tint] of [
+      [3,18,13,teal],[6,18,24,ice],[9,18,17,pink],[13,18,12,gold],
+      [1,21,9,gold],[4,21,19,pink],[7,21,39,ice],[10,21,28,teal],[14,21,16,ice],[17,21,8,pink],
+      [3,25,11,teal],[6,25,15,gold],[10,25,23,pink],[13,25,10,teal],[16,25,7,gold],
+      [6,28,7,ice],[9,28,9,teal],[12,28,6,gold]
+    ]) {
+      const {x,y,z}=field.get(u*512+v);
+      const height=h/1000;
+      block(x,y-.002,z,.014,.012,height+.002,tint);
+      if (h>=28) {
+        block(x,y+height,z,.008,.008,.007,tint);
+        line([x,y+height+.007,z],[x,y+height+.016,z],ice);
+        line([x,y+height+.016,z],[x,y+height+.018,z],pink);
+      }
+    }
+    for (const route of [[[0,23],[14,23],[17,26],[19,26]],[[8,30],[8,24],[9,23]]]) {
+      const road = route.map(([u,v])=> {
+        const {x,y,z}=field.get(u*512+v);
+        return [x,y+.0008,z];
+      });
+      for (let i=1;i<road.length;i++) line(road[i-1],road[i],gold);
+    }
+    const shells = new THREE.BufferGeometry();
+    shells.setAttribute('position',new THREE.Float32BufferAttribute(walls,3));
+    model.add(new THREE.Mesh(shells,new THREE.MeshBasicMaterial({
+      color:0x040e21,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1
+    })));
+    const lights = new THREE.BufferGeometry();
+    lights.setAttribute('position',new THREE.Float32BufferAttribute(edges,3));
+    lights.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+    model.add(new THREE.LineSegments(lights,new THREE.LineBasicMaterial({vertexColors:true})));
+  }
+  buildCity(fields[0]);
+
   // A shared miniature year, with independent fronts on the two landscapes.
   const seasons = [
     // precipitation probability, thunder probability, snow line, ridge preference
