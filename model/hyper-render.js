@@ -653,6 +653,60 @@ const cyberneticFigure = (() => {
     return mesh;
   }
   const sun = disc(false), moon = disc(true);
+  // The array sits on the high side of the sinkhole, on the table's far right.
+  const dishRim = dialInk(0xc4ecff,.92);
+  const dishStand = dishRim.clone();
+  const dishFrame = dialInk(0x72b5ce,.76);
+  const dishFeed = dialInk(0xffbf77,.95);
+  const reflector = new THREE.MeshBasicMaterial({
+    color:0x051323,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1
+  });
+  function radioDish(u,v,radius,satellite) {
+    const site = fields[0].get(u*512+v);
+    const mount = new THREE.Group();
+    mount.position.set(site.x,site.y,site.z);
+    mount.scale.setScalar(radius);
+    model.add(mount);
+    const legs = [-.32,.32].map(z=>[[-.47,0,z],[0,1.13,0],[.47,0,z]]);
+    sketch(mount,legs,dishFrame);
+    sketch(mount,[[[-.5,.04,0],[.5,.04,0]],[[0,0,0],[0,1.13,0]]],dishStand);
+    const bowl = new THREE.Group();
+    bowl.position.y = 1.13;
+    mount.add(bowl);
+    // Local +Z points at the source. z = r²/(4f) puts the receiver at the focus.
+    const focus = .75;
+    const surface = (r,a)=>[r*Math.cos(a),r*Math.sin(a),r*r/(4*focus)];
+    const profile = Array.from({length:7},(_,i)=>new THREE.Vector2(i/6,surface(i/6,0)[2]));
+    const shell = new THREE.Mesh(new THREE.LatheGeometry(profile,24),reflector);
+    shell.rotation.x = Math.PI/2;
+    bowl.add(shell);
+    const rim = Array.from({length:25},(_,i)=>surface(1,turn*i/24));
+    sketch(bowl,[rim],dishRim);
+    const ribs = [];
+    for (let i=0;i<8;i++) {
+      ribs.push(profile.map(p=>surface(p.x,turn*i/8)));
+      if (i%2===0) ribs.push([rim[i*3],[0,0,focus]]);
+    }
+    const interior = sketch(bowl,ribs,dishFrame);
+    sketch(bowl,[[[0,0,focus-.05],[0,0,focus+.08]]],dishFeed);
+    return {bowl,interior,satellite,origin:mount.position.clone().addScaledVector(bowl.position,radius)};
+  }
+  const dishes = [
+    radioDish(38,-3,.023,satellites[1]),
+    radioDish(32,2,.015,satellites[0]),
+    radioDish(44,3,.016,satellites[1])
+  ];
+  const aim = new THREE.Vector3();
+  const boresight = new THREE.Vector3(0,0,1);
+  function trackSatellites() {
+    dishRim.opacity = .78+.14*daylight.value;
+    for (const {bowl,origin,interior,satellite} of dishes) {
+      aim.subVectors(satellite.trace.position,origin).normalize();
+      bowl.quaternion.setFromUnitVectors(boresight,aim);
+      // The orthographic camera looks down -Z in world space.
+      interior.visible = aim.applyQuaternion(model.quaternion).z>0;
+    }
+  }
   function placeBody(body,angle) {
     body.position.set(...polar(angle)).multiply(dial.scale).applyQuaternion(dial.quaternion).add(dial.position);
     body.quaternion.copy(model.quaternion).invert();
@@ -835,6 +889,7 @@ const cyberneticFigure = (() => {
       updateSky(animationTime);
       moveInhabitants(animationTime);
       orbitSatellites(animationTime);
+      trackSatellites();
       flyLaunch(animationTime,w,h);
       updateWeather(animationTime);
       renderer.render(scene,camera);
