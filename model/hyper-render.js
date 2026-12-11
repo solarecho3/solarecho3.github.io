@@ -729,7 +729,26 @@ const cyberneticFigure = (() => {
     [[0,1],[2,3],[3,2],[4,4],[5,2],[7,1],[8,2]],
     [[0,3],[1,4],[2,3],[0,3],[4,0],[7,2],[8,3],[6,3],[7,2]]
   ];
+  // A new point joins the chart for the remainder of its passage.
+  const guestGeometry = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(...polar(0,1.085))
+  ]);
+  const guestStar = new THREE.Points(guestGeometry,new THREE.PointsMaterial({
+    color:0xfff5c3,transparent:true,depthWrite:false,sizeAttenuation:false
+  }));
+  function lightGuestStar(time) {
+    const age = deepEvent(4,time);
+    guestStar.visible = age>=0 && age<38;
+    if (!guestStar.visible) return;
+    const birth = THREE.MathUtils.smoothstep(age,0,3);
+    const fade = 1-THREE.MathUtils.smoothstep(age,28,38);
+    const shine = Math.exp(-Math.abs(age-3)*.65);
+    guestStar.rotation.z = turn*(time-age+yearStart)/year+.23;
+    guestStar.material.opacity = birth*fade;
+    guestStar.material.size = 2.8+3.6*shine+.38*Math.sin(age*2);
+  }
   const zodiac = new THREE.Group();
+  zodiac.add(guestStar);
   dial.add(zodiac);
   const signs = charts.map((chart,i)=>{
     const stars = chart.map(([x,y])=>polar(turn*(i+.5)/12+(x-4)*.026,1.083+(y-2)*.023));
@@ -858,6 +877,7 @@ const cyberneticFigure = (() => {
     construction.opacity = .23*reveal;
     engraving.opacity = .48+.24*reveal;
     zodiac.rotation.z = -longitude;
+    lightGuestStar(time);
     signs.forEach(({links,points},i)=>{
       const distance = Math.cos(turn*(i+.5)/12-longitude);
       const active = THREE.MathUtils.smoothstep(distance,.88,1);
