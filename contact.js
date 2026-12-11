@@ -317,6 +317,23 @@ function drawDistantDisk(kind, x, y, r, tilt, time) {
   }
 }
 // Keep a pass continuous while the viewer scrolls, and vary the sequence on each visit.
+rareSky.set(1,{duration:12,draw(w,h,age) {
+  const span=Math.min(w,h);
+  for(let i=0;i<36;i++) {
+    const t=(age-10.4*((i*.618)%1))/(.74+.54*(i%4)/3);
+    if (t<0 || t>1) continue;
+    const x=w*(.08+.82*((i*.387)%1)), y=h*(.08+.29*((i*.731)%1));
+    const angle=1.04+.37*Math.sin(i*4.5);
+    const dx=span*.25*Math.cos(angle), dy=span*.25*Math.sin(angle);
+    const tipX=x+t*dx, tipY=y+t*dy;
+    const trail=ctx.createLinearGradient(tipX-dx*.29,tipY-dy*.29,tipX,tipY);
+    trail.addColorStop(0,'#8ac1ff00');
+    trail.addColorStop(1,i%4 ? '#c2e4ff' : '#ffd398');
+    ctx.globalAlpha=.93*Math.sin(Math.PI*t);
+    line([[tipX-dx*.29,tipY-dy*.29],[tipX,tipY]],trail);
+  }
+}});
+
 const skySeed = Math.floor(Math.random()*4096);
 function drawCelestialPass(width, height, time) {
   if (drawRareSky(width,height,time)) return;
