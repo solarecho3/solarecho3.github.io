@@ -215,26 +215,106 @@ const cyberneticFigure = (() => {
   const satelliteGroup = new THREE.Group();
   satelliteGroup.name = "Terrain satellites";
   model.add(satelliteGroup);
+  const satelliteHull = dialInk(0xc6e7e9,.84);
+  const panelEdges = dialInk(0x82c9e5,.67);
+  function makeSatellite() {
+    const body = sketch(satelliteGroup,[
+      [[-.004,0,0],[0,.0036,0],[.004,0,0],[0,-.0036,0],[-.004,0,0]],
+      [[-.006,0,0],[.006,0,0]]
+    ],satelliteHull);
+    for (const side of [-1,1]) {
+      const inner = side*.006, outer = side*.014;
+      sketch(body,[[[inner,-.002,0],[outer,-.002,0],[outer,.002,0],[inner,.002,0],[inner,-.002,0]]],panelEdges);
+    }
+    return body;
+  }
   const satellites = [
     {center:[-.23,.065,.24], radius:[.14,.058], tilt:.020, period:29, phase:.85},
     {center:[.24,.027,.23], radius:[.13,.074], tilt:.016, period:-34, phase:2.66},
     {center:[.25,-.225,.35], radius:[.12,.059], tilt:.014, period:25, phase:4.35}
-  ].map(orbit => ({
+  ].map((orbit,index) => ({
     ...orbit,
-    trace: sketch(satelliteGroup, [
-      [[-.007,0,0],[0,.0035,0],[.007,0,0],[0,-.0035,0],[-.007,0,0]],
-      [[-.013,0,-.002],[-.008,0,-.002]],
-      [[.008,0,.002],[.013,0,.002]]
-    ],faintTrace)
+    signal: makeSignal(index),
+    trace: makeSatellite()
   }));
+  function satellitePosition({center,radius,tilt,period,phase},seconds,out) {
+    const angle = seconds * 2*Math.PI / period + phase;
+    out.set(center[0] + Math.cos(angle)*radius[0],
+      center[1] + Math.sin(angle + .45)*tilt,
+      center[2] + Math.sin(angle)*radius[1]);
+    return angle;
+  }
+  function makeSignal(index) {
+    const beam = new THREE.Group();
+    satelliteGroup.add(beam);
+    // Aim down the local negative Y axis to keep the arcs broadside on steep passes.
+    const fronts = [0,1,2].map(i=>{
+      const arc = Array.from({length:13},(_,j)=>{
+        const x = j/6-1;
+        return [x,-.26*x*x,0];
+      });
+      return sketch(beam,[arc],dialInk(0x9eeaff,.8-i*.18));
+    });
+    const guide = sketch(beam,[[[0,0,0],[0,-1,0]]],dialInk(0x83cede,.15));
+    const footprint = Array.from({length:17},(_,i)=>polar(i*Math.PI/8));
+    const mark = sketch(satelliteGroup,[footprint],dialInk(0xffdf9b,0));
+    mark.rotation.x = Math.PI/2;
+    const axis = new THREE.Vector3(0,-1,0);
+    const target = new THREE.Vector3(), direction = new THREE.Vector3();
+    let lastPass = -1;
+    return (satellite,time)=>{
+      const elapsed = time-[4.7,1,8.5][index];
+      const pass = Math.floor(elapsed/12.8);
+      const age = elapsed-pass*12.8;
+      beam.visible = mark.visible = elapsed>=0 && age<1.85;
+      if (!beam.visible) return;
+      if (pass!==lastPass) {
+        // Lock a sample for the whole exchange while the receiver keeps moving.
+        satellitePosition(satellite,time-age+.82,target);
+        if (index===1) target.x+=.055;
+        const field = fields[index===2 ? 1 : 0];
+        let closest = Infinity;
+        let sample;
+        for (const site of field.values()) {
+          const distance = (site.x-target.x)**2+(site.z-target.z-.035)**2;
+          if (distance<closest && site.y> (index===2 ? -.38 : -.13)) {
+            sample = site;
+            closest = distance;
+          }
+        }
+        target.set(sample.x,sample.y+.002,sample.z);
+        lastPass = pass;
+      }
+      beam.position.copy(satellite.trace.position);
+      direction.subVectors(target,beam.position);
+      const length = direction.length();
+      beam.quaternion.setFromUnitVectors(axis,direction.normalize());
+      const fade = THREE.MathUtils.smoothstep(age,0,.15)*(1-THREE.MathUtils.smoothstep(age,1.5,1.85));
+      guide.scale.y = length;
+      guide.material.opacity = .25*fade;
+      mark.position.copy(target);
+      const hit = THREE.MathUtils.smoothstep(age,.78,1.2);
+      mark.scale.setScalar(.003+.012*hit);
+      mark.material.opacity = .8*Math.sin(Math.PI*hit);
+      fronts.forEach((front,i)=>{
+        const t = age-i*.09;
+        const returning = t>.82;
+        const distance = returning ? 1-(t-.82)/.85 : t/.82;
+        front.visible = distance>0 && distance<=1;
+        if (!front.visible) return;
+        front.position.y = -distance*length;
+        const width = .005+.012*distance;
+        front.scale.set(width,returning ? width : -width,1);
+        front.material.color.setHex(returning ? 0xffdb94 : 0xc4f8ff);
+        front.material.opacity = (1-i*.14)*fade*(returning ? .82 : 1);
+      });
+    };
+  }
   function orbitSatellites(time) {
-    const seconds = Math.max(0,time);
-    for (const {center,radius,tilt,period,phase,trace} of satellites) {
-      const angle = seconds * 2*Math.PI / period + phase;
-      trace.position.set(center[0] + Math.cos(angle)*radius[0],
-        center[1] + Math.sin(angle + .45)*tilt,
-        center[2] + Math.sin(angle)*radius[1]);
-      trace.rotation.set(.18, -.34*Math.sin(angle), .28*Math.cos(angle));
+    for (const satellite of satellites) {
+      const angle = satellitePosition(satellite,Math.max(0,time),satellite.trace.position);
+      satellite.trace.rotation.set(.18, -.34*Math.sin(angle), .28*Math.cos(angle));
+      satellite.signal(satellite,time);
     }
   }
   const roverRoutes = inhabitants.filter(({kind}) => kind === "rover");
