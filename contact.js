@@ -461,6 +461,32 @@ function drawPerspectiveGrid(width, height, lens) {
     ctx.stroke();
   }
 }
+rareSky.set(2,{duration:31,draw(w,h,age) {
+  ctx.translate(w*.21,h*.224);
+  const flash=ease(age/1.6)*Math.exp(-Math.max(0,age-1.6)*.92);
+  const expansion=Math.sqrt(Math.max(0,age-1.45)/30);
+  const radius=Math.min(w,h)*.079*expansion;
+  const fade=ease((31-age)/12);
+  const glow=ctx.createRadialGradient(0,0,0,0,0,3+flash*34);
+  glow.addColorStop(0,'#ffffff');
+  glow.addColorStop(.15,'#aad9ffc9');
+  glow.addColorStop(1,'#5589ff00');
+  ctx.globalAlpha=fade*(.43+.57*flash);
+  ctx.fillStyle=glow;
+  ctx.fillRect(-38,-38,76,76);
+  ctx.globalAlpha=flash;
+  line([[-23*flash,0],[23*flash,0]],'#daf7ffb0');
+  line([[0,-12*flash],[0,12*flash]],'#daf7ffab');
+  ctx.rotate(-.4);
+  for(let i=0;i<320;i++) {
+    const a=i*2.4;
+    const r=radius*(.82+.12*Math.sin(7*a)+.08*Math.sin(11*a)+.12*Math.sin(43*i));
+    ctx.globalAlpha=fade*ease(expansion*6)*(.12+.38*Math.cos(i)**2);
+    ctx.fillStyle=i%3 ? '#76c5fc' : '#e77ea9';
+    ctx.fillRect(r*Math.cos(a),.74*r*Math.sin(a),1.2,1.2);
+  }
+}});
+
 function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
   if (!w || !h) return;
