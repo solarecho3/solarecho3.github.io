@@ -804,9 +804,10 @@ const cyberneticFigure = (() => {
   // Camera-facing discs keep the lunar terminator round at every table angle.
   const phase = {value:0};
   const eclipse = {value:0};
+  const totality = {value:0};
   function disc(lunar) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(.098,.098),new THREE.ShaderMaterial({
-      uniforms:{lunar:{value:lunar},phase,eclipse,animationClock,daylight},
+      uniforms:{lunar:{value:lunar},phase,eclipse,totality,animationClock,daylight},
       transparent:true,depthWrite:false,
       vertexShader:`varying vec2 point;
         void main(){
@@ -814,7 +815,7 @@ const cyberneticFigure = (() => {
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
       fragmentShader:`varying vec2 point;
-        uniform float phase,eclipse,animationClock,daylight;
+        uniform float phase,eclipse,totality,animationClock,daylight;
         uniform bool lunar;
         void main(){
           float r=length(point);
@@ -825,7 +826,9 @@ const cyberneticFigure = (() => {
             float light=smoothstep(-.09,.09,dot(normal,vec3(sin(phase),0.,-cos(phase))));
             vec3 face=mix(vec3(.055,.103,.17),vec3(.76,.91,1.),light);
             float rim=smoothstep(.23,.29,r)*.32;
-            gl_FragColor=vec4(mix(face+rim,vec3(.01,.018,.033),eclipse),core);
+            float limb=.29+.012*totality;
+            float disk=1.-smoothstep(limb-edge,limb+edge,r);
+            gl_FragColor=vec4(mix(face+rim,vec3(.004,.007,.014),eclipse),disk);
           } else {
             float a=atan(point.y,point.x);
             float rays=.76+.14*sin(41.*a+animationClock)+.1*sin(71.*a-3.*animationClock);
@@ -834,7 +837,22 @@ const cyberneticFigure = (() => {
             float power=max(daylight,eclipse);
             float rim=smoothstep(.21,.29,r);
             amber=mix(vec3(.18,.083,.035)+rim*vec3(.62,.33,.10),amber,power);
-            gl_FragColor=vec4(amber,max(core,glow*(.09+.69*power+eclipse)));
+            float opacity=max(core,glow*(.09+.69*power));
+            if(totality>0.){
+              // A bright inner limb falls away into uneven, swept coronal streamers.
+              float h=max(0.,r-.30);
+              float theta=a+.24*h*sin(3.*a)+.16;
+              float fans=pow(abs(cos(theta+.19*sin(5.*theta))),5.);
+              float plumes=pow(.5+.5*cos(7.*theta+sin(3.*theta)),4.);
+              float strands=.72+.18*sin(37.*theta+sin(12.*theta))+.1*sin(67.*theta);
+              float skirt=exp(-h/(.085+.19*fans+.09*plumes))*strands;
+              float inner=exp(-h/.041);
+              float corona=(inner+.84*skirt)*(1.-smoothstep(.69,.99,r));
+              vec3 silver=mix(vec3(.65,.81,1.),vec3(1.,.98,.91),inner);
+              amber=mix(amber,silver,totality);
+              opacity=mix(opacity,max(core,min(1.,corona)),totality);
+            }
+            gl_FragColor=vec4(amber,opacity);
           }
         }`
     }));
@@ -917,6 +935,8 @@ const cyberneticFigure = (() => {
     placeBody(moon,moonAngle(clock));
     const alignment = 1-THREE.MathUtils.smoothstep(Math.abs(Math.sin(phase.value/2)),0,.035);
     eclipse.value = alignment;
+    // The short flash peaks at conjunction, inside the longer terrain dimming.
+    totality.value = 1-THREE.MathUtils.smoothstep(Math.abs(Math.sin(phase.value/2)),.0012,.009);
     const elevation = Math.sin(angle);
     daylight.value = THREE.MathUtils.smoothstep(elevation,-.32,.32)*(1-alignment);
     twilight.value = (1-THREE.MathUtils.smoothstep(Math.abs(elevation),0,.42))*Math.sign(Math.cos(angle));
