@@ -50,25 +50,6 @@ function articulate([x,y,z], shoulder, elbow, head) {
   return [x * Math.cos(angle) + (z - .4) * Math.sin(angle), y,
     .4 - x * Math.sin(angle) + (z - .4) * Math.cos(angle)];
 }
-function drawPortal(x, y, radius, hue, strength) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(-.34);
-  ctx.lineWidth = .8;
-  for (let i = 0; i < 28; i++) {
-    const angle = i * tau / 28;
-    const arc = Math.cos(angle * 3) * .12;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, radius * (1 + arc), radius * (.63 + arc), angle, .55, 2.45);
-    ctx.strokeStyle = `hsla(${hue + i * 1.8},90%,65%,${strength * (.15 + .11 * Math.sin(angle))})`;
-    ctx.stroke();
-    ctx.fillStyle = i % 4 ? "#78c8e1" : "#ef9acf";
-    ctx.globalAlpha = strength * .55;
-    ctx.fillRect(Math.cos(angle) * radius * 1.08, Math.sin(angle) * radius * .74, i % 4 ? 1 : 2, 1);
-    ctx.globalAlpha = 1;
-  }
-  ctx.restore();
-}
 function line(points,color,fill){
   ctx.beginPath(); points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
   if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
@@ -528,13 +509,12 @@ function draw(){
   }
   if (cover && !reducedMotion.matches) drawCelestialPass(w, h, motionTime);
   drawPerspectiveGrid(w,h,lens);
-  const portalY = centerY - 1.9 * scale;
-  const bloom = ctx.createRadialGradient(centerX, portalY, 0, centerX, portalY, Math.max(1, scale * 6));
+  const bloomY = centerY - 1.9 * scale;
+  const bloom = ctx.createRadialGradient(centerX, bloomY, 0, centerX, bloomY, Math.max(1, scale * 6));
   bloom.addColorStop(0, `hsla(${hue},84%,42%,.17)`);
   bloom.addColorStop(1, `hsla(${hue},84%,42%,0)`);
   ctx.fillStyle = bloom;
   ctx.fillRect(0,0,w,h);
-  drawPortal(centerX, portalY, scale * 3.45, hue, .7 + scroll * .3);
   const ring=(x,y,rx,ry,color,angle=0)=>{ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,tau);ctx.strokeStyle=color;ctx.stroke()};
   const ringScale = cyberneticFigure ? cyberneticFigure.sceneScale(w,scale) : scale;
   const ringY = cyberneticFigure ? centerY - .2*scale + 7.6*ringScale
