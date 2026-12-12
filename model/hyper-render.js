@@ -997,12 +997,17 @@ const cyberneticFigure = (() => {
   aurora.frustumCulled=false;
   model.add(aurora);
 
+  let auroraNight = -1;
+  let auroraPeak = 0;
   function updateWeather(time) {
     const night = Math.floor(Math.max(time,0)/day);
-    const activity = .5+.5*Math.cos(night*2.4+yearStart);
+    if (night !== auroraNight) {
+      auroraNight = night;
+      auroraPeak = Math.random() < .25 ? .45 + .31*Math.random() : 0;
+    }
     const envelope = Math.sin(Math.PI*THREE.MathUtils.clamp((time-night*day-17)/19,0,1));
-    auroraStrength.value = (.33+.43*activity)*envelope*(1-daylight.value);
-    aurora.visible = time>=0 && activity>.28 && auroraStrength.value>.005;
+    auroraStrength.value = auroraPeak*envelope*(1-daylight.value);
+    aurora.visible = time>=0 && auroraStrength.value>.005;
     const clock = Math.max(0,time);
     for (const cell of weather) {
       if (clock>=cell.end || clock<cell.start) newFront(cell,clock);
