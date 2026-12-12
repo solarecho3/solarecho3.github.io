@@ -20,14 +20,7 @@
     if (!inView || document.hidden || film.closest("article").hidden) {
       if (!film.paused) resumeFilm = film.muted;
       film.pause();
-    } else if (!film.dataset.viewer && window.createBirdPlayer) {
-      film.dataset.viewer = "loading";
-      window.createBirdPlayer(film, () => {
-        film.dataset.viewer = "ready";
-        syncFilm();
-        schedule();
-      });
-    } else if (film.dataset.viewer !== "loading" && film.muted && !motionPreference.matches && !paused && (resumeFilm || film.currentTime===0 || film.ended)) {
+    } else if (film.muted && !motionPreference.matches && !paused && (resumeFilm || film.currentTime===0 || film.ended)) {
       resumeFilm = false;
       film.play().catch(schedule);
     }
@@ -47,7 +40,7 @@
 
   function canRotate() {
     return inView && !hovered && !paused && !document.hidden && !motionPreference.matches
-      && (!film || film.closest("article").hidden || (film.paused && film.dataset.viewer !== "loading")) && !mediaSection.contains(document.activeElement);
+      && (!film || film.paused) && !mediaSection.contains(document.activeElement);
   }
 
   function schedule() {
