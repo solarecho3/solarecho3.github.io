@@ -344,7 +344,7 @@ function drawCelestialPass(width, height, time) {
   const seconds = time % 28;
   const cycle = Math.floor(time / 28);
   const fast = seconds < 11;
-  const objects = fast ? ["meteor","comet","fragments"]
+  const objects = fast ? ["meteor","comet","meteor"]
     : ["black hole","crescent","ringed planet","crescent","ringed planet"];
   const slot = cycle % objects.length;
   const kind = objects[slot];
@@ -382,15 +382,6 @@ function drawCelestialPass(width, height, time) {
     trail.addColorStop(1,comet ? "#c0ded5af" : "#c6deebbc");
     ctx.lineWidth = 1;
     line([[tailX,y-rise],[x,y]],trail);
-    if (comet) {
-      ctx.beginPath();
-      ctx.moveTo(tailX,y-rise+6);
-      ctx.quadraticCurveTo(x-direction*tail*.38,y-rise*.38,x,y);
-      ctx.strokeStyle = trail;
-      ctx.stroke();
-    } else if (kind === "fragments") {
-      line([[x-direction*tail*.66,y-rise*.66+6],[x-direction*tail*.22,y-rise*.22+6]],trail);
-    }
     ctx.fillStyle = "#d0e5f0c7";
     ctx.beginPath();
     ctx.arc(x,y,comet ? 1.2 : .85,0,tau);
