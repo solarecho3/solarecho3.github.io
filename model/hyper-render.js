@@ -752,20 +752,41 @@ const cyberneticFigure = (() => {
   const guestGeometry = new THREE.BufferGeometry().setFromPoints([
     new THREE.Vector3(...polar(0,1.085))
   ]);
-  const guestStar = new THREE.Points(guestGeometry,new THREE.PointsMaterial({
-    color:0xfff5c3,transparent:true,depthWrite:false,sizeAttenuation:false
+  const guestStar = new THREE.Points(guestGeometry,new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    uniforms:{diameter:{value:0},brightness:{value:0}},
+    vertexShader:`
+      uniform float diameter;
+      void main(){
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        gl_PointSize=diameter;
+      }`,
+    fragmentShader:`
+      uniform float brightness;
+      void main(){
+        vec2 p=abs(gl_PointCoord*2.-1.);
+        float r=length(p);
+        float core=1.-smoothstep(.07,.23,r);
+        float rays=exp(-27.*min(p.x,p.y))*(1.-smoothstep(.12,1.,r));
+        float glow=.44*exp(-4.*r);
+        vec3 tint=mix(vec3(1.,.67,.24),vec3(1.,1.,.92),core);
+        gl_FragColor=vec4(tint,brightness*(core+rays+glow));
+      }`
   }));
   function lightGuestStar(time) {
     const requested = triggeredAt.get(4);
     const age = requested !== undefined && time-requested<38 ? time-requested : deepEvent(4,time);
     guestStar.visible = age>=0 && age<38;
     if (!guestStar.visible) return;
-    const birth = THREE.MathUtils.smoothstep(age,0,3);
+    const birth = THREE.MathUtils.smoothstep(age,0,.85);
     const fade = 1-THREE.MathUtils.smoothstep(age,28,38);
-    const shine = Math.exp(-Math.abs(age-3)*.65);
-    guestStar.rotation.z = turn*(time-age+yearStart)/year+.23;
-    guestStar.material.opacity = birth*fade;
-    guestStar.material.size = 2.8+3.6*shine+.38*Math.sin(age*2);
+    const arrival = Math.exp(-Math.abs(age-1)*.52);
+    const glint = (.5+.5*Math.cos((age-1)*5.2+.55*Math.sin((age-1)*3)))**4;
+    // Keep the glint inside the viewport where the dial extends past the phone edge.
+    const startAngle = camera.right < model.scale.x*.65 ? .96 : .23;
+    guestStar.rotation.z = turn*(time-age+yearStart)/year+startAngle;
+    guestStar.material.uniforms.brightness.value = birth*fade*(.69+.27*glint+.22*arrival);
+    guestStar.material.uniforms.diameter.value = Math.min(1,model.scale.x/560)*(15+9*glint+11*arrival);
   }
   const zodiac = new THREE.Group();
   zodiac.add(guestStar);
