@@ -13,6 +13,19 @@
   selector.setAttribute("role", "group");
   selector.setAttribute("aria-label", "Choose a media project");
 
+  const film = media.querySelector("video");
+  let resumeFilm = false;
+  function syncFilm() {
+    if (!film) return;
+    if (!inView || document.hidden || film.closest("article").hidden) {
+      if (!film.paused) resumeFilm = film.muted;
+      film.pause();
+    } else if (film.muted && !motionPreference.matches && !paused && (resumeFilm || film.currentTime===0 || film.ended)) {
+      resumeFilm = false;
+      film.play().catch(schedule);
+    }
+  }
+
   function show(index) {
     selected = index;
     exhibits.forEach((exhibit, position) => {
@@ -20,13 +33,14 @@
       exhibit.hidden = !active;
       selector.children[position].setAttribute("aria-pressed", String(active));
     });
+    syncFilm();
     document.dispatchEvent(new CustomEvent("exhibit", { detail: index }));
     schedule();
   }
 
   function canRotate() {
     return inView && !hovered && !paused && !document.hidden && !motionPreference.matches
-      && !mediaSection.contains(document.activeElement);
+      && (!film || film.paused) && !mediaSection.contains(document.activeElement);
   }
 
   function schedule() {
@@ -46,10 +60,16 @@
     button.addEventListener("click", () => show(index));
     selector.append(button);
     preview.setAttribute("aria-label", link.textContent);
-    preview.tabIndex = -1;
+    if (preview===film) {
+      film.addEventListener("play",schedule);
+      film.addEventListener("pause",schedule);
+      film.addEventListener("ended",schedule);
+    } else {
+      preview.tabIndex = -1;
+    }
     const open = link.cloneNode();
     open.className = "exhibit-open";
-    open.textContent = link.getAttribute("href").endsWith(".html") ? "Open project" : "Open original";
+    open.textContent = preview===film ? "Open film" : link.getAttribute("href").endsWith(".html") ? "Open project" : "Open original";
     exhibit.append(open);
     const title = document.createElement("span");
     title.textContent = link.textContent;
@@ -72,9 +92,13 @@
   }
   mediaSection.querySelector(".folio").append(rotation);
   motionPreference.addEventListener("change", syncPreference);
-  document.addEventListener("visibilitychange", schedule);
+  document.addEventListener("visibilitychange", () => {
+    syncFilm();
+    schedule();
+  });
   new IntersectionObserver(([entry]) => {
     inView = entry.intersectionRatio >= .15;
+    syncFilm();
     schedule();
   }, { threshold: .15 }).observe(mediaSection);
   mediaSection.addEventListener("pointerenter", event => {
@@ -91,7 +115,9 @@
   mediaSection.addEventListener("focusin", schedule);
   mediaSection.addEventListener("focusout", () => queueMicrotask(schedule));
   syncPreference();
-  show(Math.floor(Math.random() * exhibits.length));
+  const project = new URLSearchParams(location.search).get("media");
+  const requested = exhibits.findIndex(item => item.dataset.project === project);
+  show(requested >= 0 ? requested : Math.floor(Math.random() * exhibits.length));
 
   const sections = [...document.querySelectorAll(".chamber, #career, #media, #journal")];
   const nav = [...document.querySelectorAll(".scene-nav a")];
