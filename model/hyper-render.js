@@ -386,17 +386,21 @@ const cyberneticFigure = (() => {
     };
     const ignition = 8 + sample(1)*8;
     const site = launchSites[Math.floor(sample(3)*launchSites.length)];
-    // Select the ordinary launch whose cycle contains the rare event.
-    const eventAge = deepEvent(3,(cycle+1)*cycleLength);
-    if (site && time>=0 && eventAge>=0 && eventAge<cycleLength) {
-      landOnMoon(site,time%cycleLength-ignition,cycle*cycleLength+ignition);
-      return;
+    // Launch on the encounter clock, independently of ordinary flight cycles.
+    const age = deepEvent(3,time);
+    if (age>=0 && launchSites.length) {
+      const start = time-age;
+      landOnMoon(launchSites[Math.floor(start/cycleLength)%launchSites.length],age,start);
+      if (launch.visible) return;
     }
     feet.visible = false;
     hull.opacity = trace.opacity;
     const duration = 4.3 + sample(2)*1.5;
     const progress = (time % cycleLength - ignition) / duration;
-    launch.visible = time >= 0 && launchSites.length > 0 && progress >= 0 && progress < 1;
+    // Leave the pad clear when a normal flight would overlap a lunar transfer.
+    const start = cycle*cycleLength+ignition;
+    const conflicts = deepEvent(3,start+duration)>=0 && deepEvent(3,start)<25;
+    launch.visible = !conflicts && time >= 0 && launchSites.length > 0 && progress >= 0 && progress < 1;
     if (!launch.visible) return;
 
     const lift = progress*progress;

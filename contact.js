@@ -174,17 +174,16 @@ const accretionDust = Array.from({length:72}, (_, index) => {
     size: .47 + hash(5)*.69
   };
 });
-// One rare encounter per two-minute window. Randomize the first event,
+// One encounter per minute of animation, starting at 60 seconds. Randomize the first event,
 // then visit each of the five in turn before repeating.
 const rareSky = new Map();
 const triggeredAt = new Map();
 const encounterSeed = Math.floor(Math.random()*100000);
+const encounterInterval = 60;
 function deepEvent(kind,time) {
-  if (time<0) return -1;
-  const slot = Math.floor(time/120);
-  if ((slot+encounterSeed)%5!==kind) return -1;
-  const jitter = Math.sin((slot+encounterSeed)*78.233)*43758.5453;
-  return time%120-34-44*(jitter-Math.floor(jitter));
+  const slot = Math.floor(time/encounterInterval);
+  if (slot<1 || (slot-1+encounterSeed)%5!==kind) return -1;
+  return time%encounterInterval;
 }
 function drawRareSky(width,height,time) {
   let visible = false;
@@ -194,7 +193,7 @@ function drawRareSky(width,height,time) {
     const age = manual ? time-started : deepEvent(kind,time);
     if (age<0 || age>=event.duration) continue;
     ctx.save();
-    const slot = Math.floor((time-age)/120);
+    const slot = Math.floor((time-age)/encounterInterval);
     if ((slot+encounterSeed)%2) {
       ctx.translate(width,0);
       ctx.scale(-1,1);
