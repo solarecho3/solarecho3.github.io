@@ -54,8 +54,14 @@ const cyberneticFigure = (() => {
   const spinePulse = {value:-1};
   const singularityColor = "#ff62dd";
   const daylight = {value:1}, twilight = {value:0};
+  // Two 128-square layers, with the grid origin at texel (64, 32).
+  // R snow, G wet soil, B pooled water, A impact from the upper table.
+  const waterPixels = new Uint8Array(128*256*4);
+  const waterMap = new THREE.DataTexture(waterPixels,128,256,THREE.RGBAFormat);
+  waterMap.magFilter = waterMap.minFilter = THREE.LinearFilter;
+  waterMap.needsUpdate = true;
   const material = new THREE.ShaderMaterial({
-    extensions:{derivatives:true},uniforms:{daylight,twilight,reach,eyeContact,animationClock,spinePulse,singularityTint:{value:new THREE.Color(singularityColor)}},side:THREE.DoubleSide,
+    extensions:{derivatives:true},uniforms:{waterMap:{value:waterMap},daylight,twilight,reach,eyeContact,animationClock,spinePulse,singularityTint:{value:new THREE.Color(singularityColor)}},side:THREE.DoubleSide,
     vertexShader:`attribute vec3 reached, pigment, corner;
       attribute float socket, terrain;
       uniform float reach;
@@ -72,6 +78,7 @@ const cyberneticFigure = (() => {
     fragmentShader:`varying vec3 tint, edge;
       varying float socketMask, terrainMask;
       varying vec3 modelPoint;
+      uniform sampler2D waterMap;
       uniform float eyeContact, animationClock, spinePulse, daylight, twilight;
       float spinalPath(vec3 point) {
         // Follow the vertebrae behind the ribs, narrowing toward the neck.
@@ -109,6 +116,16 @@ const cyberneticFigure = (() => {
           surface = mix(night,surface,daylight);
           vec3 dusk = twilight>0. ? vec3(1.,.55,.2) : vec3(.76,.38,1.);
           surface = mix(surface,dusk*ink,abs(twilight)*(.22+.51*ridge));
+          vec2 grid = modelPoint.xz/.009 + vec2(64.5,32.5);
+          grid.y += modelPoint.y < -.22 ? 128. : 0.;
+          vec4 cover = texture2D(waterMap,grid/vec2(128.,256.));
+          float wetness = cover.g;
+          surface *= 1.-.29*wetness;
+          surface += vec3(.04,.19,.27)*wetness*(.09+ink);
+          float glint = pow(max(0.,cos(dot(modelPoint.xz,vec2(145.,76.))+animationClock*1.8)),8.);
+          surface += vec3(.24,.68,.94)*(cover.b*(.12+.24*glint)+.4*cover.a);
+          vec3 frost = mix(vec3(.51,.64,.98),vec3(.87,.97,1.),daylight);
+          surface = mix(surface,frost*(.13+.87*ink),smoothstep(.01,.96,cover.r)*.94);
         }
         float socketLight = smoothstep(.28,.9,socketMask);
         vec3 eyeTint = mix(vec3(.21,.72,1.),singularityTint,eyeContact);
@@ -469,7 +486,7 @@ const cyberneticFigure = (() => {
 
   // The plain between the eastern foothills and the sinkhole, in height-field cells.
   function buildCity(field) {
-    const walls = [], edges = [], colors = [];
+    const caps = [], walls = [], edges = [], colors = [];
     const teal = 0x459fab, ice = 0x87eaff, pink = 0xff69bd, gold = 0xffbf63;
     function line(a,b,tint) {
       edges.push(...a,...b);
@@ -480,6 +497,7 @@ const cyberneticFigure = (() => {
       const corners = [[-1,-1],[1,-1],[1,1],[-1,1]];
       const base = corners.map(([u,v])=>[x+u*width/2,y,z+v*depth/2]);
       const roof = base.map(([a,b,c])=>[a,b+height,c]);
+      for (const k of [0,1,2,0,2,3]) caps.push(roof[k][0],roof[k][1]+.0005,roof[k][2]);
       walls.push(...roof[0],...roof[1],...roof[2],...roof[0],...roof[2],...roof[3]);
       for (let i=0;i<4;i++) {
         const j=(i+1)%4;
@@ -515,6 +533,24 @@ const cyberneticFigure = (() => {
         towerBeacons.push(beacon);
       }
     }
+    const capGeometry = new THREE.BufferGeometry();
+    capGeometry.setAttribute("position",new THREE.Float32BufferAttribute(caps,3));
+    model.add(new THREE.Mesh(capGeometry,new THREE.ShaderMaterial({
+      transparent:true, side:THREE.DoubleSide, depthWrite:false,
+      uniforms:{waterMap:{value:waterMap},daylight},
+      vertexShader:`varying vec2 sampleAt;
+        void main(){
+          sampleAt=(position.xz/.009+vec2(64.5,32.5))/vec2(128.,256.);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`varying vec2 sampleAt;
+        uniform sampler2D waterMap;
+        uniform float daylight;
+        void main(){
+          float snow=texture2D(waterMap,sampleAt).r;
+          gl_FragColor=vec4(.72,.86,1.,snow*(.24+.29*daylight));
+        }`
+    })));
     // Blade signs project from the street-facing corners. The broken strokes
     // share a small atlas so the whole row of signs takes one draw call.
     const signs = [
@@ -982,6 +1018,138 @@ const cyberneticFigure = (() => {
     return {sites,plains,slopes,cloud,rain,bolt,index,end:-1};
   });
 
+  // Flood inward from the boundary, lowest outlets first. Each cell gets
+  // a spill elevation and a path out, even on a flat or inside a basin.
+  function catchment(cell) {
+    const field = fields[cell.index], queue = [];
+    const neighbors = [-512,512,1,-1,511,-511,513,-513];
+    function visit(p, out) {
+      p.out = out;
+      p.spill = out ? Math.max(p.y,out.spill) : p.y;
+      p.capacity = Math.min(2.5,(p.spill-p.y)*125);
+      p.snow = p.water = p.moisture = p.impact = p.flux = 0;
+      p.pixel = 4*(64+Math.round(p.x/step)+128*(32+128*cell.index+Math.round(p.z/step)));
+      const south = field.get(p.key+2);
+      p.shade = south ? Math.min(1,Math.max(0,(south.y-p.y)*48)) : 0;
+      let lo=0, hi=queue.length;
+      while (lo<hi) {
+        const mid=(lo+hi)>>1;
+        if (queue[mid].spill>p.spill) lo=mid+1;
+        else hi=mid;
+      }
+      queue.splice(lo,0,p);
+    }
+    for (const p of cell.sites) {
+      const edge = neighbors.slice(0,4).find(d=>!field.has(p.key+d));
+      if (!edge) continue;
+      visit(p,null);
+      const dx = Math.trunc(edge/512), dz = edge%512;
+      p.exit = {x:p.x+dx*step,z:p.z+dz*step,below:fields[1].get(p.key+edge)};
+    }
+    const order=[];
+    while (queue.length) {
+      const p=queue.pop();
+      order.push(p);
+      for (const d of neighbors) {
+        const next=field.get(p.key+d);
+        if (next && next.spill===undefined) visit(next,p);
+      }
+    }
+    cell.order=order.reverse();
+    cell.streams=weatherLines(model,cell.sites.length*2,0xa6e5ff);
+    cell.streams.material.opacity=.49;
+  }
+  weather.forEach(catchment);
+  const drops=[], falling=weatherLines(model,128,0xb6eaff);
+  falling.material.opacity=.69;
+  let lastWater=0;
+  function updateWater(time) {
+    // Use the same clock as precipitation. Pause without losing deposits.
+    if (time<0 || time-lastWater<.08) return;
+    const dt=Math.min(.2,time-lastWater);
+    lastWater=time;
+    const phase=((time+yearStart)%year)*4/year;
+    const sunshine=daylight.value;
+    const thaw=phase<1 ? phase : phase<2 ? 1 : phase<3 ? .08 : 0;
+    const release=1-Math.exp(-dt*5);
+    for (const cell of weather) {
+      const {streams,order,center,storm}=cell;
+      const line=streams.geometry.attributes.position;
+      let n=0;
+      for (const p of order) {
+        // A soft footprint underneath the moving cloud, beyond the 36 visible streaks.
+        if (storm>0) {
+          const dx=(p.x-cell.cloud.position.x)/cell.cloud.scale.x;
+          const dz=(p.z-center.z)*1.6/cell.cloud.scale.x;
+          const rain=storm*dt*Math.max(0,1-4.5*(dx*dx+dz*dz));
+          if (cell.snow) p.snow=Math.min(1.6,p.snow+rain*(.16+.13*p.height));
+          else p.water+=rain*.22;
+        }
+        if (!p.snow && !p.water && !p.moisture && !p.impact && !p.flux) continue;
+        if (p.snow>0) {
+          const warmth=Math.max(0,thaw-.52*p.height-.16*p.shade);
+          const melt=Math.min(p.snow,dt*warmth*(.013+.038*sunshine));
+          p.snow-=melt;
+          p.water+=melt;
+        }
+        p.impact=Math.max(0,p.impact-dt*1.7);
+        p.moisture=Math.max(0,p.moisture-dt*(.008+.025*sunshine));
+        p.water=Math.max(0,p.water-dt*(.0004+.002*sunshine));
+        const soak=Math.min(p.water,(1-p.moisture)*dt*.029);
+        p.moisture=Math.min(1,p.moisture+soak*4);
+        p.water-=soak;
+        const flow=Math.max(0,p.water-p.capacity)*release;
+        p.water-=flow;
+        p.flux+=Math.min(1,dt*3)*(flow/dt-p.flux);
+        if (p.flux<.0001) p.flux=0;
+        if (p.out) {
+          p.out.water+=flow;
+          if (p.flux>.026) {
+            line.setXYZ(n++,p.x,p.y+.0015,p.z);
+            line.setXYZ(n++,p.out.x,p.out.y+.0015,p.out.z);
+          }
+        } else if (!cell.index && flow>0 && drops.length<128 && Math.random()<flow*2.2) {
+          drops.push({exit:p.exit,y:p.y,speed:.035});
+        }
+        const i=p.pixel;
+        waterPixels[i]=Math.min(255,p.snow*255);
+        waterPixels[i+1]=p.moisture*255;
+        waterPixels[i+2]=Math.min(255,p.water*560);
+        waterPixels[i+3]=p.impact*255;
+      }
+      streams.visible=n>0;
+      streams.geometry.setDrawRange(0,n);
+      if (n) line.needsUpdate=true;
+    }
+    waterMap.needsUpdate=true;
+  }
+
+  let fallClock=0;
+  function drawDrops(time) {
+    const dt=Math.max(0,Math.min(.18,time-fallClock));
+    fallClock=time;
+    const points=falling.geometry.attributes.position;
+    let n=0;
+    for (let i=drops.length-1;i>=0;i--) {
+      const drop=drops[i], {x,z,below}=drop.exit;
+      drop.speed+=dt*.64;
+      drop.y-=dt*drop.speed;
+      if (drop.y<=(below ? below.y : -.39)) {
+        if (below) {
+          below.water+=.065;
+          below.impact=1;
+        }
+        drops.splice(i,1);
+        continue;
+      }
+      points.setXYZ(n++,x,drop.y,z);
+      points.setXYZ(n++,x,drop.y+.006+.016*drop.speed,z);
+    }
+    falling.visible=n>0 && time>=0;
+    falling.geometry.setDrawRange(0,n);
+    if (n) points.needsUpdate=true;
+  }
+
   function newFront(cell,clock) {
     const {sites,plains,slopes,cloud,rain,index} = cell;
     const season = Math.floor((clock+yearStart)/(year/4))%4;
@@ -1064,6 +1232,7 @@ const cyberneticFigure = (() => {
       cloud.position.set(center.x+drift,ceiling,center.z);
       cloud.material.opacity = opacity*(.55+.33*storm);
 
+      cell.storm = storm;
       rain.visible = storm > .015;
       if (rain.visible) {
         const points = rain.geometry.attributes.position;
@@ -1157,6 +1326,8 @@ const cyberneticFigure = (() => {
       trackSatellites();
       flyLaunch(animationTime,w,h);
       updateWeather(animationTime);
+      updateWater(animationTime);
+      drawDrops(animationTime);
       renderer.render(scene,camera);
       ctx.drawImage(renderer.domElement,0,0,w,h);
       drawEyeGlow(ctx,w,h);
