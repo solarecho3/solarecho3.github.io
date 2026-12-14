@@ -104,10 +104,50 @@ const Portrait = (() => {
     function pick(x,y){
       const u=(x+1)/delta,v=(y+1)/delta,i=Math.min(N-1,Math.floor(u)),j=Math.min(N-1,Math.floor(v));
       const q=i+j*W,a=u-i,b=v-j;
+      // A point exactly on the rim can have a zero-weight neighbour
+      // in the excluded disk. Ignore only roundoff-sized weights.
+      if(a<1e-12 && b<1e-12)return values[q];
+      if(a<1e-12)return values[q]*(1-b)+values[q+W]*b;
+      if(b<1e-12)return values[q]*(1-a)+values[q+1]*a;
+      if(Math.abs(a+b-1)<1e-12)return values[q+1]*a+values[q+W]*b;
       return a+b<=1 ? values[q]*(1-a-b)+values[q+1]*a+values[q+W]*b :
         values[q+1]*(1-b)+values[q+W]*(1-a)+values[q+W+1]*(a+b-1);
     }
-    return {pos,scalar,indices,min,max,height,tangent,topology,pick,at:(x,y)=>at(values,x,y)};
+    // Follow a level exactly across the piecewise-linear triangles used by
+    // the shader. Within each triangle the gradient is constant. The
+    // clockwise tangent is (dv,-du), reversed for the backward pass.
+    function contour(x,y,sign){
+      const path=[],level=pick(x,y);
+      if(!Number.isFinite(level))return path;
+      let i=Math.floor((x+1)/delta),j=Math.floor((y+1)/delta);
+      let upper=(x+1)/delta-i+(y+1)/delta-j>1;
+      let length=0;
+      for(let step=0;step<400&&length<.735;step++){
+        if(i<0||i>=N||j<0||j>=N)break;
+        const q=j*W+i;
+        // Both triples are counterclockwise. The forward exit edge
+        // goes from below the level to above it in boundary order.
+        const tri=upper?[q+1,q+W+1,q+W]:[q,q+1,q+W];
+        if(!tri.every(a=>Number.isFinite(values[a])))break;
+        let exit=-1;
+        for(let e=0;e<3;e++){
+          const a=tri[e],b=tri[(e+1)%3];
+          if(sign*(values[a]-level)<=0&&sign*(values[b]-level)>0){exit=e;break}
+        }
+        if(exit<0)break;
+        if(!path.length)path.push([x,y,height(level),Math.tanh(level*1.65-.65),0]);
+        const a=tri[exit],b=tri[(exit+1)%3],t=(level-values[a])/(values[b]-values[a]);
+        const u=pos[3*a]+t*(pos[3*b]-pos[3*a]),v=pos[3*a+1]+t*(pos[3*b+1]-pos[3*a+1]);
+        length+=Math.hypot(u-x,v-y);
+        path.push([u,v,height(level),path[0][3],sign*length]);
+        x=u;y=v;
+        if(upper){if(exit===0)i++;else if(exit===1)j++}
+        else{if(exit===0)j--;else if(exit===2)i--}
+        upper=!upper;
+      }
+      return path;
+    }
+    return {pos,scalar,indices,min,max,height,tangent,topology,pick,contour,at:(x,y)=>at(values,x,y)};
   }
   return {field,sample,surface};
 })();

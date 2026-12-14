@@ -60,11 +60,11 @@
     varying float pulse,tone;
     void main(){
       tone=shade;
-      pulse=fract(phase-time*.235);
+      pulse=phase-time*.235;
       vec4 mv=modelViewMatrix*vec4(position.xy,position.z*(1.-plan),1.);
       mv.z+=.009;
       gl_Position=projectionMatrix*mv;
-      gl_PointSize=pixel*(1.+3.2*pow(pulse,26.));
+      gl_PointSize=pixel*(1.+3.2*pow(fract(pulse),26.));
     }`;
   function flowMaterial(sparks){
     return new T.ShaderMaterial({uniforms,vertexShader:flowVertex,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
@@ -72,9 +72,10 @@
       varying float pulse,tone;
       void main(){
         vec3 tint=mix(vec3(.18,.77,1.),vec3(1.,.27,.46),smoothstep(-.18,.18,tone));
-        float alpha=.067+.54*pow(pulse,6.);
-        ${sparks?'alpha=pow(pulse,27.)*(1.-smoothstep(.05,.5,length(gl_PointCoord-.5)));':' '}
-        gl_FragColor=vec4(mix(tint,vec3(.94,1.,1.),.58*pow(pulse,9.)),alpha);
+        float head=fract(pulse);
+        float alpha=.067+.54*pow(head,6.);
+        ${sparks?'alpha=pow(head,27.)*(1.-smoothstep(.05,.5,length(gl_PointCoord-.5)));':' '}
+        gl_FragColor=vec4(mix(tint,vec3(.94,1.,1.),.58*pow(head,9.)),alpha);
       }`});
   }
   const lineMat=flowMaterial(false),pointMat=flowMaterial(true);
@@ -86,7 +87,9 @@
     const p=[],ph=[],tones=[],sp=[],sf=[],st=[];
     const step=.007;
     function trace(x,y,sign) {
+      if(mode===2)return surf.contour(x,y,sign);
       const path=[];
+      let lastValue;
       for(let j=0;j<105;j++){
         if(Math.max(Math.abs(x),Math.abs(y))>=1||Math.hypot(x,y)<.039)break;
         const dir=surf.tangent(x,y,k);
@@ -94,9 +97,10 @@
         let h=step*sign;
         const mid=surf.tangent(x+h*dir[0]/2,y+h*dir[1]/2,k);
         if(!mid||mid[0]*dir[0]+mid[1]*dir[1]<.5)break;
-        const value=surf.at(x,y);
-        if(!Number.isFinite(value))break;
-        path.push([x,y,surf.height(value),mode===2?Math.tanh(value*1.65-.65):value]);
+        const value=surf.pick(x,y);
+        if(!Number.isFinite(value)||(j>0&&sign*(value-lastValue)<=0))break;
+        lastValue=value;
+        path.push([x,y,surf.height(value),value,sign*j*step]);
         x+=mid[0]*h;y+=mid[1]*h;
       }
       return path;
@@ -105,7 +109,7 @@
       const x=random()*2-1,y=random()*2-1,offset=random();
       const path=trace(x,y,-1).reverse().slice(0,-1).concat(trace(x,y,1));
       for(let j=0;j<path.length;j++){
-        const [u,v,z,t]=path[j],f=offset+j*.009;
+        const [u,v,z,t]=path[j],f=offset+path[j][4]*(.009/step);
         if(j>0){p.push(u,v,z);ph.push(f);tones.push(t)}
         if(j+1<path.length){p.push(u,v,z);ph.push(f);tones.push(t)}
         if(j%2===0){sp.push(u,v,z);sf.push(f);st.push(t)}
@@ -127,7 +131,7 @@
     input.value=c;
     c=Number(input.value);uniforms.level.value=c;
     $('value').textContent=c.toFixed(3);
-    const [loops,arcs]=surf.topology(c);
+    const [loops,arcs]=surf.topology(Math.fround(c));
     $('loops').textContent=loops;$('arcs').textContent=arcs;
     render();
   }
