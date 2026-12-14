@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase Portraits — Hyperhuman</title>
+<meta name="description" content="An interactive field study in Three.js. Compare gradient, circulation and Hamiltonian flow on a punctured square.">
+<link rel="icon" href="../favicon.svg"><link rel="stylesheet" href="phase.css">
+</head><body>
+<header><a href="../index.html?media=phase#media">← &nbsp; HYPERHUMAN</a><span class="bar"></span><button id="info">Field notes &nbsp; ↗</button></header>
+<main>
+<div class="intro">
+<div class="eyebrow"><i></i> NUMBER FIELD &nbsp; / &nbsp; <span id="serial">01</span></div>
+<h1>Phase <br>portraits</h1>
+<div class="step"><button id="prev" aria-label="Previous number">−</button><output id="number">n = 1</output><button id="next" aria-label="Next number">+</button></div>
+<div class="modes" aria-label="Flow type" role="group">
+<button data-mode="0"><span>01</span> Gradient</button>
+<button data-mode="1" aria-pressed="true"><span>02</span> Circulation</button>
+<button data-mode="2"><span>03</span> Hamiltonian</button>
+</div>
+<div class="detail"><div id="law"></div><p id="story" aria-live="polite"></p>
+<label id="spin">κ <input id="k" type="range" min="-8" max="8" step=".25" value="4"><output id="kval">4.00</output></label></div>
+</div>
+<div id="stage">
+<canvas id="plot" tabindex="0" aria-label="Phase portrait. Drag or use arrow keys to rotate. Tap the surface to choose a contour."></canvas>
+<div id="fallback" hidden>WebGL is unavailable. <a href="../media/phase.jpg">View the still portrait</a></div>
+<div class="actions"><button id="flat">Top view</button><button id="pause">Pause</button><button id="reset">Reset</button></div>
+<div class="gesture">Drag to rotate &nbsp;·&nbsp; Tap a contour</div>
+</div>
+</main>
+<footer><div class="level"><label for="level" id="metric">Field level</label><input type="range" id="level" min="-1" max="1" step=".001" value="0"><output id="value">0.000</output></div>
+<div class="counts"><span><b id="loops"></b> closed</span><span><b id="arcs"></b> open</span><button id="loop">Find a loop</button><button id="zero">Zero set</button></div></footer>
+<div class="source-credit">Mathematics by <a href="https://x.com/WhatMathMeans" target="_blank" rel="noopener noreferrer">Ryan Hendrix (@WhatMathMeans)</a> <span> · </span> <cite><a href="https://zenodo.org/records/24616012" target="_blank" rel="noopener noreferrer">The Intrinsic Geometry of Electromagnetism is the Poincaré Homology Sphere</a></cite></div>
+<dialog id="notes"><form method="dialog"><button>Close ×</button></form>
+<div class="eyebrow">FIELD NOTES &nbsp; / &nbsp; 01–12</div><h2>Where do the loops go?</h2>
+<p>Start at n = 1. Choose <strong>Top view</strong>, then move the gold level line from the trough to the peak. Try <strong>Find a loop</strong> at φ = 0.990, then lower the level to 0.950. A closed curve can open when it reaches an edge or the missing center. Look for the levels where the counts change.</p>
+<p>The domain is the square [−1, 1]² with the origin removed. At n = 1 the two phases are 1 and 2 radians. Their centers sit at v = −½ and +½. There are no prime terms. Try n = 2 for a single source, then n = 3 for two sources with a prime harmonic.</p>
+<p>Height and color show the signed normalized field φ in the first two views. Blue is negative and rose is positive. Gradient paths climb. Circulation adds a perpendicular component, so even a tight spiral keeps climbing. Reverse κ to change its handedness.</p>
+<p>Hamiltonian paths follow constant H, where H = |∇φ|²/2 + (φ² − 1)²/4. The display compresses height with log(1 + H). The slider reads in those log units. The gold contour tracks the displayed level in every mode.</p>
+<p>These are numerical portraits. The mesh estimates the peak magnitude and omits a small disk around the singularity. The counts trace intersections on the triangular mesh. Near tangencies, the boundary and the puncture, counts can depend on resolution. Streaks show direction with speed rescaled for legibility. They restart at the end of each trace.</p>
+<p>Equations and phase portrait concept by <a href="https://x.com/WhatMathMeans" target="_blank" rel="noopener noreferrer">Ryan Hendrix (@WhatMathMeans)</a>. Adapted from pp. 17–19 of <a href="https://zenodo.org/records/24616012" target="_blank" rel="noopener">The Intrinsic Geometry of Electromagnetism is the Poincaré Homology Sphere</a>, listed on Zenodo as Anonymous, v1, 2026, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The experiment explores the field definition. It provides no test of the preprint’s physical claims.</p>
+</dialog>
+<script src="../ideologies/three.min.js"></script><script src="field.js"></script><script src="portrait.js"></script></body></html>
+
