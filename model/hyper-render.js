@@ -1079,24 +1079,32 @@ const cyberneticFigure = (() => {
     lamps.position.copy(neck).applyQuaternion(headPose).negate().add(neck);
   }
   let attention=0;
-  function listen(ctx,w,h,time) {
+  // Choose the bearing once in the initial sky, independent of orbit and zoom.
+  const bearing=new THREE.Vector3();
+  function listen(ctx,w,h,time,lens) {
     const age=encounterAge(5,time,18);
     const ramp=(a,b)=>THREE.MathUtils.smoothstep(age,a,b);
     const lock=ramp(0,2.6)*(1-ramp(14,18));
     attention=ramp(4.1,7.7)*(1-ramp(12.9,16.2));
-    const sx=Math.min(w*.89,w/2+model.position.x+model.scale.x*.49);
-    const sy=Math.max(h*.13,h/2-model.position.y-model.scale.x*.46);
+    if (!source.lengthSq()) {
+      const span=Math.max(w,h);
+      source.set(.49*w/span,.49*h/span,-1).normalize()
+        .applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(.24,-.21,0,'XYZ')).invert());
+    }
+    // Same celestial projection and near cut as the point field in contact.js.
+    bearing.copy(source).applyQuaternion(model.quaternion);
+    const distance=-bearing.z, focal=.59*Math.max(w,h);
+    const visible=THREE.MathUtils.smoothstep(distance,.36,.45);
+    const projection=focal/Math.max(.36,distance);
+    let sx=w/2+projection*bearing.x,sy=h/2-projection*bearing.y;
+    if (lens && visible) [sx,sy]=lens.project(sx,sy);
     model.updateMatrix();
     model.matrixWorld.copy(model.matrix);
-    source.set(sx-w/2,h/2-sy,0);
-    model.worldToLocal(source);
-    // A distant beacon has parallel rays at all three receivers.
-    source.sub(dishes[0].origin).normalize();
     if (!lock) { dishFeed.color.setHex(0xffbf77); return 0; }
     ctx.save();
     ctx.globalCompositeOperation="screen";
-    ctx.globalAlpha=lock;
-    const size=Math.max(8,model.scale.x*.024);
+    ctx.globalAlpha=lock*visible;
+    const size=Math.max(8,Math.min(w,h)*.024);
     const glow=ctx.createRadialGradient(sx,sy,0,sx,sy,size*1.6);
     glow.addColorStop(0,"#faffff");glow.addColorStop(.12,"#8cfff4ac");glow.addColorStop(1,"#3dcaff00");
     ctx.fillStyle=glow;
@@ -1114,7 +1122,7 @@ const cyberneticFigure = (() => {
       ctx.fillStyle='#cdfffa';
       const radius=size*1.32;
       const step=turn/last.count;
-      ctx.globalAlpha=lock*envelope;
+      ctx.globalAlpha=lock*visible*envelope;
       ctx.beginPath();
       for(let i=0;i<=last.n;i++) {
         const a=i*step-turn/4;
@@ -1154,7 +1162,7 @@ const cyberneticFigure = (() => {
       ctx.translate(sx+dx*t,sy+dy*t);
       ctx.rotate(angle);
       const span=size*(.34+1.15*t);
-      ctx.globalAlpha=lock*Math.min(1,t*9,(1-t)*12);
+      ctx.globalAlpha=lock*visible*Math.min(1,t*9,(1-t)*12);
       ctx.beginPath();
       ctx.moveTo(-span,-span*.22);
       ctx.quadraticCurveTo(0,span*.22,span,-span*.22);
@@ -1776,7 +1784,7 @@ const cyberneticFigure = (() => {
     fixedContact:true,
     sceneScale(width, scale, zoom) { return Math.min(scale,width*.92/17.4)*zoom; },
     singularityColor,
-    draw(ctx,w,h,x,y,scale,yaw,amount,_transmit,_shoulder,_elbow,_head,pitch = 0, eyeCharge = 0, animationTime = -1, pulseTime = -1, zoom = 1, charge = 0) {
+    draw(ctx,w,h,x,y,scale,yaw,amount,_transmit,_shoulder,_elbow,_head,pitch = 0, eyeCharge = 0, animationTime = -1, pulseTime = -1, zoom = 1, charge = 0, lens = null) {
       const {width,height}=ctx.canvas;
       if(renderer.domElement.width!==width || renderer.domElement.height!==height || camera.right!==w/2 || camera.top!==h/2) {
         renderer.setSize(width,height,false);
@@ -1805,7 +1813,7 @@ const cyberneticFigure = (() => {
       updateSky(animationTime);
       moveInhabitants(animationTime);
       orbitSatellites(animationTime);
-      trackSatellites(listen(ctx,w,h,animationTime));
+      trackSatellites(listen(ctx,w,h,animationTime,lens));
       flyLaunch(animationTime,w,h);
       updateWeather(animationTime);
       updateWater(animationTime);

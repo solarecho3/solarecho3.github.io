@@ -1,7 +1,7 @@
 window.starScene = createStar(window.starGeometry);
 delete window.starGeometry;
 document.dispatchEvent(new Event("figure-ready"));
-function createStar({pos,ind,parts}) {
+function createStar({pos,ind,parts,head,palm}) {
 
 const T=THREE, scene=new T.Scene(), cam=new T.OrthographicCamera(-1,1,1,-1,.01,30)
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
@@ -11,20 +11,61 @@ function bytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer}
 geo.setAttribute('position',new T.BufferAttribute(new Float32Array(bytes(pos)),3))
 geo.setIndex(new T.BufferAttribute(new Uint32Array(bytes(ind)),1))
 geo.computeVertexNormals()
-const skin=new T.ShaderMaterial({vertexShader:`
-varying vec3 n;
-void main(){n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}
-`,fragmentShader:`
-varying vec3 n;
+const pose=new T.Quaternion(...head.q)
+const inv=new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(pose.clone().invert()))
+const skull=new Uint8Array(geo.attributes.position.count)
+skull.fill(1,head.start,head.start+head.count)
+geo.setAttribute('skull',new T.BufferAttribute(skull,1))
+const skin=new T.ShaderMaterial({
+extensions:{derivatives:true},uniforms:{inversePose:{value:inv},base:{value:new T.Vector3(...head.origin)},size:{value:head.scale},power:{value:0}},
+vertexShader:`
+varying vec3 n,p; attribute float skull; uniform mat3 inversePose; uniform vec3 base; uniform float size;
+void main(){n=normalMatrix*normal;p=inversePose*(position-base)/size;p.y=min(p.y,skull*2.-.5);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+fragmentShader:`
+varying vec3 n,p; uniform float power;const float jade=0.;
+float ink(vec2 uv,float stroke){
+ vec2 w=max(fwidth(uv),vec2(.0001));
+ vec2 d=abs(fract(uv+.5)-.5)/w;
+ return (1.-smoothstep(0.,stroke,min(d.x,d.y)))*(1.-smoothstep(.35,1.25,max(w.x,w.y)));
+}
+float rnd(vec2 v){return fract(sin(dot(v,vec2(43.7,715.9)))*7207.314);}
 void main(){
-vec3 N=normalize(n);
-float edge=pow(1.-abs(N.z),2.);
-float rim=max(0.,dot(N,normalize(vec3(.74,.54,-.1))));
-float key=max(0.,dot(N,normalize(vec3(-.6,.75,.18))));
-vec3 c=vec3(.008,.018,.037)+vec3(.035,.10,.20)*key+vec3(.09,.29,.66)*pow(key,6.)+vec3(.62,.86,1.)*pow(key,42.);
-c+=vec3(.23,.39,.65)*pow(rim,18.);
-c+=edge*mix(vec3(.1,.65,1.),vec3(1.3,.48,.13),smoothstep(-.35,.45,N.x));
-gl_FragColor=vec4(c,1.);
+ vec3 N=normalize(n);
+ float edge=pow(1.-abs(N.z),2.);
+ float rim=max(0.,dot(N,normalize(vec3(.74,.54,-.1))));
+ float key=max(0.,dot(N,normalize(vec3(-.6,.75,.18))));
+ vec3 c=vec3(.008,.018,.037)+vec3(.035,.10,.20)*key+vec3(.09,.29,.66)*pow(key,6.)+vec3(.62,.86,1.)*pow(key,42.);
+ c+=vec3(.23,.39,.65)*pow(rim,18.);
+ c+=edge*mix(vec3(.1,.65,1.),vec3(1.3,.48,.13),smoothstep(-.35,.45,N.x));
+ float face=smoothstep(-.48,-.212,p.y);
+ vec3 cyan=mix(vec3(.21,.79,1.),vec3(1.,.19,.69),power);
+ if(jade>.5)c=vec3(.008,.026,.011)+cyan*(.35*edge+.10*pow(key,6.)+.16*pow(rim,16.));
+ if(face>.001){
+  float x=abs(p.x);
+  float a=atan(p.x,p.z+.036);
+  float y=p.y-.018*exp(-150.*pow(abs(x-.11),2.))*sin(12.*(p.y-.02));
+  vec2 uv=vec2(a*4.45634,8.7*y+atan(y-.12)*1.9);
+  vec2 cell=abs(fract(uv)-.5);
+  float seed=rnd(floor(uv));
+  float grid=ink(uv*3.,.78)*.33+ink(uv,1.)*.36;
+  float panel=1.-smoothstep(.38,.46,max(cell.x,cell.y));
+  float circuit=panel*step(.45,seed)*(.21*ink(uv*11.,.54)+.24*ink(uv*vec2(5.,2.),.88));
+  circuit+=.38*step(.45,seed)*(1.-smoothstep(.008,.033,abs(max(cell.x,cell.y)-.407)));
+  float plate=smoothstep(.17,.3,x+.19*max(0.,-p.z))+smoothstep(.215,.31,p.y)+1.-smoothstep(-.01,.19,p.z);
+  float mask=face*mix(.095*min(1.,plate),.72,jade)*(.52+edge+.35*key);
+  c+=cyan*(grid+circuit)*mask;
+  // The emissive region follows both eyelids on the actual face.
+  float u=(x-.097)/.053;
+  float r=max(0.,1.-u*u);
+  float v=p.y-.131-.002*u;
+  float upper=.026*pow(r,.84),lower=-.012*pow(r,.71);
+  float lid=min(min(upper-v,v-lower),.053-abs(.053*u));
+  float softness=clamp(fwidth(lid)*.65,.0015,.008);
+  float iris=smoothstep(-softness-.001,softness+.004,lid);
+  float falloff=exp(-145.*max(0.,-lid));
+  c+=smoothstep(.18,.222,p.z)*((cyan*.52+vec3(.33))*iris+cyan*.27*falloff+vec3(.24)*iris*exp(-2.*u*u));
+ }
+ gl_FragColor=vec4(c,1.);
 }`})
 const man=new T.Mesh(geo,skin);scene.add(man)
 const wire=new T.Mesh(geo,new T.MeshBasicMaterial({wireframe:true,transparent:true,opacity:.23,color:0x55cdff}))
@@ -91,40 +132,18 @@ function lamp(parent,size,color){
  const o=new T.Sprite(new T.SpriteMaterial({map:bloom,color,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
  o.scale.setScalar(size);parent.add(o);return o
 }
-// Two recessed emitters with soft edges. The face depth clips both layers.
-const emitter=new T.SphereGeometry(.012,32,20)
-const core=new T.ShaderMaterial({
- transparent:true,depthWrite:false,
- uniforms:{tint:{value:new T.Color()},power:{value:0}},
- vertexShader:`varying vec3 facing;
- void main(){
-  facing=normalMatrix*normal;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
- }`,
- fragmentShader:`varying vec3 facing;
- uniform vec3 tint;
- uniform float power;
- void main(){
-  float n=max(0.,normalize(facing).z);
-  float r2=max(0.,1.-n*n);
-  float density=exp(-1.55*r2)*(1.-smoothstep(.38,1.,r2));
-  vec3 hot=mix(tint,vec3(1.),(.62+.13*power)*exp(-3.2*r2));
-  gl_FragColor=vec4(hot,density);
- }`
-})
-const sockets=[[-.13937,.81524,.17674],[-.11239,.81330,.22978]].map(point=>{
- const orb=new T.Mesh(emitter,core)
- orb.position.set(...point)
- eyes.add(orb)
+// The surface shader lights the sockets. Only the soft halo sits above the skin.
+const sockets=[-1,1].map(side=>{
  const haze=lamp(eyes,.06,0x52cfff)
- haze.position.copy(orb.position)
+ haze.position.set(side*.097,.136,.261).multiplyScalar(head.scale)
+  .applyQuaternion(pose).add(skin.uniforms.base.value)
  return haze
 })
 const harness=new T.CatmullRomCurve3(parts['Spinal bus'].lines[0].map(p=>new T.Vector3(...p)))
 const signals=new T.Group();scene.add(signals)
 const pulse=Array.from({length:32},(_,i)=>lamp(signals,i===0?.094:.035,rx))
 const foc=lamp(signals,.23,rx);foc.position.copy(harness.getPointAt(0))
-const hand=lamp(env,.118,rx);hand.position.set(-.36,.687,.224)
+const hand=lamp(env,.118,rx);hand.position.set(-.35,.671,.207)
 const magenta=new T.Color(rx),blue=new T.Color(0x47bbff)
 const smooth=T.MathUtils.smoothstep
 function charge(t){return smooth(t,3.37,3.69)*(1-smooth(t,5.95,7.25))}
@@ -142,10 +161,10 @@ function exchange(t){
  foc.material.color.setHex(c)
  foc.material.opacity=Math.exp(-(((t-(outbound?9.31:1.91))/.19)**2))
  const power=charge(t)
- core.uniforms.power.value=power
- core.uniforms.tint.value.copy(blue).lerp(magenta,power)
+ skin.uniforms.power.value=power
+
  for(const haze of sockets){
-  haze.material.color.copy(core.uniforms.tint.value)
+  haze.material.color.copy(blue).lerp(magenta,power)
   haze.material.opacity=.35+.52*power
   haze.scale.setScalar(.058+.043*power)
  }
@@ -188,14 +207,20 @@ return {draw(ctx,w,h,time,travel,wide,turn,pitch,study,zoom=1){
  const signal=charge((time-u*lifetime-.32-(splash?2.44:0)+24)%12)
  let r,x,y,z
  if(!splash){
-  // A thin sheet travels across the hypothenar pad, turns over the
-  // ulnar edge of the palm, then separates into falling strands.
+  // Baked triangle heights across the palm. Interpolate between neighboring
+  // lanes, then continue over the lip along the same tangent into free fall.
   const lane=Math.sin(a)*Math.sqrt(k), edge=.16+.055*j
   const t=Math.min(1,u/edge), fall=Math.max(0,(u-edge)/(1-edge))
+  const col=(lane+1)*.5*(palm.length-1),lo=Math.min(palm.length-2,Math.floor(col))
+  const row=t*(palm[0].length-1),r0=Math.min(palm[0].length-2,Math.floor(row))
+  const left=T.MathUtils.lerp(palm[lo][r0],palm[lo][r0+1],row-r0)
+  const right=T.MathUtils.lerp(palm[lo+1][r0],palm[lo+1][r0+1],row-r0)
+  const surface=T.MathUtils.lerp(left,right,col-lo)
   const drift=.5*Math.sin(2.2*time-6*u)+.4*Math.sin(3.4*time-9*u+j)
-  x=.013*lane+.002*Math.sin(2*time+a)+fall*(.031*Math.cos(a)+.013*drift)
-  z=-.061+.048*(1-(1-t)**2)-.006*lane+.002*Math.cos(a)+fall*(.013+.03*lane)
-  y=.686-.015*t**4-.671*fall*(.27+.73*fall)+.0015*Math.cos(a)*(1-u)
+  x=(.01+.007*lane)*(1-fall)+fall*fall*(.031*Math.cos(a)+.013*drift)
+  z=-.078+(.039-.00364*lane)*t+fall*(.052+.00364*lane+.03*lane*fall)
+  z+=.016*(1-Math.exp(-10*fall))*(1-fall)
+  y=(surface-.006+.00055+.0012*j)*(1-fall*(.15+.85*fall))
  }else{
   r=u*(.05+k*.24);x=r*Math.cos(a);z=r*Math.sin(a);y=4*u*(1-u)*.066*j
  }

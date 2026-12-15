@@ -65,8 +65,8 @@
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=sky2"],
-    1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=observer1"],
-    17: ["model/star-data.js?v=palms3","model/star.js?v=palms3"]
+    1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=bearing1"],
+    17: ["model/star-data.js?v=observer2","model/star.js?v=observer2"]
   };
   const loads=new Map();
   function loadScene(i){
