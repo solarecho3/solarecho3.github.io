@@ -958,7 +958,7 @@ const cyberneticFigure = (() => {
     const bowl = new THREE.Group();
     bowl.position.y = 1.13;
     mount.add(bowl);
-    // Local +Z points at the source. z = r?/(4f) puts the receiver at the focus.
+    // Local +Z points at the source. z = r²/(4f) puts the receiver at the focus.
     const focus = .75;
     const surface = (r,a)=>[r*Math.cos(a),r*Math.sin(a),r*r/(4*focus)];
     const profile = Array.from({length:7},(_,i)=>new THREE.Vector2(i/6,surface(i/6,0)[2]));
