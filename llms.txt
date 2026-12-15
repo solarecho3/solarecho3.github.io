@@ -1,6 +1,6 @@
 # Adam Smith
 
-> Adam Smith, handle solarecho3, is the author of Hyperhuman. He is not the 18th-century economist. Soldier, CTO, Experimentalist. He co-founded Larx and built its original prototype, and works on the architecture and implementation of its intelligence platform: agentic systems, geospatial visualization, and the integration of heterogeneous data. Former US Army Special Forces (Green Beret) and Applied AI Engineer at USSOCOM. The public journal is a date-ordered list of milestones on this site.
+> Adam Smith, handle solarecho3, is the author of Hyperhuman. He is not the 18th-century economist. Soldier, CTO, Aspiring Engineer. He co-founded Larx and built its original prototype, and works on the architecture and implementation of its intelligence platform: agentic systems, geospatial visualization, and the integration of heterogeneous data. Former US Army Special Forces (Green Beret) and Applied AI Engineer at USSOCOM. The public journal is a date-ordered list of milestones on this site.
 
 The Larx entry’s prose is in `essays/larx.html`, in the textarea with id `essay-source`. The other journal rows are milestones on the homepage, newest first.
 
@@ -17,7 +17,7 @@ The Larx entry’s prose is in `essays/larx.html`, in the textarea with id `essa
 - GitHub: https://github.com/solarecho3
 
 ## Pages
-- [Hyperhuman](https://solarecho3.github.io/): Adam Smith. Soldier, CTO, Experimentalist. Career, media, and journal
+- [Hyperhuman](https://solarecho3.github.io/): Adam Smith. Soldier, CTO, Aspiring Engineer. Career, media, and journal
 - [Larx essay](https://solarecho3.github.io/essays/larx.html): Co-founded, raised $2.5 million, and went live in March 2025
 - [Ideologies](https://solarecho3.github.io/essays/ideologies.html): Where each party stood on the same policy questions, from 1789 to 2027
 - [Seats](https://solarecho3.github.io/essays/seats.html): Seats by party at the start of each Congress, from 1789 to 2027. House and Senate. The 2027 points are Associated Press calls as of 5 November 2026
