@@ -1,8 +1,16 @@
-.atlas #deck {
-  position:absolute;
-  bottom:3%;
-  left:calc(2% + 196px);
+/* Socials and playback share one viewport anchor. Motion belongs to the cover. */
+.atlas #listening-dock {
+  position:fixed;
+  left:calc(var(--spine-width) + (100% - var(--spine-width)) * .02);
+  bottom:max(3%,env(safe-area-inset-bottom));
   z-index:8;
+  display:flex;
+  align-items:center;
+  gap:7px;
+}
+.atlas #listening-dock #contact-links {position:static}
+.atlas .stage #motion-toggle {left:calc(2% + 320px)}
+.atlas #deck {
   font:10px/1.35 var(--interface-font);
   text-transform:uppercase;
   color:#aae5f5;
@@ -21,6 +29,7 @@
   display:flex;
   align-items:center;
   gap:10px;
+  width:168px;
   height:48px;
   padding:0 12px 0 0;
   text-align:left;
@@ -38,7 +47,7 @@
 #deck .screen {
   position:absolute;
   bottom:55px;
-  left:-196px;
+  left:0;
   width:min(360px,76vw);
   background:#030913;
   border:1px solid var(--seam);
@@ -50,18 +59,20 @@
 #deck .rail button {margin-left:auto;width:44px;height:40px;font-size:17px;border:0}
 #deck .status {color:#e8b3d5;font-size:10px}
 #deck .status:not(:empty) {padding:10px}
-@media(max-width:585px){
-  .atlas #deck {left:2%;bottom:calc(3% + 57px)}
-  #deck .transport {height:44px}
-  #deck .screen {bottom:49px;left:0}
+@media(max-width:860px){
+  .atlas:has(#listening-dock) {padding-bottom:90px}
+  .atlas .stage .sign {display:none}
 }
-@media(max-width:325px){.atlas .stage .sign{display:none}}
-@media(max-height:440px) and (min-width:500px){
-  #deck .screen {bottom:0;left:calc(100% + 7px);width:250px}
+@media(max-width:438px){
+  .atlas .stage #motion-toggle {left:2%;bottom:calc(3% + 56px)}
+  #deck .transport {width:clamp(107px,calc(96vw - 193px),168px)}
 }
-@media(max-height:440px) and (min-width:586px) and (max-width:760px){
-  #deck .screen {left:-190px;bottom:53px}
+@media(max-width:375px){
+  #deck .meter {display:none}
+  #deck .transport {gap:5px;padding:0 3px 0 0;font-size:9px}
+  #deck .artist {font-size:8px}
+  #deck .transport svg {width:30px;padding:7px}
 }
-@media(max-height:440px) and (max-width:499px){
-  #deck .screen {bottom:45px}
+@media(max-height:440px) and (min-width:740px){
+  #deck .screen {bottom:0;left:calc(100% + 7px);width:300px}
 }

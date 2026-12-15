@@ -111,7 +111,6 @@
   toggle.onclick=transport;
   deck.querySelector(".close").onclick=()=>{close();toggle.focus()};
   document.addEventListener("soundtrack",()=>{
-    deck.scrollIntoView({block:"nearest",behavior:"instant"});
     transport();
   });
   document.addEventListener("keydown",e=>{
