@@ -1,9 +1,28 @@
 (() => {
-  const figures = [
-    ["I", "The Magician", "magician-study.png", "#top",
-      "M20 20C-3 -9 -3 49 20 20C43 -9 43 49 20 20ZM20 3V11M20 29V37M16 33H24"],
-    ["XVII", "The Star", "star-study.png", null,
-      "M20 1L22 15L32 8L25 18L39 20L25 22L32 32L22 25L20 39L18 25L8 32L15 22L1 20L15 18L8 8L18 15Z"]
+  // Numeral, title, symbol, optional cover, optional live page.
+  const items = [
+    ["0", "The Fool", "M3 30H15V37M11 26L19 16L28 18M17 15L12 9M30 5V15M25 10H35M25 32H26M31 28H32"],
+    ["I", "The Magician", "M20 20C-2 -8 -2 48 20 20C42 -8 42 48 20 20ZM20 3V12M20 28V37M16 33H24", "magician-study.png", "#top"],
+    ["II", "The High Priestess", "M5 6V34M9 6V34M31 6V34M35 6V34M24 10A11 11 0 1 0 24 30A15 15 0 0 1 24 10Z"],
+    ["III", "The Empress", "M20 37V17M20 26Q4 25 5 10Q20 10 20 26ZM20 31Q36 29 35 15Q20 15 20 31ZM20 17L15 10L20 3L25 10Z"],
+    ["IV", "The Emperor", "M6 34V15L20 5L34 15V34ZM6 15H34M11 18V30M17 18V30M23 18V30M29 18V30M4 34H36"],
+    ["V", "The Hierophant", "M20 3V37M14 9H26M10 15H30M6 21H34M6 26L20 34L34 26M6 31L16 37M34 31L24 37"],
+    ["VI", "The Lovers", "M26 20A11 11 0 1 0 4 20A11 11 0 1 0 26 20M36 20A11 11 0 1 0 14 20A11 11 0 1 0 36 20M20 5V35"],
+    ["VII", "The Chariot", "M4 32L20 5L36 32L20 24ZM11 34L20 29L29 34M20 5V24M3 20L10 8M37 20L30 8"],
+    ["VIII", "Strength", "M3 20H9L13 13L17 29L22 6L27 25L31 20H37M7 11Q20 -3 33 11M7 29Q20 43 33 29"],
+    ["IX", "The Hermit", "M12 13H28L31 32H9ZM12 13L20 4L28 13M20 16L24 23L20 29L16 23ZM6 36H34"],
+    ["X", "Wheel of Fortune", "M35 20A15 15 0 1 0 5 20A15 15 0 1 0 35 20M20 5V35M5 20H35M9 9L31 31M9 31L31 9M27 20A7 7 0 1 0 13 20A7 7 0 1 0 27 20"],
+    ["XI", "Justice", "M20 4V35M5 11H35M9 11L3 25H15L9 11M31 11L25 25H37L31 11M12 35H28"],
+    ["XII", "The Hanged Man", "M4 5H36M20 5V27M10 13L20 23L30 13M25 31A5 5 0 1 0 15 31A5 5 0 1 0 25 31"],
+    ["XIII", "Death", "M6 5H34L6 35H34L6 5ZM13 10H27M13 30H27M20 23V25M20 15V17"],
+    ["XIV", "Temperance", "M3 6H19L15 15H7ZM21 25H37L33 34H25ZM11 15Q11 25 21 25M29 25Q29 15 19 15M11 17L29 23"],
+    ["XV", "The Devil", "M5 5L11 12H29L35 5M10 12L20 35L30 12M4 25L20 5L36 25ZM20 12V24"],
+    ["XVI", "The Tower", "M9 35L12 12L18 16L24 10L28 15L31 35ZM23 3L16 21H23L18 32M4 12L8 16M36 12L32 16"],
+    ["XVII", "The Star", "M20 1L23 16L39 20L23 23L20 39L17 23L1 20L17 16ZM7 7L15 15M25 25L33 33M7 33L15 25M25 15L33 7", "star-study.png"],
+    ["XVIII", "The Moon", "M25 4A16 16 0 1 0 25 36A19 19 0 0 1 25 4ZM25 20H37M31 14V26"],
+    ["XIX", "The Sun", "M29 20A9 9 0 1 0 11 20A9 9 0 1 0 29 20M20 2V8M20 32V38M2 20H8M32 20H38M7 7L11 11M29 29L33 33M7 33L11 29M29 11L33 7"],
+    ["XX", "Judgement", "M20 37V5M14 11L20 5L26 11M9 18Q20 29 31 18M5 23Q20 38 35 23M3 12Q20 3 37 12"],
+    ["XXI", "The World", "M36 20A16 16 0 1 0 4 20A16 16 0 1 0 36 20M4 20H36M20 4Q3 20 20 36Q37 20 20 4ZM7 11Q20 18 33 11M7 29Q20 22 33 29"]
   ];
   const rail = document.getElementById("arcana");
   const preview = document.createElement("div");
@@ -24,32 +43,36 @@
     spine.append(cue);
     return cue;
   });
-  const items = figures.filter(item => item[2]);
   const mounted = new Map();
   let step, active = 0, drag, frame, moved = false;
 
   function makeLink(i) {
-    const [number, name, art, page, path] = items[i];
+    const [number, name, path, art, page] = items[i];
     const link = document.createElement("a");
     link.dataset.index = i;
     link.tabIndex = i === active ? 0 : -1;
     link.draggable = false;
     link.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="' + path + '"/></svg>';
-    link.href = page || "media/" + art;
-    link.setAttribute("aria-label", name + (page ? "" : " cover study (opens in a new tab)"));
-    if (page) link.setAttribute("aria-current", "page");
-    else {
-      link.target = "_blank";
-      link.rel = "noopener";
+    link.setAttribute("aria-label", name + (page ? "" : " · locked"));
+    if (page) {
+      link.href = page;
+      if (page === "#top") link.setAttribute("aria-current", "page");
+    } else {
+      link.setAttribute("role", "link");
+      link.setAttribute("aria-disabled", "true");
+      link.insertAdjacentHTML("beforeend", '<svg aria-hidden="true" class="lock" viewBox="0 0 10 12"><path d="M1 5H9V11H1ZM3 5V3A2 2 0 0 1 7 3V5"/></svg>');
     }
     function show() {
       if (drag || frame) return;
-      const image = new Image();
-      image.alt = "";
-      image.src = "media/" + art;
+      preview.textContent = number + " · " + name;
+      if (art) {
+        const image = new Image();
+        image.alt = "";
+        image.src = "media/" + art;
+        preview.prepend(image);
+      }
       preview.style.left = spine.getBoundingClientRect().right + "px";
       preview.style.top = Math.min(link.getBoundingClientRect().top, innerHeight * .48 - 30) + "px";
-      preview.replaceChildren(image, number + " · " + name);
       preview.hidden = false;
     }
     link.onpointerenter = e => { if (e.pointerType === "mouse") show(); };
@@ -60,7 +83,7 @@
     link.onpointerleave = link.onblur = hide;
     link.onclick = e => {
       hide();
-      if (moved && e.detail) e.preventDefault();
+      if (!page || (moved && e.detail)) e.preventDefault();
     };
     return link;
   }
@@ -96,7 +119,7 @@
       Math.ceil(author.getBoundingClientRect().bottom - origin) + 14;
     const gap = Math.max(1, Math.floor(title.getBoundingClientRect().top - origin) - start - 14);
     step = Math.min(44, Math.max(32, Math.floor(gap / 2)));
-    const height = Math.min(items.length * step, gap);
+    const height = Math.min(items.length * step, gap < step ? gap : Math.floor(gap / step) * step);
     rail.style.setProperty("--step", step + "px");
     rail.style.top = start + "px";
     rail.style.height = height + "px";
@@ -108,7 +131,17 @@
   const observer = new ResizeObserver(layout);
   [spine, author, title].forEach(el => observer.observe(el));
   window.addEventListener("resize", layout);
-  rail.addEventListener("scroll", () => { hide(); render(); });
+  let settle;
+  rail.addEventListener("scroll", () => {
+    hide();
+    render();
+    clearTimeout(settle);
+    settle = setTimeout(snap, 140);
+  });
+  function snap() {
+    if (!drag && !frame && rail.clientHeight >= step)
+      rail.scrollTop = Math.round(rail.scrollTop / step) * step;
+  }
   rail.onkeydown = e => {
     if (e.key === "Escape") return hide();
     const target = {ArrowDown:active+1, ArrowUp:active-1, Home:0, End:items.length-1}[e.key];
@@ -161,6 +194,8 @@
     let {v,time} = drag;
     drag = null;
     rail.classList.remove("dragging");
+    clearTimeout(settle);
+    settle = setTimeout(snap, 140);
     if (!moved || e.type !== "pointerup" || e.timeStamp-time > 85 ||
         matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let last = performance.now(), pos = rail.scrollTop;

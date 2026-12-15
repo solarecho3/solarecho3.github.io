@@ -576,7 +576,7 @@ function projectVision(age){
   lensView.render(age);
 }
 
-function magicianMarks(x,y,size,travel,charge,w,h) {
+function magicianHalo(x,y,size,travel,charge) {
   if(travel>=1 || !size)return;
   ctx.save();
   ctx.globalAlpha=1-travel;
@@ -598,21 +598,6 @@ function magicianMarks(x,y,size,travel,charge,w,h) {
     stroke([[-a,b],[-a*.77,b*.77]],cyan);
     stroke([[a,b],[a*.77,b*.77]],cyan);
   }
-  ctx.restore();
-  if(w<1030 || h<625)return;
-  ctx.save();
-  ctx.globalAlpha=(1-travel)*.83;
-  ctx.translate(24,Math.max(126,h*.16));
-  ctx.lineWidth=.8;
-  ctx.strokeStyle="#a48c61";
-  ctx.fillStyle="#04070be6";
-  ctx.fillRect(0,0,157,76);
-  ctx.strokeRect(.5,.5,157,76);
-  ctx.fillStyle="#dac8a1";
-  ctx.font='11px "Hyperhuman Mono",monospace';
-  ctx.fillText("I    THE MAGICIAN",11,19);
-  const strokes=new Path2D("M0 30H157 M17 43L26 61L35 43ZM20 49H32 M50 63L59 43L68 63ZM48 52H70 M85 43H103L85 63H103ZM117 43L139 63V43L117 63Z");
-  ctx.stroke(strokes);
   ctx.restore();
 }
 
@@ -679,7 +664,7 @@ function draw(){
   const ringScale = cyberneticFigure ? cyberneticFigure.sceneScale(w,scale) : scale;
   const ringY = cyberneticFigure ? centerY - .2*scale + 7.6*ringScale
     : h * .88 * (1 - travel) + (centerY + 4 * scale) * travel;
-  magicianMarks(centerX+.51*ringScale,centerY-5.55*ringScale,ringScale,travel,charge,w,h);
+  magicianHalo(centerX+.51*ringScale,centerY-5.55*ringScale,ringScale,travel,charge);
   for(let i=0;i<64;i++) {
     const t=i/63;
     ring(centerX,ringY,(2+t*3.45)*ringScale,(.27+t*.58)*ringScale,
