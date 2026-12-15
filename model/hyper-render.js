@@ -1313,9 +1313,9 @@ const cyberneticFigure = (() => {
   const target=new THREE.Vector3(a,c,-b);
   const lamps=new THREE.Group();
   model.add(lamps);
-  const emitter=new THREE.SphereGeometry(.0064,32,20);
+  const emitter=new THREE.SphereGeometry(.0082,32,20);
   const core=new THREE.ShaderMaterial({
-    uniforms:opticalUniforms,
+    uniforms:opticalUniforms, transparent:true, depthWrite:false,
     vertexShader:`varying vec3 facing;
       void main(){
         facing=normalMatrix*normal;
@@ -1326,8 +1326,11 @@ const cyberneticFigure = (() => {
       ${opticalSpace}
       void main(){
         float n=max(0.,normalize(facing).z);
-        vec3 hot=mix(radiance(),vec3(1.),(.67+.25*eyeContact)*pow(n,7.));
-        gl_FragColor=vec4(hot*(.48+.59*n+.18*burst()),1.);
+        // Fade the emitter to zero before its silhouette reaches the socket.
+        float radius2=max(0.,1.-n*n);
+        float density=exp(-2.9*radius2)*(1.-smoothstep(.55,1.,radius2));
+        vec3 hot=mix(radiance(),vec3(1.),(.46+.22*eyeContact)*exp(-4.*radius2));
+        gl_FragColor=vec4(hot*(1.+.12*burst()),density);
       }`
   });
   // Depth-tested cross sections integrate scattering through the opening.
