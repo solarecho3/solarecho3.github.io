@@ -576,6 +576,57 @@ function projectVision(age){
   lensView.render(age);
 }
 
+function magicianMarks(x,y,size,travel,charge,clock,w,h) {
+  if(travel>=1 || !size)return;
+  ctx.save();
+  ctx.globalAlpha=1-travel;
+  ctx.translate(x,y);
+  ctx.scale(size,size);
+  ctx.lineWidth=.78/size;
+  const stroke=(points,color)=>{
+    ctx.strokeStyle=color;
+    ctx.beginPath();
+    for(const p of points) ctx.lineTo(...p);
+    ctx.stroke();
+  };
+  const cyan="rgba(65,201,255,"+(.32+.22*charge)+")";
+  for(const r of [1,.94,.77]){
+    stroke([[0,-3.38*r],[3.07*r,1.72*r],[-3.07*r,1.72*r],[0,-3.38*r]],cyan);
+  }
+  for(let i=1;i<15;i++){
+    const u=i/15,a=3.07*u,b=-3.38+5.10*u;
+    stroke([[-a,b],[-a*.77,b*.77]],cyan);
+    stroke([[a,b],[a*.77,b*.77]],cyan);
+  }
+  ctx.restore();
+  if(w<1030 || h<625)return;
+  ctx.save();
+  ctx.globalAlpha=(1-travel)*.83;
+  ctx.translate(24,Math.max(126,h*.16));
+  ctx.lineWidth=.8;
+  ctx.strokeStyle="#a48c61";
+  ctx.fillStyle="#04070be6";
+  ctx.fillRect(0,0,157,76);
+  ctx.strokeRect(.5,.5,157,76);
+  ctx.fillStyle="#dac8a1";
+  ctx.font='11px "Hyperhuman Mono",monospace';
+  ctx.fillText("I    THE MAGICIAN",11,19);
+  const strokes=new Path2D("M0 30H157 M17 43L26 61L35 43ZM20 49H32 M50 63L59 43L68 63ZM48 52H70 M85 43H103L85 63H103ZM117 43L139 63V43L117 63Z");
+  ctx.stroke(strokes);
+  ctx.translate(44,126);
+  for(const radius of [7,13,29,40]){
+    ctx.beginPath();ctx.arc(0,0,radius,0,tau);ctx.stroke();
+  }
+  for(let i=0;i<24;i++){
+    ctx.rotate(tau/24);
+    ctx.beginPath();ctx.moveTo(i%3 ? 36 : 13,0);ctx.lineTo(43,0);ctx.stroke();
+  }
+  ctx.rotate(clock*tau/40);
+  ctx.fillStyle="#86ebff";
+  ctx.fillRect(27,-1.5,3,3);
+  ctx.restore();
+}
+
 function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
   if (!w || !h) return;
@@ -639,7 +690,12 @@ function draw(){
   const ringScale = cyberneticFigure ? cyberneticFigure.sceneScale(w,scale) : scale;
   const ringY = cyberneticFigure ? centerY - .2*scale + 7.6*ringScale
     : h * .88 * (1 - travel) + (centerY + 4 * scale) * travel;
-  for(let i=0;i<48;i++)ring(centerX,ringY,(2+i*.056)*ringScale,(.27+i*.011)*ringScale,'hsla('+ (195+i*2.5)+',95%,58%,.42)');
+  magicianMarks(centerX+.51*ringScale,centerY-5.55*ringScale,ringScale,travel,charge,moving?motionTime:0,w,h);
+  for(let i=0;i<64;i++) {
+    const t=i/63;
+    ring(centerX,ringY,(2+t*3.45)*ringScale,(.27+t*.58)*ringScale,
+      'hsla('+(315-315*t)+',93%,57%,'+(.32+.18*charge)+')');
+  }
   let touch;
   if (cyberneticFigure) {
     const reach = 1 - ease(gap / .85);
@@ -738,7 +794,7 @@ if (cover) {
     control.hidden = reducedMotion.matches;
     control.textContent = paused ? "▶" : "Ⅱ";
     control.setAttribute("aria-label", paused ? "Play wireframe motion" : "Pause wireframe motion");
-    const run = !paused && !reducedMotion.matches && !document.hidden;
+    const run = !paused && !reducedMotion.matches && !document.hidden && !document.getElementById("arcana")?.open;
     if (run && !animation) animation = requestAnimationFrame(tick);
     if (!run) {
       cancelAnimationFrame(animation);
@@ -749,6 +805,7 @@ if (cover) {
   control.addEventListener("click", () => { paused = !paused; syncMotion(); });
   reducedMotion.addEventListener("change", syncMotion);
   document.addEventListener("visibilitychange", syncMotion);
+  document.addEventListener("arcana-change", syncMotion);
   syncMotion();
 
   // The hidden menu starts individual encounters on the live animation clock.
