@@ -2,6 +2,7 @@ const canvas = document.querySelector("#human");
 let isStar = document.body.dataset.figure === "17";
 let isMagician = document.body.dataset.figure === "1";
 let starStudy = 0, foolStudy = 0;
+let isPriestess=document.body.dataset.figure==="2", priestessStudy=0;
 let isFool = document.body.dataset.figure === "0";
 const ctx = canvas.getContext("2d");
 const cover = document.querySelector(".chamber");
@@ -130,7 +131,7 @@ function drawLeads(originX, originY, width, height, pulseTime, pulseColor, scale
     } else {
       const y = clamp(originY + 35, Math.max(12, top + 12), Math.min(height - 12, bottom - 12)) + offset;
       const gutter = Math.max(3, left - 24 - Math.abs(offset) * .4);
-      if ((isStar || isFool) && gutter > originX + 28) {
+      if ((isStar || isFool || isPriestess) && gutter > originX + 28) {
         const rail = Math.min(height-10,originY+1.12*scale)+offset;
         const elbow = Math.min(gutter-5,originX+1.15*scale);
         points = [[originX,originY],[elbow,rail],[gutter,rail],[gutter,y],[left+1,y]];
@@ -557,6 +558,13 @@ function draw(){
   const travel = reducedMotion.matches ? Number(!cover || Boolean(phase && phase !== "top")) : scroll * scroll * (3 - 2 * scroll);
   const wide = innerWidth > 860;
   const magnification = 1 + (zoom-1)*(1-travel);
+  if (isPriestess) {
+    if (!window.priestessScene) return;
+    const seconds=reducedMotion.matches?13:motionTime;
+    const palm=window.priestessScene.draw(ctx,w,h,seconds,travel,wide,yaw+.21,pitch,priestessStudy,magnification);
+    if(frames.length) drawLeads(palm.x,palm.y,w,h,seconds%18-10.8,"#ccaaff",palm.scale);
+    return;
+  }
   if (isFool) {
     if (!window.foolScene) return;
     const seconds=reducedMotion.matches ? 5 : motionTime;
@@ -686,7 +694,7 @@ function draw(){
 let frame=0;
 function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
 const figureStage = cover?.querySelector(".stage");
-if (figureStage && (isStar || isMagician || isFool)) {
+if (figureStage && (isStar || isMagician || isFool || isPriestess)) {
   const control = target => target.closest("a,button,nav,video,input,iframe,#listening-dock");
   cover.addEventListener("dragstart",event=>event.preventDefault());
   let drag;
@@ -771,7 +779,7 @@ const layoutObserver = new ResizeObserver(queue);
 layoutObserver.observe(canvas);
 for (const frame of frames) layoutObserver.observe(frame);
 draw();
-if (cover && (isStar || isMagician || isFool)) {
+if (cover && (isStar || isMagician || isFool || isPriestess)) {
   const control = document.querySelector("#motion-toggle");
   let paused = false;
   let animation = 0;
@@ -806,7 +814,7 @@ if (cover && (isStar || isMagician || isFool)) {
   // The hidden menu starts individual encounters on the live animation clock.
   const menu = document.createElement("div");
   menu.setAttribute("role","group");
-  menu.setAttribute("aria-label",isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
+  menu.setAttribute("aria-label",isPriestess ? "High Priestess studies" : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
   menu.style.cssText="position:fixed;right:4vw;bottom:10vh;z-index:1000;padding:6px;background:#030912f5;border:1px solid #447286";
   menu.style.maxHeight="78dvh";
   menu.style.overflowY="auto";
@@ -814,8 +822,8 @@ if (cover && (isStar || isMagician || isFool)) {
   document.body.append(menu);
   function trigger(kind) {
     menu.hidden=true;
-    if (isStar || isFool) {
-      if(isFool) foolStudy=kind; else starStudy=kind;
+    if (isStar || isFool || isPriestess) {
+      if(isPriestess) priestessStudy=kind; else if(isFool) foolStudy=kind; else starStudy=kind;
       queue();
       return;
     }
@@ -835,8 +843,8 @@ if (cover && (isStar || isMagician || isFool)) {
   function buildMenu(){
   menu.hidden=true;
   menu.replaceChildren();
-  menu.setAttribute("aria-label",isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
-  labels=isFool ? ["The Fool","Jade","Figure","Wireframe"] : isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
+  menu.setAttribute("aria-label",isPriestess ? "High Priestess studies" : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
+  labels=isPriestess ? ["The High Priestess","Figure","Jade","Wireframe"] : isFool ? ["The Fool","Jade","Figure","Wireframe"] : isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
   labels.forEach((label,i)=>{
     const button=document.createElement("button");
     button.type="button";
@@ -849,10 +857,11 @@ if (cover && (isStar || isMagician || isFool)) {
   buildMenu();
   const views=new Map();
   document.addEventListener("figure-change",()=>{
-    views.set(isFool?0:isStar?17:1,{yaw,pitch,zoom,time:motionTime});
+    views.set(isPriestess?2:isFool?0:isStar?17:1,{yaw,pitch,zoom,time:motionTime});
     isStar=document.body.dataset.figure==="17";
     isFool=document.body.dataset.figure==="0";
-    isMagician=!isStar && !isFool;
+    isPriestess=document.body.dataset.figure==="2";
+    isMagician=document.body.dataset.figure==="1";
     const view=views.get(Number(document.body.dataset.figure));
     yaw=view?.yaw ?? -.21;
     pitch=view?.pitch ?? 0;
