@@ -1762,6 +1762,10 @@ const cyberneticFigure = (() => {
         ctx.fill();
         if (flash>.01) bloom(0,0,1,14,flash,white);
       } else {
+        if (flash>.01) {
+          bloom(1,0,48,1.5,flash*.84);
+          bloom(1,0,1,14,flash,white);
+        }
         // Outer elements ignite in sequence, moving away from the bridge.
         for (let n=0;n<3;n++) {
           const x=n*5-4, power=Math.min(1,Math.max(0,charge*1.6-n*.3));
