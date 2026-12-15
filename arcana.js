@@ -52,15 +52,15 @@
   ];
   const current = Number(document.body.dataset.figure);
   function figurePlate(i) {
-    const [number,name,,art] = items[i];
+    const [number,name,,art,page] = items[i];
     const [family,domain,,equation,quantity] = physics[i];
     const node = document.querySelector("#figure-plate").content.firstElementChild.cloneNode(true);
-    node.style.setProperty("--element",families[family]);
+    node.style.setProperty("--element",page ? families[family] : "#a9a28f");
     node.dataset.figure = i;
     for (const [key,value] of Object.entries({".ordinal":number,"strong":name,".domain":family+" / "+domain,".equation":equation,".quantity":quantity})) {
       node.querySelector(key).textContent = value;
     }
-    if (art) {
+    if (art && page) {
       const image = new Image();
       image.alt = "";
       image.src = "media/" + art;
@@ -149,7 +149,7 @@
     return cue;
   });
   const mounted = new Map();
-  let step, active = 0, drag, frame, moved = false;
+  let step, active = current, drag, frame, moved = false;
   let pointer, hoverTimer;
   const previews = new WeakMap();
   function trackPointer(e) {
