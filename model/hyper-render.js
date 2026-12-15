@@ -1005,6 +1005,14 @@ const cyberneticFigure = (() => {
   ];
   const aim = new THREE.Vector3();
   const boresight = new THREE.Vector3(0,0,1);
+  // One count per vertex, separated by three silent beats.
+  const primes=[2,3,5,7,11];
+  const beatLength=.235, propagation=1.82;
+  const transmission=[];
+  for (const [row,count] of primes.entries()) {
+    const first=transmission.length+row*3;
+    for(let n=0;n<count;n++) transmission.push({row,n,count,start:2.6+(first+n)*beatLength});
+  }
   let attention=0;
   function listen(ctx,w,h,time) {
     const age=encounterAge(5,time,18);
@@ -1026,7 +1034,7 @@ const cyberneticFigure = (() => {
     headRotation.setFromMatrix4(headMatrix.makeRotationFromQuaternion(headPose));
     lamps.quaternion.copy(headPose);
     lamps.position.copy(neck).applyQuaternion(headPose).negate().add(neck);
-    if (!lock) return 0;
+    if (!lock) { dishFeed.color.setHex(0xffbf77); return 0; }
     ctx.save();
     ctx.globalCompositeOperation="screen";
     ctx.globalAlpha=lock;
@@ -1041,22 +1049,71 @@ const cyberneticFigure = (() => {
     ctx.moveTo(sx-size,sy);ctx.lineTo(sx+size,sy);
     ctx.moveTo(sx,sy-size*.56);ctx.lineTo(sx,sy+size*.56);
     ctx.stroke();
-    for (const {origin} of dishes) {
-      receiver.copy(origin).addScaledVector(source,.019).applyMatrix4(model.matrixWorld);
-      const dx=w/2+receiver.x-sx,dy=h/2-receiver.y-sy;
-      for (const start of [2.6,2.88,3.16,6.7,7.1,9.5,9.78,10.06]) {
-        const t=(age-start)/2.15;
-        if (t<0 || t>1) continue;
-        ctx.globalAlpha=lock*Math.sin(Math.PI*t)**.45;
-        ctx.beginPath();
-        ctx.moveTo(sx+dx*t,sy+dy*t);
-        ctx.lineTo(sx+dx*(t-.045),sy+dy*(t-.045));
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.ellipse(sx+dx*t,sy+dy*t,size*(.13+.44*t),size*.1,-Math.atan2(dx,dy),0,turn);
-        ctx.stroke();
+    // A diameter, triangle, pentagon, heptagon and hendecagon.
+    const last=transmission.findLast(p=>p.start<=age);
+    const envelope=last ? 1-ramp(13.4,15) : 0;
+    if (envelope) {
+      ctx.fillStyle='#cdfffa';
+      const radius=size*1.32;
+      const step=turn/last.count;
+      ctx.globalAlpha=lock*envelope;
+      ctx.beginPath();
+      for(let i=0;i<=last.n;i++) {
+        const a=i*step-turn/4;
+        const px=sx+radius*Math.cos(a),py=sy+radius*Math.sin(a);
+        ctx.fillRect(px-1.25,py-1.25,2.5,2.5);
+        ctx.lineTo(px,py);
       }
+      if (last.n===last.count-1) ctx.closePath();
+      ctx.stroke();
+      ctx.globalAlpha*=Math.exp(-12*(age-last.start));
+      ctx.beginPath();
+      ctx.arc(sx,sy,radius*(.3+3*(age-last.start)),0,turn);
+      ctx.stroke();
     }
+    receiver.copy(dishes[0].origin).addScaledVector(source,.018).applyMatrix4(model.matrixWorld);
+    const rx=w/2+receiver.x,ry=h/2-receiver.y;
+    const dx=rx-sx,dy=ry-sy,angle=-Math.atan2(dx,dy);
+    const pitch=Math.max(3.4,Math.min(6,size*.31));
+    const ledgerX=Math.min(w-12-10*pitch,rx+size*1.6);
+    const ledgerY=ry-size*3.7;
+    let response=0;
+    for (const pulse of transmission) {
+      const elapsed=age-pulse.start;
+      if(elapsed<0) break;
+      const t=elapsed/propagation;
+      if(t>=1) {
+        const echo=Math.exp(-10*(elapsed-propagation));
+        response=Math.max(response,echo);
+        ctx.globalAlpha=lock*(.6+.4*echo);
+        ctx.fillStyle=echo>.28 ? "#fff5ae" : "#82fce6";
+        const dot=pitch*(.51+.3*echo);
+        ctx.fillRect(ledgerX+pulse.n*pitch,ledgerY+pulse.row*pitch,dot,dot);
+        continue;
+      }
+      // A single wavefront spreads across the array, resolving at each feed.
+      ctx.save();
+      ctx.translate(sx+dx*t,sy+dy*t);
+      ctx.rotate(angle);
+      const span=size*(.34+1.15*t);
+      ctx.globalAlpha=lock*Math.min(1,t*9,(1-t)*12);
+      ctx.beginPath();
+      ctx.moveTo(-span,-span*.22);
+      ctx.quadraticCurveTo(0,span*.22,span,-span*.22);
+      ctx.stroke();
+      ctx.fillStyle="#efffff";
+      ctx.fillRect(-1,-1,2,2);
+      ctx.restore();
+    }
+    for (const {origin,bowl} of dishes) {
+      receiver.copy(origin).addScaledVector(source,.75*bowl.parent.scale.x).applyMatrix4(model.matrixWorld);
+      ctx.globalAlpha=lock*response;
+      ctx.fillStyle="#ffef92";
+      ctx.beginPath();
+      ctx.arc(w/2+receiver.x,h/2-receiver.y,1.2+response*2.2,0,turn);
+      ctx.fill();
+    }
+    dishFeed.color.setRGB(1,.75+.25*response,.47+.53*response);
     ctx.restore();
     return lock;
   }
