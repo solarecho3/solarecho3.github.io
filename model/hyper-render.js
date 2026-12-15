@@ -978,11 +978,14 @@ const cyberneticFigure = (() => {
     bowl.add(shell);
     const rim = Array.from({length:25},(_,i)=>surface(1,turn*i/24));
     sketch(bowl,[rim],dishRim);
-    const ribs = [];
+    const ribs = [], supports = [];
     for (let i=0;i<8;i++) {
       ribs.push(profile.map(p=>surface(p.x,turn*i/8)));
-      if (i%2===0) ribs.push([rim[i*3],[0,0,focus]]);
+      if (i%2===0) supports.push([rim[i*3],[0,0,focus]]);
     }
+    // Only the bowl ribs disappear on the back. Depth-test the feed
+    // struts against the reflector so they remain attached in profile.
+    sketch(bowl,supports,dishFrame);
     const interior = sketch(bowl,ribs,dishFrame);
     sketch(bowl,[[[0,0,focus-.05],[0,0,focus+.08]]],dishFeed);
     return {bowl,interior,satellite,origin:mount.position.clone().addScaledVector(bowl.position,radius)};
