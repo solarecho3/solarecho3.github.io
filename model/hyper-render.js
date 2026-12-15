@@ -922,7 +922,7 @@ const cyberneticFigure = (() => {
     const bowl = new THREE.Group();
     bowl.position.y = 1.13;
     mount.add(bowl);
-    // Local +Z points at the source. z = r²/(4f) puts the receiver at the focus.
+    // Local +Z points at the source. z = r?/(4f) puts the receiver at the focus.
     const focus = .75;
     const surface = (r,a)=>[r*Math.cos(a),r*Math.sin(a),r*r/(4*focus)];
     const profile = Array.from({length:7},(_,i)=>new THREE.Vector2(i/6,surface(i/6,0)[2]));
@@ -1280,25 +1280,83 @@ const cyberneticFigure = (() => {
   const idleTint = new THREE.Color("#7bddff");
   const contactTint = new THREE.Color(singularityColor);
   const glowTint = new THREE.Color();
+  // E cycles the three optics. A direct link can also select a starting style.
+  const optics = ["slit","iris","array"];
+  let optic = Math.max(0,optics.indexOf(new URLSearchParams(location.search).get("eyes")));
+  document.addEventListener("keydown",event=>{
+    if (event.key.toLowerCase()!=="e" || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+        event.target.closest?.("input,textarea,select,[contenteditable]")) return;
+    optic=(optic+1)%optics.length;
+    if (typeof queue==="function") queue();
+  });
   function drawEyeGlow(ctx, width, height) {
-    const intensity = eyeContact.value;
-    const radius = Math.max(1.5, model.scale.x * (.013 + .010 * intensity));
-    const color = "#" + glowTint.copy(idleTint).lerp(contactTint, intensity).getHexString();
-    const alpha = value => Math.round(value * 255).toString(16).padStart(2, "0");
+    const charge=eyeContact.value, age=spinePulse.value;
+    const flash=age<0 ? 0 : Math.exp(-age*6);
+    const unit=Math.max(.42,model.scale.x/1000);
+    const color="#"+glowTint.copy(idleTint).lerp(contactTint,charge).getHexString();
+    const white="#"+glowTint.set("#e5fcff").lerp(new THREE.Color("#fff0fd"),charge).getHexString();
+    function bloom(x,y,w,h,power,tint=color) {
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.scale(w,h);
+      ctx.globalAlpha=power;
+      const g=ctx.createRadialGradient(0,0,0,0,0,1);
+      g.addColorStop(0,tint);
+      g.addColorStop(.32,tint+"86");
+      g.addColorStop(1,tint+"00");
+      ctx.fillStyle=g;
+      ctx.fillRect(-1,-1,2,2);
+      ctx.restore();
+    }
     ctx.save();
-    ctx.globalCompositeOperation = "screen";
-    for (const center of eyeCenters) {
+    ctx.globalCompositeOperation="screen";
+    for (const [i,center] of eyeCenters.entries()) {
       eyePosition.copy(center).applyMatrix4(model.matrixWorld);
       ctx.save();
-      ctx.translate(width/2 + eyePosition.x, height/2 - eyePosition.y);
-      ctx.scale(1,.66);
-      const glow = ctx.createRadialGradient(0,0,0,0,0,radius);
-      glow.addColorStop(0,color + alpha(.88 + .12 * intensity));
-      glow.addColorStop(.33,color + alpha(.55 + .28 * intensity));
-      glow.addColorStop(.64,color + alpha(.16 + .24 * intensity));
-      glow.addColorStop(1,color + "00");
-      ctx.fillStyle = glow;
-      ctx.fillRect(-radius,-radius,2*radius,2*radius);
+      ctx.translate(width/2+eyePosition.x,height/2-eyePosition.y);
+      ctx.scale(unit*(i ? 1 : -1),unit);
+      ctx.rotate(-.18);
+      const halo=15+charge*9+flash*5;
+      bloom(0,0,halo,halo*.68,.56+.29*charge);
+      if (optics[optic]==="iris") {
+        // The annulus contracts as the singularity charges.
+        const radius=4.1-1.25*charge+.6*flash;
+        ctx.lineWidth=1.25+.75*charge;
+        ctx.strokeStyle=color;
+        ctx.beginPath();
+        ctx.ellipse(0,0,radius,radius*.85,0,0,turn);
+        ctx.stroke();
+        ctx.globalCompositeOperation="source-over";
+        ctx.fillStyle="#031023";
+        ctx.beginPath();
+        ctx.arc(0,0,radius*.6,0,turn);
+        ctx.fill();
+        ctx.globalCompositeOperation="screen";
+        bloom(-1.45,-1.4,2.4,2.3,1,white);
+        bloom(0,0,11+flash*16,1.1,.28+.58*charge);
+      } else if (optics[optic]==="slit") {
+        // A tapered aperture with a brief diffraction streak at contact.
+        bloom(1,0,18+charge*12+flash*18,1.5,.84);
+        bloom(0,0,10,4+charge*2,.86);
+        const h=1+charge*.65;
+        ctx.fillStyle=white;
+        ctx.beginPath();
+        ctx.moveTo(-7,0);
+        ctx.lineTo(1,-h);
+        ctx.lineTo(10,0);
+        ctx.lineTo(1,h);
+        ctx.fill();
+        if (flash>.01) bloom(0,0,1,14,flash,white);
+      } else {
+        // Outer elements ignite in sequence, moving away from the bridge.
+        for (let n=0;n<3;n++) {
+          const x=n*5-4, power=Math.min(1,Math.max(0,charge*1.6-n*.3));
+          const r=1.65-.32*n+.54*power;
+          bloom(x,0,r*2.7,r*2.7,.72+.25*power);
+          ctx.fillStyle=n===0 ? white : color;
+          ctx.fillRect(x-r*.74,-r,r*1.48,r*2);
+        }
+      }
       ctx.restore();
     }
     ctx.restore();
