@@ -1280,8 +1280,8 @@ const cyberneticFigure = (() => {
   const idleTint = new THREE.Color("#7bddff");
   const contactTint = new THREE.Color(singularityColor);
   const glowTint = new THREE.Color();
-  // E cycles the three optics. A direct link can also select a starting style.
-  const optics = ["slit","iris","array"];
+  // E cycles the six optics. A direct link can also select a starting style.
+  const optics = ["slit","iris","array","human","prism","eclipse"];
   let optic = Math.max(0,optics.indexOf(new URLSearchParams(location.search).get("eyes")));
   document.addEventListener("keydown",event=>{
     if (event.key.toLowerCase()!=="e" || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
@@ -1308,6 +1308,98 @@ const cyberneticFigure = (() => {
       ctx.fillRect(-1,-1,2,2);
       ctx.restore();
     }
+    // The pair shares a fixation point. Follow the head until the hand
+    // approaches the singularity, then shift both pupils toward the light.
+    function gaze(style,side) {
+      const time=Math.max(0,animationClock.value);
+      const aim=THREE.MathUtils.smoothstep(charge,0,.82);
+      const glance=1.55*Math.tanh((model.rotation.y+.21)*6);
+      const x=side*(glance*(1-aim)-2.65*aim);
+      const y=.85*Math.tanh((.24-model.rotation.x)*4)*(1-aim)+.58*aim+x*.18;
+      const organic=style==="human", hybrid=style==="prism";
+      const blinkTime=(time+1.1)%13.7;
+      const blink=Math.max(0,1-Math.min(Math.abs(blinkTime-5.1),Math.abs(blinkTime-11.4))/.13);
+      const open=1-(1-charge)*blink*(organic ? .94 : hybrid ? .67 : .32);
+      const r=organic ? 4.85 : hybrid ? 5.15 : 5.8;
+      const pupil=r*(organic ? .58-.24*charge : hybrid ? .45-.14*charge : .67-.14*charge);
+      function arc(radius,a,b,tint,weight) {
+        ctx.beginPath();
+        ctx.arc(0,0,radius,a,b);
+        ctx.strokeStyle=tint;
+        ctx.lineWidth=weight;
+        ctx.stroke();
+      }
+      function disc(dx,dy,radius,tint) {
+        ctx.beginPath();
+        ctx.arc(dx,dy,radius,0,turn);
+        ctx.fillStyle=tint;
+        ctx.fill();
+      }
+      ctx.globalCompositeOperation="source-over";
+      ctx.save();
+      ctx.scale(1,open);
+      // The lower lid is flatter, with a lifted outer canthus.
+      ctx.beginPath();
+      ctx.moveTo(-11,1);
+      ctx.bezierCurveTo(-6,-6.5,3,-6.2,12,-1.3);
+      ctx.bezierCurveTo(5,4.7,-4,5.9,-11,1);
+      ctx.closePath();
+      ctx.strokeStyle=color;
+      ctx.lineWidth=1.25;
+      ctx.stroke();
+      ctx.clip();
+      const sclera=ctx.createLinearGradient(0,-5,0,5);
+      sclera.addColorStop(0,"#020a19");
+      sclera.addColorStop(.53,organic ? white+"bf" : hybrid ? color+"68" : "#102442");
+      sclera.addColorStop(1,"#07152a");
+      ctx.fillStyle=sclera;
+      ctx.fillRect(-12,-6,25,12);
+      ctx.translate(x,y);
+      disc(0,0,r+.65,"#02091b");
+      if (organic) {
+        const iris=ctx.createRadialGradient(0,0,pupil,0,0,r);
+        iris.addColorStop(0,white);
+        iris.addColorStop(.48,color);
+        iris.addColorStop(1,"#12325a");
+        disc(0,0,r,iris);
+        for (let k=0;k<19;k++) {
+          const a=k*turn/19;
+          const reach=r*(.73+.19*Math.sin(k*34));
+          ctx.beginPath();
+          ctx.moveTo(pupil*Math.cos(a),pupil*Math.sin(a));
+          ctx.lineTo(reach*Math.cos(a),reach*Math.sin(a));
+          ctx.strokeStyle="#06173399";
+          ctx.lineWidth=.45;
+          ctx.stroke();
+        }
+      } else if (hybrid) {
+        // A segmented shutter indexes by half a blade during focus.
+        for (let k=0;k<7;k++) {
+          const a=(k+charge*.5)*turn/7;
+          arc(r-1.1,a,a+.71,k%3 ? color : white,1.75);
+        }
+        arc(pupil+.35,0,turn,"#ffcf81",.86);
+      } else {
+        arc(r-1,0,turn,color,1.4);
+        arc(pupil+.54,.1,3.05,white,1.12);
+      }
+      disc(0,0,pupil,"#010612");
+      disc(-side*pupil*.62,-pupil*.64,organic ? .96 : .72,white);
+      ctx.restore();
+      ctx.globalCompositeOperation="screen";
+      if (hybrid) {
+        bloom(1,0,17+flash*14,.85,.69);
+      } else if (!organic) {
+        ctx.save();
+        ctx.translate(x,y);
+        const a=-.46+charge*.55;
+        arc(7.2,a-2.5,a-.24,color,.85);
+        arc(7.2,a+.64,a+2.88,color,.85);
+        bloom(7.2*Math.cos(a),7.2*Math.sin(a),3,2,1,white);
+        ctx.restore();
+      }
+      bloom(x,y,13+flash*11,3*open,.12+.26*charge);
+    }
     ctx.save();
     ctx.globalCompositeOperation="screen";
     for (const [i,center] of eyeCenters.entries()) {
@@ -1318,7 +1410,9 @@ const cyberneticFigure = (() => {
       ctx.rotate(-.18);
       const halo=15+charge*9+flash*5;
       bloom(0,0,halo,halo*.68,.56+.29*charge);
-      if (optics[optic]==="iris") {
+      if (optic>=3) {
+        gaze(optics[optic],i ? 1 : -1);
+      } else if (optics[optic]==="iris") {
         // The annulus contracts as the singularity charges.
         const radius=4.1-1.25*charge+.6*flash;
         ctx.lineWidth=1.25+.75*charge;
