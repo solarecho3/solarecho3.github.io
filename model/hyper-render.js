@@ -983,12 +983,12 @@ const cyberneticFigure = (() => {
       ribs.push(profile.map(p=>surface(p.x,turn*i/8)));
       if (i%2===0) supports.push([rim[i*3],[0,0,focus]]);
     }
-    // Only the bowl ribs disappear on the back. Depth-test the feed
-    // struts against the reflector so they remain attached in profile.
+    // The reflector depth-tests both sets of lines. Only the ribs dim on the back.
     sketch(bowl,supports,dishFrame);
-    const interior = sketch(bowl,ribs,dishFrame);
+    const ribMaterial = dishFrame.clone();
+    sketch(bowl,ribs,ribMaterial);
     sketch(bowl,[[[0,0,focus-.05],[0,0,focus+.08]]],dishFeed);
-    return {bowl,interior,satellite,origin:mount.position.clone().addScaledVector(bowl.position,radius)};
+    return {bowl,ribMaterial,satellite,origin:mount.position.clone().addScaledVector(bowl.position,radius)};
   }
   const dishes = [
     radioDish(38,-3,.023,satellites[1]),
@@ -1112,12 +1112,14 @@ const cyberneticFigure = (() => {
   const headMatrix=new THREE.Matrix4();
   function trackSatellites(lock) {
     dishRim.opacity = .78+.14*daylight.value;
-    for (const {bowl,origin,interior,satellite} of dishes) {
+    for (const {bowl,origin,ribMaterial,satellite} of dishes) {
       aim.subVectors(satellite.trace.position,origin).normalize();
       if (lock) aim.lerp(source,lock).normalize();
       bowl.quaternion.setFromUnitVectors(boresight,aim);
       // The orthographic camera looks down -Z in world space.
-      interior.visible = aim.applyQuaternion(model.quaternion).z>0;
+      const facing = aim.applyQuaternion(model.quaternion).z;
+      const front = THREE.MathUtils.smoothstep(facing,-.25,.45);
+      ribMaterial.opacity = THREE.MathUtils.lerp(.28+.09*daylight.value,dishFrame.opacity,front);
     }
   }
   function moonAngle(clock) {
