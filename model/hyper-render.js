@@ -1313,7 +1313,7 @@ const cyberneticFigure = (() => {
   const target=new THREE.Vector3(a,c,-b);
   const lamps=new THREE.Group();
   model.add(lamps);
-  const emitter=new THREE.SphereGeometry(.0082,32,20);
+  const emitter=new THREE.SphereGeometry(.0105,32,20);
   const core=new THREE.ShaderMaterial({
     uniforms:opticalUniforms, transparent:true, depthWrite:false,
     vertexShader:`varying vec3 facing;
@@ -1328,8 +1328,8 @@ const cyberneticFigure = (() => {
         float n=max(0.,normalize(facing).z);
         // Fade the emitter to zero before its silhouette reaches the socket.
         float radius2=max(0.,1.-n*n);
-        float density=exp(-2.9*radius2)*(1.-smoothstep(.55,1.,radius2));
-        vec3 hot=mix(radiance(),vec3(1.),(.46+.22*eyeContact)*exp(-4.*radius2));
+        float density=exp(-1.55*radius2)*(1.-smoothstep(.38,1.,radius2));
+        vec3 hot=mix(radiance(),vec3(1.),(.41+.14*eyeContact)*exp(-4.*radius2));
         gl_FragColor=vec4(hot*(1.+.12*burst()),density);
       }`
   });
@@ -1362,6 +1362,10 @@ const cyberneticFigure = (() => {
           float r=apertureRadius(aperture(local),sideSign);
           float spread=.0065+max(0.,local.z-.046)*.235;
           float profile=1.-smoothstep(.18,1.25,r/spread);
+          // Scattered light fills the recess up to the lip, even off axis.
+          float cavity=1.-smoothstep(.043,.064,local.z);
+          float wash=1.-smoothstep(.002,.0105,r);
+          profile+=cavity*wash*smoothstep(.001,.006,r)*1.24;
           float range=.132+.029*eyeContact+.006*burst();
           float fade=1.-smoothstep(.026,range,local.z);
           gl_FragColor=vec4(radiance(),profile*fade*(.046+.022*eyeContact+.015*burst()));
