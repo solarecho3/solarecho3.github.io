@@ -1,6 +1,6 @@
 const canvas = document.querySelector("#human");
-const isStar = document.body.dataset.figure === "17";
-const isMagician = document.body.dataset.figure === "1";
+let isStar = document.body.dataset.figure === "17";
+let isMagician = document.body.dataset.figure === "1";
 let starStudy = 0;
 const ctx = canvas.getContext("2d");
 const cover = document.querySelector(".chamber");
@@ -8,7 +8,7 @@ const frames = [...document.querySelectorAll("main > section.manual")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const tau = Math.PI*2;
 let yaw = -.21;
-let pitch = 0;
+let pitch = 0, zoom = 1;
 let exhibit = 3;
 let motionTime = 0;
 const ease = value => {
@@ -17,14 +17,14 @@ const ease = value => {
 };
 // Search, acquire, dwell on contact, transmit, and return to the search pose.
 const beats = [
-  // Seconds, shoulder, elbow, head, camera, beacon offset, charge
-  [0,   -.18, -.21, -.25, -.08, .85, .1],
-  [1.7, -.17, -.20,  .17,  .09, .85, .2],
-  [3.2,  .02,  .06,  .22,  .15,   0, .72],
-  [4.7,  .04,  .13,  .19,  .10,   0, 1],
-  [5.6,  .02,  .08,  .07,  .03,   0, .35],
-  [7.4, -.09, -.10, -.14, -.04, .58, .17],
-  [9,   -.18, -.21, -.25, -.08, .85, .1]
+  // Seconds, shoulder, elbow, head, beacon offset, charge
+  [0,   -.18, -.21, -.25, .85, .1],
+  [1.7, -.17, -.20,  .17, .85, .2],
+  [3.2,  .02,  .06,  .22,   0, .72],
+  [4.7,  .04,  .13,  .19,   0, 1],
+  [5.6,  .02,  .08,  .07,   0, .35],
+  [7.4, -.09, -.10, -.14, .58, .17],
+  [9,   -.18, -.21, -.25, .85, .1]
 ];
 function motionAt(seconds) {
   const t = seconds % beats.at(-1)[0];
@@ -397,60 +397,7 @@ function contactLens(x,y,radius,strength) {
     const stretch=strength*.72*(1-distance*distance)**3;
     return [px+dx*stretch,py+dy*stretch];
   }
-  function segment(ax,ay,bx,by) {
-    ctx.moveTo(ax,ay);
-    const length=Math.hypot(bx-ax,by-ay);
-    const ux=(bx-ax)/length, uy=(by-ay)/length;
-    const along=(x-ax)*ux+(y-ay)*uy;
-    if (Math.abs((x-ax)*uy-(y-ay)*ux)<radius) {
-      const end=Math.min(length,along+radius);
-      for(let t=Math.max(0,along-radius);t<end;t+=radius/22) {
-        ctx.lineTo(...project(ax+t*ux,ay+t*uy));
-      }
-    }
-    ctx.lineTo(...project(bx,by));
-  }
-  return {project,segment};
-}
-function drawPerspectiveGrid(width, height, lens) {
-  function segment(ax,ay,bx,by) {
-    if (lens) return lens.segment(ax,ay,bx,by);
-    ctx.moveTo(ax,ay);
-    ctx.lineTo(bx,by);
-  }
-  const center = width*.51;
-  const nearSpacing = width*.016;
-  const farSpacing = width*.24;
-  // Include every column that can cross the viewport at the narrowest depth.
-  const first = Math.floor(-center/nearSpacing);
-  const last = Math.ceil((width-center)/nearSpacing);
-  for (const [horizon,edge,columns,rows] of [
-    [.47,1,"#16404b","#163039"],
-    [.41,0,"#112732","#102530"]
-  ]) {
-    const nearY = height*horizon, farY = height*edge;
-    ctx.beginPath();
-    for (let column = first; column <= last; column++) {
-      segment(center + column*nearSpacing,nearY,center + column*farSpacing,farY);
-    }
-    const depth = ctx.createLinearGradient(0,nearY,0,farY);
-    depth.addColorStop(0,columns + "38");
-    depth.addColorStop(.14,columns + "ce");
-    depth.addColorStop(1,columns);
-    ctx.strokeStyle = depth;
-    ctx.stroke();
-
-    ctx.beginPath();
-    for (let row = 0; row < 15; row++) {
-      const y = nearY + (farY-nearY)*(row/14)**2;
-      segment(0,y,width,y);
-    }
-    const crossbars = ctx.createLinearGradient(0,nearY,0,farY);
-    crossbars.addColorStop(0,rows + "48");
-    crossbars.addColorStop(.16,rows);
-    ctx.strokeStyle = crossbars;
-    ctx.stroke();
-  }
+  return {project};
 }
 rareSky.set(2,{duration:31,draw(w,h,age) {
   ctx.translate(w*.21,h*.224);
@@ -583,57 +530,36 @@ function projectVision(age){
   lensView.render(age);
 }
 
-function magicianHalo(x,y,size,travel,charge) {
-  if(travel>=1 || !size)return;
-  ctx.save();
-  ctx.globalAlpha=1-travel;
-  ctx.translate(x,y);
-  ctx.scale(size,size);
-  ctx.lineWidth=.78/size;
-  const stroke=(points,color)=>{
-    ctx.strokeStyle=color;
-    ctx.beginPath();
-    for(const p of points) ctx.lineTo(...p);
-    ctx.stroke();
-  };
-  const cyan="rgba(65,201,255,"+(.32+.22*charge)+")";
-  for(const r of [1,.94,.77]){
-    stroke([[0,-3.38*r],[3.07*r,1.72*r],[-3.07*r,1.72*r],[0,-3.38*r]],cyan);
-  }
-  for(let i=1;i<15;i++){
-    const u=i/15,a=3.07*u,b=-3.38+5.10*u;
-    stroke([[-a,b],[-a*.77,b*.77]],cyan);
-    stroke([[a,b],[a*.77,b*.77]],cyan);
-  }
-  ctx.restore();
-}
-
 function draw(){
-  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  // Preserve subpixel terrain details on phones without allocating unbounded buffers.
+  const limit = innerWidth<=860 ? Math.min(3,Math.sqrt(3000000/(w*h))) : 1.5;
+  const dpr=Math.min(devicePixelRatio, limit);
   if (!w || !h) return;
   const pixelWidth = Math.round(w*dpr), pixelHeight = Math.round(h*dpr);
   if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
     canvas.width = pixelWidth;
     canvas.height = pixelHeight;
   }
-  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.setTransform(pixelWidth/w,0,0,pixelHeight/h,0,0);
   ctx.lineWidth = 1;
   ctx.fillStyle="#030509";ctx.fillRect(0,0,w,h);
   const scroll = cover ? Math.min(1, Math.max(0, scrollY / (cover.offsetHeight * .82))) : 1;
   const phase = document.body.dataset.encounter;
   const travel = reducedMotion.matches ? Number(!cover || Boolean(phase && phase !== "top")) : scroll * scroll * (3 - 2 * scroll);
   const wide = innerWidth > 860;
+  const magnification = 1 + (zoom-1)*(1-travel);
   if (isStar) {
     if (!window.starScene) return;
     const seconds = reducedMotion.matches ? 5.6 : motionTime;
-    const impact = window.starScene.draw(ctx,w,h,seconds,travel,wide,yaw+.21,pitch,starStudy);
+    const impact = window.starScene.draw(ctx,w,h,seconds,travel,wide,yaw+.21,pitch,starStudy,magnification);
     if (impact && frames.length) {
       const pulse = seconds % 12 - 5.95;
       drawLeads(impact.x,impact.y,w,h,pulse,"#ff62dd",impact.scale);
     }
     return;
   }
-  if (!isMagician) {
+  if (!isMagician || typeof cyberneticFigure === "undefined") {
     ctx.fillStyle = "#030509";
     ctx.fillRect(0, 0, w, h);
     return;
@@ -644,16 +570,18 @@ function draw(){
   const centerY = h * (.54 - .025 * travel);
   const hue = phase === "career" ? 162 : phase === "media" ? 245 + exhibit * 5 : phase === "journal" ? 193 : 210;
   const moving = cover && !reducedMotion.matches;
-  const pose = moving ? motionAt(motionTime) : [0, 0, 0, 0, 0, .6, 0];
+  const pose = moving ? motionAt(motionTime) : [0, 0, 0, 0, .6, 0];
   const epoch = moving ? encounterAge(6,motionTime,32) : -1;
   if (epoch>=0) {
     const hold=ease(epoch/2.6)*(1-ease((epoch-29.4)/2.6));
     const contact=motionAt(4.7);
-    for (let i=0;i<6;i++) pose[i]+=(contact[i]-pose[i])*hold;
+    for (let i=0;i<5;i++) pose[i]+=(contact[i]-pose[i])*hold;
   }
-  const [shoulder, elbow, head, turn, gap, charge, beat] = pose;
+  const [shoulder, elbow, head, gap, charge, beat] = pose;
   const pulseTime = epoch>=0 ? epoch-2.6 : beat - 4.7;
-  const angle = yaw + turn;
+  const orbit = Math.atan2(Math.sin(yaw+.21),Math.cos(yaw+.21));
+  const angle = -.21 + orbit*(1-travel);
+  const tilt = pitch*(1-travel);
   const cos = Math.cos(angle), sin = Math.sin(angle);
   const project=point=>{
     const [x,y,z] = articulate(point,shoulder,elbow,head);
@@ -663,10 +591,12 @@ function draw(){
   const strength = ease((beat-2.9)/.9)*(1-ease((beat-5.5)/1.45));
   if (cyberneticFigure && strength>0) {
     const [x,y,z]=hyperModel.target;
-    const anchor=new THREE.Vector3(x,z,-y)
-      .applyEuler(new THREE.Euler(.24+pitch,angle,0,'YXZ'))
-      .multiplyScalar(cyberneticFigure.sceneScale(w,scale)*17.4);
-    lens=contactLens(centerX+anchor.x,centerY-.2*scale-anchor.y-scale*.58,scale*3.15,strength);
+    const unit=cyberneticFigure.sceneScale(w,scale,magnification)*17.4;
+    const lift=.92*scale*magnification*(.55+.11*charge)/unit;
+    const anchor=new THREE.Vector3(x,z+lift,-y)
+      .applyEuler(new THREE.Euler(.24+tilt,angle,0,'XYZ'))
+      .multiplyScalar(unit);
+    lens=contactLens(centerX+anchor.x,centerY-.2*scale-anchor.y,scale*3.15*magnification,strength);
   }
   for(let i=0;i<720;i++) {
     let x=(Math.sin(i*76.3)*5347%1+1)%1*w, y=(Math.cos(i*52.9)*7261%1+1)%1*h;
@@ -675,7 +605,6 @@ function draw(){
     ctx.fillRect(x,y,1,1);
   }
   if (cover && !reducedMotion.matches) drawCelestialPass(w, h, motionTime);
-  drawPerspectiveGrid(w,h,lens);
   const bloomY = centerY - 1.9 * scale;
   const bloom = ctx.createRadialGradient(centerX, bloomY, 0, centerX, bloomY, Math.max(1, scale * 6));
   bloom.addColorStop(0, `hsla(${hue},84%,42%,.17)`);
@@ -683,10 +612,9 @@ function draw(){
   ctx.fillStyle = bloom;
   ctx.fillRect(0,0,w,h);
   const ring=(x,y,rx,ry,color,angle=0)=>{ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,tau);ctx.strokeStyle=color;ctx.stroke()};
-  const ringScale = cyberneticFigure ? cyberneticFigure.sceneScale(w,scale) : scale;
+  const ringScale = cyberneticFigure ? cyberneticFigure.sceneScale(w,scale,magnification) : scale;
   const ringY = cyberneticFigure ? centerY - .2*scale + 7.6*ringScale
     : h * .88 * (1 - travel) + (centerY + 4 * scale) * travel;
-  magicianHalo(centerX+.51*ringScale,centerY-5.55*ringScale,ringScale,travel,charge);
   for(let i=0;i<64;i++) {
     const t=i/63;
     ring(centerX,ringY,(2+t*3.45)*ringScale,(.27+t*.58)*ringScale,
@@ -698,7 +626,7 @@ function draw(){
     const transmit = ease((beat - 4.02) / .68) * (1 - ease((beat - 5.1) / .7));
     const eyeCharge = Math.max(ease(epoch/2.6)*(1-ease((epoch-29.4)/2.6)),ease((beat - 1.7) / 1.5) * (1 - ease((beat - 5.6) / 1.8)));
     const animationTime = cover && !reducedMotion.matches ? motionTime : -1;
-    touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit,shoulder,elbow,head,pitch,eyeCharge,animationTime,pulseTime);
+    touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit,shoulder,elbow,head,tilt,eyeCharge,animationTime,pulseTime,magnification,charge);
   } else {
     const vertices=anatomy.p.map(project);
     const faces=anatomy.f.map(f=>({f,z:f.reduce((n,i)=>n+vertices[i][2],0)/f.length})).sort((a,b)=>a.z-b.z);
@@ -714,55 +642,74 @@ function draw(){
   const targetGap = cyberneticFigure && cyberneticFigure.fixedContact ? 0 : gap;
   const tx = touchX + targetGap * scale * .53;
   const ty = touchY - targetGap * scale;
-  const r = scale * (.55 + .11 * charge), cy = ty - r * .92;
+  const r = scale * magnification * (.55 + .11 * charge), cy = ty - r * .92;
   const singularityColor = cyberneticFigure?.singularityColor ?? "#ff62dd";
   const wave = pulseTime / 1.9;
   if (wave > 0 && wave < 1.17) {
     for (let i = 0; i < 3; i++) {
       const pulse = wave - i * .085;
       if (pulse <= 0 || pulse >= 1) continue;
-      const radius = scale * (.4 + pulse * 6.5);
+      const radius = scale * magnification * (.4 + pulse * 6.5);
       ring(tx, ty, radius, radius * .44, `hsla(${288 - pulse * 105},100%,74%,${(1 - pulse) * .6})`, -.2);
     }
   }
   if (frames.length) drawLeads(tx, ty, w, h, pulseTime, singularityColor, ringScale);
+  if (!cyberneticFigure) {
   const halo=ctx.createRadialGradient(tx,cy,0,tx,cy,r*2.4);halo.addColorStop(0,`rgba(255,147,238,${.38+charge*.42})`);halo.addColorStop(.35,'#ec18af53');halo.addColorStop(1,'#db13bf00');ctx.fillStyle=halo;ctx.fillRect(tx-r*2.4,cy-r*2.4,r*4.8,r*4.8);
   ctx.lineWidth=1;
   for(let i=0;i<19;i++){const a=i*tau/18;line([[tx+r*Math.cos(a),cy-r*.38+r*.24*Math.sin(a)],[tx,ty]],'#ff61d5ad')}
   for(let i=1;i<=12;i++){let k=i/12;ring(tx,ty-(ty-cy+r*.38)*k,r*k,r*.24*k,singularityColor + "c0")}
   ctx.fillStyle='#fff3fd';ctx.fillRect(tx-2,ty-2,4,4);
+  }
   projectVision(epoch);
 }
 let frame=0;
 function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
-if (isStar && cover) {
-  const stage = cover.querySelector(".stage");
+const figureStage = cover?.querySelector(".stage");
+if (figureStage && (isStar || isMagician)) {
+  const control = target => target.closest("a,button,nav,video,input,iframe,#listening-dock");
+  cover.addEventListener("dragstart",event=>event.preventDefault());
   let drag;
-  stage.style.touchAction="pan-y";
-  stage.addEventListener("pointerdown",e=>{
-    if (e.button || e.target.closest("a,button,nav,video,input")) return;
-    drag = [e.clientX,e.clientY,yaw,pitch,e.pointerId];
-    stage.setPointerCapture(e.pointerId);
+  figureStage.style.touchAction = "pan-y pinch-zoom";
+  figureStage.addEventListener("pointerdown",e=>{
+    if (!e.isPrimary || e.button || control(e.target)) return;
+    drag={id:e.pointerId,mouse:e.pointerType==="mouse",x:e.clientX,y:e.clientY,yaw,pitch};
+    figureStage.setPointerCapture(e.pointerId);
   });
-  stage.addEventListener("pointermove",e=>{
-    if (!drag || drag[4]!==e.pointerId) return;
-    yaw = drag[2]+(drag[0]-e.clientX)*.007;
-    pitch = Math.max(-1.32, Math.min(1.32,drag[3]+(e.clientY-drag[1])*.006));
+  figureStage.addEventListener("pointermove",e=>{
+    if (!drag || drag.id!==e.pointerId) return;
+    const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    if (!drag.mouse && !drag.horizontal) {
+      if (Math.max(Math.abs(dx),Math.abs(dy))<5) return;
+      if (Math.abs(dy)>=Math.abs(dx)) {
+        drag=null;
+        return;
+      }
+      drag.horizontal=true;
+    }
+    yaw=drag.yaw+dx*(isMagician ? .007 : -.007);
+    if (drag.mouse) pitch=Math.max(-1.45, Math.min(1.28,drag.pitch+dy*.006));
     queue();
   });
-  stage.addEventListener("lostpointercapture",()=>drag=null);
+  figureStage.addEventListener("lostpointercapture",e=>{
+    if (drag?.id===e.pointerId) drag=null;
+  });
+  figureStage.addEventListener("wheel",e=>{
+    if (!e.shiftKey || e.ctrlKey || e.metaKey || control(e.target)) return;
+    const delta=(e.deltaY || e.deltaX)*(e.deltaMode===1 ? 16 : e.deltaMode===2 ? innerHeight : 1);
+    if (!delta) return;
+    e.preventDefault();
+    zoom=Math.max(.55,Math.min(3,zoom*Math.exp(-delta*.0016)));
+    queue();
+  },{passive:false});
+  figureStage.addEventListener("dblclick",e=>{
+    if (control(e.target)) return;
+    yaw=-.21;
+    pitch=0;
+    zoom=1;
+    queue();
+  });
 }
-cover?.querySelector(".stage").addEventListener("pointermove", event => {
-  if (!isMagician || reducedMotion.matches || event.pointerType === "touch") return;
-  const rect = canvas.getBoundingClientRect();
-  const across = (event.clientX - rect.left) / canvas.clientWidth - .5;
-  const down = (event.clientY - rect.top) / canvas.clientHeight - .5;
-  yaw = -.21 + .38 * across;
-  // A positive pitch raises the face: the crown moves away from the camera.
-  // Pointer above the middle makes `down` negative, so the sign is flipped.
-  pitch = -.85 * down;
-  queue();
-});
 function followScroll() {
   const scroll = Math.min(cover.offsetHeight, Math.max(0, scrollY));
   cover.classList.toggle("inside", scroll > cover.offsetHeight * .6);
@@ -848,7 +795,12 @@ if (cover && (isStar || isMagician)) {
     }
     queue();
   }
-  const labels=isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
+  let labels;
+  function buildMenu(){
+  menu.hidden=true;
+  menu.replaceChildren();
+  menu.setAttribute("aria-label",isStar ? "Star studies" : "Deep time");
+  labels=isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
   labels.forEach((label,i)=>{
     const button=document.createElement("button");
     button.type="button";
@@ -857,12 +809,30 @@ if (cover && (isStar || isMagician)) {
     button.onclick=()=>trigger(i);
     menu.append(button);
   });
+  }
+  buildMenu();
+  const views=new Map();
+  document.addEventListener("figure-change",()=>{
+    views.set(isStar,{yaw,pitch,zoom,time:motionTime});
+    isStar=document.body.dataset.figure==="17";
+    isMagician=!isStar;
+    const view=views.get(isStar);
+    yaw=view?.yaw ?? -.21;
+    pitch=view?.pitch ?? 0;
+    zoom=view?.zoom ?? 1;
+    motionTime=view?.time ?? 0;
+    last=null;
+    lensView?.hide();
+    document.querySelector("#survey").hidden=true;
+    buildMenu();
+    queue();
+  });
   document.addEventListener("keydown",event=>{
     if (reducedMotion.matches || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
         event.target.closest("input,textarea,select,[contenteditable]")) return;
     if (event.key.toLowerCase()==="d") menu.hidden=!menu.hidden;
     else if (event.key==="Escape" && !menu.hidden) menu.hidden=true;
-    else if (event.key==="Escape" && encounterAge(6,motionTime,32)>=0) cancelTranscendence();
+    else if (!isStar && event.key==="Escape" && encounterAge(6,motionTime,32)>=0) cancelTranscendence();
     else if (/^[1-8]$/.test(event.key) && (!isStar || (!menu.hidden && Number(event.key)<=labels.length))) trigger(Number(event.key)-1);
     else return;
     event.preventDefault();

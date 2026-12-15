@@ -80,3 +80,54 @@
 @media(max-width:539px){
   .atlas:has(#browse-figures[aria-expanded=true]) #contact-links{visibility:hidden}
 }
+
+/* Separate vertical type columns within the 48px minimum case width. */
+@media (orientation:portrait) and (max-width:860px) {
+  .atlas .chamber .spine h1 {
+    position:absolute;
+    top:50%;
+    left:3px;
+    transform:translateY(-50%) rotate(180deg);
+    padding:0;
+    font-size:min(26px,5svh,calc(var(--spine-width) - 22px));
+    line-height:1;
+    white-space:nowrap;
+  }
+  .atlas .chamber .figure-title {
+    right:3px;
+    font-size:8px;
+    line-height:10px;
+    white-space:nowrap;
+  }
+}
+
+/* A drag across the cover belongs to the scene or the card rail. */
+.atlas :is(.chamber,.figure-study,#listening-dock,.scene-nav,#survey,button) {
+  -webkit-user-select:none;
+  user-select:none;
+}
+.atlas :is(.chamber,.figure-study,#listening-dock,.scene-nav) :is(a,img,svg) {
+  -webkit-user-drag:none;
+}
+
+/* A short diffraction glint on the chosen glyph. */
+#arcana a.spark::after {
+  content:""; position:absolute; left:61%; top:27%; width:19px; height:19px;
+  pointer-events:none; opacity:0; background:white;
+  clip-path:polygon(50% 0,56% 41%,81% 22%,60% 46%,100% 50%,59% 55%,78% 79%,55% 61%,50% 100%,45% 61%,22% 78%,40% 54%,0 50%,40% 46%,22% 22%,44% 40%);
+  animation:arcana-spark .74s ease-out;
+}
+#arcana a.spark svg{animation:arcana-light .8s ease-out}
+@keyframes arcana-spark {
+  0%{opacity:0;transform:scale(.2) rotate(-18deg)}
+  18%{opacity:1;transform:scale(1.2)}
+  49%{opacity:.5;transform:scale(.54)}
+  62%{opacity:.9;transform:scale(.75)}
+  100%{opacity:0;transform:scale(.08) rotate(18deg)}
+}
+@keyframes arcana-light {
+  18%{color:white;filter:drop-shadow(0 0 5px var(--element))}
+}
+@media(prefers-reduced-motion:reduce){
+  #arcana a.spark::after,#arcana a.spark svg{animation:none}
+}

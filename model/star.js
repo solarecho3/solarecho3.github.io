@@ -1,23 +1,10 @@
-// Route both figures through the same page and content timeline.
-(() => {
-  if (new URLSearchParams(location.search).get('figure') === '17') document.body.dataset.figure = '17';
-  if (document.body.dataset.figure !== '17') return;
-  document.title = 'Hyperhuman XVII — The Star · Adam Smith';
-  document.querySelector('#human').setAttribute('aria-label','The Star receiving a signal and pouring light into a pool');
-  const script = document.createElement('script');
-  script.src = 'model/star-data.js';
-  script.onload = () => {
-    window.starScene = createStar(window.starGeometry);
-    delete window.starGeometry;
-    document.dispatchEvent(new Event('figure-ready'));
-  };
-  document.body.append(script);
-})();
+window.starScene = createStar(window.starGeometry);
+delete window.starGeometry;
+document.dispatchEvent(new Event("figure-ready"));
 function createStar({pos,ind,parts}) {
 
 const T=THREE, scene=new T.Scene(), cam=new T.OrthographicCamera(-1,1,1,-1,.01,30)
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true})
-renderer.setPixelRatio(Math.min(1.5,devicePixelRatio))
 const cv=renderer.domElement;
 const geo=new T.BufferGeometry()
 function bytes(s){return Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer}
@@ -82,10 +69,6 @@ glow.rotation.x=-Math.PI/2;glow.position.set(-.405,.008,.166);env.add(glow)
 // each grain's tint, so earlier grains retain the colour they left with.
 const rx=0xff62dd, tx=0xffad50
 const eyes=new T.Group();scene.add(eyes)
-const eyeAnchors=[
- [[-.14337,.81843,.16613],[-.13737,.81624,.17574],[-.12756,.81963,.18375]],
- [[-.11305,.81866,.21895],[-.11039,.81430,.22878],[-.10785,.81529,.23865]]
-]
 const spriteCanvas=document.createElement('canvas');spriteCanvas.width=spriteCanvas.height=96
 const brush=spriteCanvas.getContext('2d'), halo=brush.createRadialGradient(48,48,0,48,48,48)
 ;[ [0,1],[.09,.83],[.24,.39],[.5,.12],[1,0] ].forEach(([r,a])=>halo.addColorStop(r,'rgba(255,255,255,'+a+')'))
@@ -95,11 +78,34 @@ function lamp(parent,size,color){
  const o=new T.Sprite(new T.SpriteMaterial({map:bloom,color,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
  o.scale.setScalar(size);parent.add(o);return o
 }
-const sockets=eyeAnchors.map(row=>{
- const path=new T.CatmullRomCurve3(row.map(p=>new T.Vector3(...p).add(new T.Vector3(-.002,-.001,.001))))
- const dots=Array.from({length:7},(_,i)=>{const o=lamp(eyes,.009,0x52cfff);o.position.copy(path.getPointAt(i/6));return o})
- const haze=lamp(eyes,.07,0x52cfff);haze.position.copy(path.getPointAt(.5))
- return {haze,dots}
+// Two recessed emitters with soft edges. The face depth clips both layers.
+const emitter=new T.SphereGeometry(.012,32,20)
+const core=new T.ShaderMaterial({
+ transparent:true,depthWrite:false,
+ uniforms:{tint:{value:new T.Color()},power:{value:0}},
+ vertexShader:`varying vec3 facing;
+ void main(){
+  facing=normalMatrix*normal;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`varying vec3 facing;
+ uniform vec3 tint;
+ uniform float power;
+ void main(){
+  float n=max(0.,normalize(facing).z);
+  float r2=max(0.,1.-n*n);
+  float density=exp(-1.55*r2)*(1.-smoothstep(.38,1.,r2));
+  vec3 hot=mix(tint,vec3(1.),(.62+.13*power)*exp(-3.2*r2));
+  gl_FragColor=vec4(hot,density);
+ }`
+})
+const sockets=[[-.13937,.81524,.17674],[-.11239,.81330,.22978]].map(point=>{
+ const orb=new T.Mesh(emitter,core)
+ orb.position.set(...point)
+ eyes.add(orb)
+ const haze=lamp(eyes,.06,0x52cfff)
+ haze.position.copy(orb.position)
+ return haze
 })
 const harness=new T.CatmullRomCurve3(parts['Spinal bus'].lines[0].map(p=>new T.Vector3(...p)))
 const signals=new T.Group();scene.add(signals)
@@ -123,32 +129,27 @@ function exchange(t){
  foc.material.color.setHex(c)
  foc.material.opacity=Math.exp(-(((t-(outbound?9.31:1.91))/.19)**2))
  const power=charge(t)
- for(const {dots,haze} of sockets){
-  haze.material.color.copy(blue).lerp(magenta,power)
-  haze.material.opacity=.26+.74*power
-  haze.scale.setScalar(.046+.055*power)
-  dots.forEach((o,i)=>{
-   o.material.color.copy(haze.material.color)
-   o.material.opacity=.56+.44*power
-   o.scale.setScalar(.008+power*.012)
-  })
+ core.uniforms.power.value=power
+ core.uniforms.tint.value.copy(blue).lerp(magenta,power)
+ for(const haze of sockets){
+  haze.material.color.copy(core.uniforms.tint.value)
+  haze.material.opacity=.35+.52*power
+  haze.scale.setScalar(.058+.043*power)
  }
  hand.material.opacity=.13+.85*charge(t-.3)
 }
 
-let lastWidth=0,lastHeight=0;
 const projected = new T.Vector3();
-return {draw(ctx,w,h,time,travel,wide,turn,pitch,study){
- if(w!==lastWidth || h!==lastHeight){
-   renderer.setSize(w,h,false);
-   lastWidth=w; lastHeight=h;
+return {draw(ctx,w,h,time,travel,wide,turn,pitch,study,zoom=1){
+ if(cv.width!==ctx.canvas.width || cv.height!==ctx.canvas.height){
+   renderer.setSize(ctx.canvas.width,ctx.canvas.height,false);
  }
  const mode=travel>.01?0:(study===3?0:study);
  const yaw=(mode===2?.76:0)+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-travel);
- const tilt=(mode===2?.25:.14)+pitch*(1-travel);
+ const tilt=T.MathUtils.clamp((mode===2?.25:.14)+pitch*(1-travel),-1.55,1.55);
  const ratio=w/h;
  const viewHeight=[Math.max(2.65,2.31/ratio),Math.max(1.36,1.3/ratio),Math.max(.60,.72/ratio)][mode];
- const H=viewHeight/(1-travel*(wide?.45:.12));
+ const H=viewHeight/zoom/(1-travel*(wide?.45:.12));
  const offset=(wide?.255:.03)*travel*w;
  cam.left=-H*ratio/2+offset*H/h;
  cam.right=cam.left+H*ratio;

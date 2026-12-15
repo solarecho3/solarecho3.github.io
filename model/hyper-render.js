@@ -1,5 +1,5 @@
 const cyberneticFigure = (() => {
-  if (document.body.dataset.figure !== '1' || typeof THREE === 'undefined') return null;
+  if (typeof THREE === 'undefined') return null;
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({alpha:true, antialias:true});
@@ -34,7 +34,7 @@ const cyberneticFigure = (() => {
   }
   triangles.setAttribute('corner', new THREE.BufferAttribute(corners,3));
   // The bake stores the figure in one cyan and elevation in a separate palette.
-  // Mask whole faces so the spine glow stays on the figure at shared seams.
+  // Keep whole terrain faces when isolating the two table surfaces.
   const pigments = triangles.attributes.pigment.array;
   const terrain = new Uint8Array(triangles.attributes.position.count);
   for (let vertex = 0; vertex < terrain.length; vertex += 3) {
@@ -51,7 +51,7 @@ const cyberneticFigure = (() => {
   const reach = {value:0};
   const eyeContact = {value:0};
   const animationClock = {value:-1};
-  const spinePulse = {value:-1};
+  const contactAge = {value:-1};
   const singularityColor = "#ff62dd";
   const daylight = {value:1}, twilight = {value:0};
   // Two 128-square layers, with the grid origin at texel (64, 32).
@@ -67,7 +67,7 @@ const cyberneticFigure = (() => {
   const eyeCenters = (hyperModel.eyeCenters ?? []).map(([x,y,z]) => new THREE.Vector3(x,z,-y));
   const radiant = {value:false};
   const opticalUniforms = {
-    radiant, eyeOrigins:{value:eyeCenters}, eyeContact, spinePulse,
+    radiant, eyeOrigins:{value:eyeCenters}, eyeContact, contactAge,
     singularityTint:{value:new THREE.Color(singularityColor)}
   };
   const opticalSpace = `
@@ -85,7 +85,7 @@ const cyberneticFigure = (() => {
       return mix(vec3(.15,.68,1.),singularityTint,eyeContact);
     }
     float burst() {
-      return spinePulse<0. ? 0. : exp(-spinePulse*6.);
+      return contactAge<0. ? 0. : exp(-contactAge*6.);
     }
   `;
   // Keep the eye layers, emitters and skull on the same neck pivot.
@@ -93,10 +93,18 @@ const cyberneticFigure = (() => {
   const headRotation=new THREE.Matrix3();
   const headPose=new THREE.Quaternion();
   const source=new THREE.Vector3(), receiver=new THREE.Vector3();
+  const adaptive = window.adaptiveLayers && new URLSearchParams(location.search).get('terrain') !== 'original';
+  const scanTime={value:-10};
   const material = new THREE.ShaderMaterial({
-    extensions:{derivatives:true},uniforms:{...opticalUniforms,neck:{value:neck},headRotation:{value:headRotation},evidence:{value:evidence},waterMap:{value:waterMap},daylight,twilight,reach,animationClock},side:THREE.DoubleSide,
+    defines:adaptive ? {ADAPTIVE:1} : {},
+    extensions:{derivatives:true},uniforms:{...opticalUniforms,scanTime,neck:{value:neck},headRotation:{value:headRotation},evidence:{value:evidence},waterMap:{value:waterMap},daylight,twilight,reach,animationClock},side:THREE.DoubleSide,
     vertexShader:`attribute vec3 reached, pigment, corner;
       attribute float socket, terrain;
+      #ifdef ADAPTIVE
+        attribute vec3 refinement;
+        uniform float scanTime, animationClock;
+        varying float detail;
+      #endif
       uniform float reach;
       uniform vec3 neck;
       uniform mat3 headRotation;
@@ -108,7 +116,14 @@ const cyberneticFigure = (() => {
         socketMask=socket;
         terrainMask=terrain;
         modelPoint=position;
-        vec3 pose=mix(position,reached,reach);
+        #ifdef ADAPTIVE
+          float age=animationClock<0. ? 2. : animationClock-scanTime;
+          detail=mix(refinement.y,refinement.z,smoothstep(0.,1.4,age));
+          modelPoint.y+=refinement.x*min(detail,1.);
+          vec3 pose=modelPoint;
+        #else
+          vec3 pose=mix(position,reached,reach);
+        #endif
         float skull=smoothstep(.165,.223,position.y)*(1.-smoothstep(.085,.124,abs(position.x-neck.x)))
                     *smoothstep(-.33,-.247,position.z);
         pose=mix(pose,neck+headRotation*(pose-neck),skull);
@@ -118,36 +133,25 @@ const cyberneticFigure = (() => {
       varying float socketMask, terrainMask;
       varying vec3 modelPoint;
       uniform sampler2D waterMap, evidence;
-      uniform float eyeContact, animationClock, spinePulse, daylight, twilight;
+      #ifdef ADAPTIVE
+        varying float detail;
+      #endif
+      uniform float eyeContact, animationClock, contactAge, daylight, twilight;
       ${opticalSpace}
-      float spinalPath(vec3 point) {
-        // Follow the vertebrae behind the ribs, narrowing toward the neck.
-        float center = .022 - .013*smoothstep(.04,.16,point.y);
-        float axis = 1.-smoothstep(.010,.031,abs(point.x-center));
-        float back = 1.-smoothstep(-.33,-.285,point.z);
-        float extent = smoothstep(-.235,-.185,point.y) * (1.-smoothstep(.125,.172,point.y));
-        return axis * back * extent;
-      }
-
-      float spineSpark(vec3 point, float charge) {
-        float down = .155 - point.y;
-        float clock = max(0.,animationClock);
-        float seed = floor(down*104.);
-        float travel = fract(down*6.4-clock*.54 + .47);
-        float glint = smoothstep(.015,.085,travel) * (1.-smoothstep(.085,.25,travel));
-        float response = down - spinePulse*.63;
-        float front = 1.-smoothstep(.012,.09,abs(response));
-        float grain = fract(sin(seed*71.29 + floor(clock*18.)*9.31)*472.17);
-        float crackle = (.36 + .64*grain) * front;
-        return glint*.52 + charge*(.22*glint + .78*crackle);
-      }
       void main(){
         vec3 width=max(fwidth(edge),vec3(.00001));
         vec3 pixels=edge/width;
         float nearest=min(pixels.x,min(pixels.y,pixels.z));
-        float ink=1.-smoothstep(.05,.9,nearest);
+        // Keep the antialiased edge visible at phone pixel densities.
+        float ink=1.-smoothstep(.08,1.12,nearest);
         float density=max(width.x,max(width.y,width.z));
         ink*=1./(1.+density*1.5);
+        #ifdef ADAPTIVE
+        if (terrainMask<.5) {
+          gl_FragColor=vec4(mix(vec3(.008,.016,.037),tint,ink*.56),1.);
+          return;
+        }
+        #endif
         vec3 surface = mix(vec3(.009,.026,.044),tint,ink);
         if (terrainMask > .5) {
           float ridge = smoothstep(-.112,.01,modelPoint.y) + (1.-step(-.22,modelPoint.y))*smoothstep(-.36,-.28,modelPoint.y);
@@ -161,12 +165,24 @@ const cyberneticFigure = (() => {
           // Subdivide only where enough evidence has accumulated.
           vec2 belief = texture2D(evidence,grid/vec2(128.,256.)).rg;
           float certainty = max(belief.r,belief.g);
+          #ifdef ADAPTIVE
+          // Barycentrics stay in the parent triangle through both survey passes.
+          vec3 halfEdge=abs(edge-.5)/width;
+          vec3 quarterEdge=abs(abs(edge-.5)-.25)/width;
+          float mid=1.-smoothstep(.02,.91,min(halfEdge.x,min(halfEdge.y,halfEdge.z)));
+          float fine=1.-smoothstep(.01,.76,min(quarterEdge.x,min(quarterEdge.y,quarterEdge.z)));
+          float detailInk=mid*min(1.,detail)/(1.+density*6.)
+                         +fine*max(0.,detail-1.)*.62*(1.-smoothstep(.045,.17,density));
+          vec3 returnTint=mix(vec3(.54,.89,1.),vec3(1.,.83,.48),belief.r);
+          surface+=mix(tint,returnTint,.24*certainty)*detailInk*(1.-ink)*(.34+.23*daylight);
+          #else
           if (certainty > .05) {
             vec3 sub = abs(fract(edge*4.+.5)-.5)/(4.*width);
             float filaments = 1.-smoothstep(.0,.76,min(sub.x,min(sub.y,sub.z)));
             vec3 hue = belief.r*vec3(1.,.64,.28)+belief.g*vec3(.22,.82,1.);
             surface += hue*filaments*(1.-ink)*.46/(1.+density*10.);
           }
+          #endif
           float wetness = cover.g;
           surface *= 1.-.29*wetness;
           surface += vec3(.04,.19,.27)*wetness*(.09+ink);
@@ -178,14 +194,6 @@ const cyberneticFigure = (() => {
         float socketLight = smoothstep(.28,.9,socketMask);
         vec3 eyeTint = mix(vec3(.21,.72,1.),singularityTint,eyeContact);
         float emission = mix(.64,1.24,eyeContact);
-        if (terrainMask < .5 && animationClock >= 0.) {
-          float charge = smoothstep(0.,.08,spinePulse) * (1.-smoothstep(.47,.92,spinePulse));
-          float filament = 1.-smoothstep(.12,1.05,nearest);
-          float sparkle = clamp(spinalPath(modelPoint)*spineSpark(modelPoint,charge)*filament,0.,1.);
-          vec3 spineTint = mix(vec3(.21,.72,1.),singularityTint,charge);
-          vec3 spineLight = min(spineTint * emission, vec3(1.)) * .90;
-          surface = mix(surface,max(surface,spineLight),sparkle);
-        }
         surface = mix(surface,eyeTint * emission,socketLight);
         surface += eyeTint * socketMask * (.06 + .19 * eyeContact);
         if (radiant && modelPoint.y>.235 && modelPoint.y<.32) {
@@ -206,8 +214,10 @@ const cyberneticFigure = (() => {
   const surfaces=[];
   for(let i=0;i<terrain.length;i++) if(terrain[i]) surfaces.push(i);
   triangles.setIndex(surfaces);
-  const model=new THREE.Mesh(triangles,material);
-  const actor=makeMagician(window.magicianData,THREE,bytes,{headRotation,reach,eyeContact,spinePulse,animationClock,neck});
+  // Keep the original height fields for installations, weather and movers.
+  const landscape=adaptive ? adaptiveSurface(window.adaptiveLayers,bytes) : null;
+  const model=new THREE.Mesh(landscape?.geometry ?? triangles,material);
+  const actor=makeMagician(window.magicianData,THREE,bytes,{headPose,reach,neck});
   model.add(actor.mesh);
   neck.copy(actor.neck);
   actor.eyes.forEach((point,i)=>eyeCenters[i].copy(point));
@@ -315,9 +325,9 @@ const cyberneticFigure = (() => {
     return body;
   }
   const satellites = [
-    {center:[-.23,.065,.24], radius:[.14,.058], tilt:.020, period:29, phase:.85},
-    {center:[.24,.027,.23], radius:[.13,.074], tilt:.016, period:-34, phase:2.66},
-    {center:[.25,-.225,.35], radius:[.12,.059], tilt:.014, period:25, phase:4.35}
+    {center:[-.23,.093,.24], radius:[.14,.058], tilt:.020, period:29, phase:.85},
+    {center:[.24,.055,.23], radius:[.13,.074], tilt:.016, period:-34, phase:2.66},
+    {center:[.25,-.202,.35], radius:[.12,.059], tilt:.014, period:25, phase:4.35}
   ].map((orbit,index) => ({
     ...orbit,
     signal: makeSignal(index),
@@ -380,6 +390,10 @@ const cyberneticFigure = (() => {
       if (age >= 1.67 && received !== pass) {
         received = pass;
         survey?.receive(index,target,daylight.value,length,time);
+        if (landscape && survey) {
+          landscape.observe(index===2,target,evidence.image.data);
+          scanTime.value=time;
+        }
       }
       const fade = THREE.MathUtils.smoothstep(age,0,.15)*(1-THREE.MathUtils.smoothstep(age,1.5,1.85));
       guide.scale.y = length;
@@ -821,9 +835,14 @@ const cyberneticFigure = (() => {
   const turn = 2 * Math.PI;
   const dial = new THREE.Group();
   dial.name = "Ecliptic";
-  dial.position.set(-.018,-.076,.21);
-  dial.rotation.x = -1.30;
-  dial.scale.set(.545,.454,1);
+  // Extend the rear arc beyond the shoulders. Preserve the near edge and
+  // its projected separation from the far edge at the default camera tilt.
+  const nearZ=.647, farZ=-.59, nearY=-.197;
+  const depth=(nearZ-farZ)/2;
+  const rise=.121-(depth-.437)*Math.tan(.24);
+  dial.position.set(-.018,nearY+rise,nearZ-depth);
+  dial.rotation.x=-Math.atan2(depth,rise);
+  dial.scale.set(.545,Math.hypot(depth,rise),1);
   model.add(dial);
 
   function polar(angle,radius=1) {
@@ -996,7 +1015,7 @@ const cyberneticFigure = (() => {
     const bowl = new THREE.Group();
     bowl.position.y = 1.13;
     mount.add(bowl);
-    // Local +Z points at the source. z = rÂ²/(4f) puts the receiver at the focus.
+    // Local +Z points at the source. z = rÃ‚Â²/(4f) puts the receiver at the focus.
     const focus = .75;
     const surface = (r,a)=>[r*Math.cos(a),r*Math.sin(a),r*r/(4*focus)];
     const profile = Array.from({length:7},(_,i)=>new THREE.Vector2(i/6,surface(i/6,0)[2]));
@@ -1032,7 +1051,7 @@ const cyberneticFigure = (() => {
     const first=transmission.length+row*3;
     for(let n=0;n<count;n++) transmission.push({row,n,count,start:2.6+(first+n)*beatLength});
   }
-  const restGazeInverse=new THREE.Quaternion().setFromEuler(new THREE.Euler(.32,-.56,0,'YXZ')).invert();
+  const restGazeInverse=actor.gaze.clone().invert();
   let attention=0;
   function listen(ctx,w,h,time) {
     const age=encounterAge(5,time,18);
@@ -1473,6 +1492,38 @@ const cyberneticFigure = (() => {
   }
   const [a,b,c]=hyperModel.target;
   const target=new THREE.Vector3(a,c,-b);
+  // The funnel is fixed in the hand's coordinate system. Its luminous
+  // center is isotropic, while the rings foreshorten and self-overlap.
+  const funnel=new THREE.Group();
+  model.add(funnel);
+  funnel.position.copy(target);
+  const ribs=[], hoops=[];
+  for(let j=0;j<18;j++){
+    const a=j*turn/18;
+    ribs.push([[0,0,0],[Math.cos(a),1.3,Math.sin(a)]]);
+  }
+  for(let i=1;i<=12;i++){
+    const r=i/12;
+    hoops.push(Array.from({length:49},(_,j)=>[r*Math.cos(turn*j/48),1.3*r,r*Math.sin(turn*j/48)]));
+  }
+  sketch(funnel,ribs,dialInk(0xff61d5,.63));
+  sketch(funnel,hoops,dialInk(0xff62dd,.76));
+  const coreLight=new THREE.Mesh(new THREE.SphereGeometry(.072,12,10),new THREE.MeshBasicMaterial({color:0xffeaff}));
+  funnel.add(coreLight);
+  const fog=document.createElement("canvas");
+  fog.width=fog.height=128;
+  const ink=fog.getContext("2d"), falloff=ink.createRadialGradient(64,64,0,64,64,64);
+  falloff.addColorStop(0,"#ffffffff");
+  falloff.addColorStop(.35,"#ffffff54");
+  falloff.addColorStop(1,"#ffffff00");
+  ink.fillStyle=falloff;
+  ink.fillRect(0,0,128,128);
+  const aura=new THREE.Sprite(new THREE.SpriteMaterial({
+    color:0xff50d0,map:new THREE.CanvasTexture(fog),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending
+  }));
+  aura.position.y=.92;
+  aura.scale.setScalar(4.8);
+  funnel.add(aura);
   const lamps=new THREE.Group();
   model.add(lamps);
   const emitter=new THREE.SphereGeometry(.0105,32,20);
@@ -1484,14 +1535,14 @@ const cyberneticFigure = (() => {
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`varying vec3 facing;
-      uniform float eyeContact,spinePulse;
+      uniform float eyeContact,contactAge;
       ${opticalSpace}
       void main(){
         float n=max(0.,normalize(facing).z);
         // Fade the emitter to zero before its silhouette reaches the socket.
         float radius2=max(0.,1.-n*n);
         float density=exp(-1.55*radius2)*(1.-smoothstep(.38,1.,radius2));
-        vec3 hot=mix(radiance(),vec3(1.),(.41+.14*eyeContact)*exp(-4.*radius2));
+        vec3 hot=mix(radiance(),vec3(1.),(.62+.13*eyeContact)*exp(-3.2*radius2));
         gl_FragColor=vec4(hot*(1.+.12*burst()),density);
       }`
   });
@@ -1518,22 +1569,23 @@ const cyberneticFigure = (() => {
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
       fragmentShader:`varying vec3 local;
-        uniform float eyeContact,spinePulse,sideSign;
+        uniform float eyeContact,contactAge,sideSign;
         ${opticalSpace}
         void main(){
-          float r=apertureRadius(aperture(local),sideSign);
+          float r=apertureRadius(local.xy,sideSign);
           float spread=.0065+max(0.,local.z-.046)*.235;
           float profile=1.-smoothstep(.18,1.25,r/spread);
           // Scattered light fills the recess up to the lip, even off axis.
           float cavity=1.-smoothstep(.043,.064,local.z);
           float wash=1.-smoothstep(.002,.0105,r);
           profile+=cavity*wash*smoothstep(.001,.006,r)*1.24;
-          float range=.132+.029*eyeContact+.006*burst();
+          float range=.094+.021*eyeContact+.006*burst();
           float fade=1.-smoothstep(.026,range,local.z);
-          gl_FragColor=vec4(radiance(),profile*fade*(.046+.022*eyeContact+.015*burst()));
+          gl_FragColor=vec4(radiance(),profile*fade*(.061+.022*eyeContact+.015*burst()));
         }`
     }));
     mist.position.copy(center);
+    mist.quaternion.copy(actor.gaze);
     lamps.add(mist);
   });
   const eyePosition = new THREE.Vector3();
@@ -1543,15 +1595,15 @@ const cyberneticFigure = (() => {
   // E cycles the seven optics. A direct link can also select a starting style.
   const optics = ["slit","iris","array","human","prism","eclipse","sphere"];
   let optic = optics.indexOf(new URLSearchParams(location.search).get("eyes"));
-  if (optic < 0) optic = optics.indexOf("array");
+  if (optic < 0) optic = optics.indexOf("sphere");
   document.addEventListener("keydown",event=>{
-    if (event.key.toLowerCase()!=="e" || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
+    if (document.body.dataset.figure!=="1" || event.key.toLowerCase()!=="e" || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
         event.target.closest?.("input,textarea,select,[contenteditable]")) return;
     optic=(optic+1)%optics.length;
     if (typeof queue==="function") queue();
   });
   function drawEyeGlow(ctx, width, height) {
-    const charge=eyeContact.value, age=spinePulse.value;
+    const charge=eyeContact.value, age=contactAge.value;
     const flash=age<0 ? 0 : Math.exp(-age*6);
     const unit=Math.max(.42,model.scale.x/1000);
     const color="#"+glowTint.copy(idleTint).lerp(contactTint,charge).getHexString();
@@ -1723,24 +1775,30 @@ const cyberneticFigure = (() => {
   }
   return {
     fixedContact:true,
-    sceneScale(width, scale) { return Math.min(scale,width*.92/17.4); },
+    sceneScale(width, scale, zoom) { return Math.min(scale,width*.92/17.4)*zoom; },
     singularityColor,
-    draw(ctx,w,h,x,y,scale,yaw,amount,_transmit,_shoulder,_elbow,_head,pitch = 0, eyeCharge = 0, animationTime = -1, pulseTime = -1) {
-      const density=Math.min(1.5,devicePixelRatio);
-      if(renderer.domElement.width!==Math.floor(w*density) || renderer.domElement.height!==Math.floor(h*density)) {
-        renderer.setPixelRatio(density);
-        renderer.setSize(w,h,false);
+    draw(ctx,w,h,x,y,scale,yaw,amount,_transmit,_shoulder,_elbow,_head,pitch = 0, eyeCharge = 0, animationTime = -1, pulseTime = -1, zoom = 1, charge = 0) {
+      const {width,height}=ctx.canvas;
+      if(renderer.domElement.width!==width || renderer.domElement.height!==height || camera.right!==w/2 || camera.top!==h/2) {
+        renderer.setSize(width,height,false);
         Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});
         camera.updateProjectionMatrix();
       }
-      model.scale.setScalar(this.sceneScale(w,scale)*17.4);
-      model.rotation.set(.24 + pitch,yaw,0,'YXZ');
+      model.scale.setScalar(this.sceneScale(w,scale,zoom)*17.4);
+      camera.position.z=Math.max(2000,model.scale.x);
+      if(camera.far!==camera.position.z*2) {
+        camera.far=camera.position.z*2;
+        camera.updateProjectionMatrix();
+      }
+      model.rotation.set(.24 + pitch,yaw,0,'XYZ');
       model.position.set(x-w/2,h/2-y+scale,0);
+      funnel.scale.setScalar(scale*zoom*(.55+.11*charge)/model.scale.x);
+      aura.material.opacity=.40+.36*charge;
       reach.value=amount;
       lamps.visible=radiant.value=optics[optic]==="sphere";
       eyeContact.value = eyeCharge;
       animationClock.value = animationTime;
-      spinePulse.value = pulseTime;
+      contactAge.value = pulseTime;
       updateSky(animationTime);
       moveInhabitants(animationTime);
       orbitSatellites(animationTime);
@@ -1751,7 +1809,7 @@ const cyberneticFigure = (() => {
       drawDrops(animationTime);
       renderer.render(scene,camera);
       ctx.drawImage(renderer.domElement,0,0,w,h);
-      if (!lamps.visible) drawEyeGlow(ctx,w,h);
+      if (!lamps.visible && Math.cos(yaw+.56)>0) drawEyeGlow(ctx,w,h);
       survey?.draw(ctx,animationTime,w,h,satellites,camera);
       const contact=target.clone().applyMatrix4(model.matrixWorld);
       return [w/2+contact.x,h/2-contact.y];
@@ -1763,10 +1821,14 @@ const cyberneticFigure = (() => {
 function makeMagician(body,T,decode,state) {
   const raw=new Int16Array(decode(body.pos));
   const contact=new Float32Array(raw.length),rest=new Float32Array(raw.length);
-  const skull=new Float32Array(raw.length/3),spine=new Float32Array(skull.length);
+  const skull=new Float32Array(raw.length/3);
   const fit=p=>p.multiplyScalar(.74).add(new T.Vector3(.018,-.026,-.185));
   const neck=fit(new T.Vector3(-.012,.269,-.069));
-  const eyes=[[-.084,.335,.015],[-.037,.336,.057]].map(q=>fit(new T.Vector3(...q)));
+  // Both sockets are modeled around the same bridge in facial coordinates.
+  const gaze=new T.Quaternion().setFromEuler(new T.Euler(.32,-.70,0,'YXZ'));
+  const bridge=new T.Vector3(-.066,.336,.033);
+  const eyes=[-1,1].map(side=>fit(new T.Vector3(.004+.028*side,-.001,.0005)
+    .applyQuaternion(gaze).add(bridge)));
   const tip=new T.Vector3(0,-1,0);
   const pivot=new T.Vector3(-.336,-.067,-.024),axis=new T.Vector3(0,0,1);
   const v=new T.Vector3(),p=new T.Vector3();
@@ -1774,10 +1836,14 @@ function makeMagician(body,T,decode,state) {
   for(let i=0,j=0;j<raw.length;i++,j+=3){
     v.fromArray(raw,j).multiplyScalar(1/60000);
     const {x,y,z}=v;
-    skull[i]=smooth(y,.217,.292)*(1-smooth(Math.abs(x),.117,.15));
-    spine[i]=(1-smooth(Math.abs(x),.006,.022))*smooth(y,-.17,-.08)*(1-smooth(y,.17,.25));
+    // The chin overhangs the throat. Measure forward along the sculpt's
+    // resting gaze so the underside of the jaw turns with the cranium.
+    const forward=.848*(z+.069)-.53*(x+.012);
+    const jaw=smooth(forward,.024,.034)*smooth(y,.214,.238);
+    skull[i]=Math.max(smooth(y,.212,.29),jaw)*(1-smooth(Math.abs(x),.117,.15));
     // Separate the returning forearm from the upper arm by depth at the elbow.
-    const weight=(1-smooth(x,-.323,-.258))*smooth(z+.36*(y+.066),-.068,.055);
+    // In this lateral slice the knee ends at y=-.201 and the elbow starts at -.124.
+    const weight=y < -.16 ? 0 : (1-smooth(x,-.323,-.258))*smooth(z+.36*(y+.066),-.068,.055);
     function bend(angle) {
       p.copy(v).sub(pivot).applyAxisAngle(axis,angle*weight).add(pivot);
       return fit(p);
@@ -1788,33 +1854,34 @@ function makeMagician(body,T,decode,state) {
   }
   const geo=new T.BufferGeometry();
   geo.setIndex(new T.BufferAttribute(new Uint16Array(decode(body.ind)),1));
-  for(const [key,array,n] of [['position',contact,3],['skull',skull,1],['spinal',spine,1]])geo.setAttribute(key,new T.BufferAttribute(array,n));
+  for(const [key,array,n] of [['position',contact,3],['skull',skull,1]])geo.setAttribute(key,new T.BufferAttribute(array,n));
   geo.computeVertexNormals();
   geo.setAttribute('extendedNormal',geo.attributes.normal.clone());
   geo.setAttribute('reached',geo.attributes.position);
   geo.setAttribute('position',new T.BufferAttribute(rest,3));
   geo.computeVertexNormals();
   const material=new T.ShaderMaterial({
-    uniforms:{...state,neck:{value:state.neck},headRotation:{value:state.headRotation}},
+    uniforms:{reach:state.reach,neck:{value:state.neck},headPose:{value:state.headPose}},
     vertexShader:`
       uniform float reach;
       uniform vec3 neck;
-      uniform mat3 headRotation;
+      uniform vec4 headPose;
+      vec3 rotateBy(vec4 q, vec3 v){
+        return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);
+      }
       attribute vec3 reached, extendedNormal;
-      attribute float skull,spinal;
+      attribute float skull;
       varying vec3 n;
-      varying vec2 vertebra;
       void main(){
         vec3 p=mix(position,reached,reach);
         vec3 norm=mix(normal,extendedNormal,reach);
-        n=normalMatrix*mix(norm,headRotation*norm,skull);
-        vertebra=vec2(p.y,spinal);
-        p=mix(p,neck+headRotation*(p-neck),skull);
+        // Interpolate rotations, preserving neck volume through the turn.
+        vec4 q=normalize(mix(vec4(0.,0.,0.,1.),headPose,skull));
+        n=normalMatrix*rotateBy(q,norm);
+        p=neck+rotateBy(q,p-neck);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`
-      uniform float eyeContact,spinePulse,animationClock;
-      varying vec2 vertebra;
       varying vec3 n;
       void main(){
         vec3 N=normalize(n);
@@ -1824,11 +1891,60 @@ function makeMagician(body,T,decode,state) {
         vec3 c=vec3(.008,.018,.037)+vec3(.035,.10,.20)*key+vec3(.09,.29,.66)*pow(key,6.)+vec3(.62,.86,1.)*pow(key,42.);
         c+=vec3(.23,.39,.65)*pow(rim,18.);
         c+=edge*mix(vec3(.1,.65,1.),vec3(1.3,.48,.13),smoothstep(-.35,.45,N.x));
-        float glint=pow(.5+.5*sin(vertebra.x*135.+animationClock*4.),8.);
-        float wave=1.-smoothstep(.0,.08,abs(.21-vertebra.x-spinePulse*.55));
-        c+=mix(vec3(.19,.67,1.),vec3(1.,.23,.86),eyeContact)*vertebra.y*(.34*glint+.78*wave);
         gl_FragColor=vec4(c,1.);
       }`
   });
-  return {mesh:new T.Mesh(geo,material),neck,eyes,tip};
+  return {mesh:new T.Mesh(geo,material),neck,eyes,tip,gaze};
+}
+
+document.dispatchEvent(new Event("figure-ready"));
+
+// A parent face has three shared edge samples. Adjacent faces use identical
+// heights and scan coordinates so the surface stays closed while resolving.
+function adaptiveSurface(layers,decode) {
+  const positions=[],colors=[],corners=[],levels=[],masks=[];
+  const samples=[];
+  for(const layer of layers) {
+    const p=new Int16Array(decode(layer.pos)), rgb=new Uint8Array(decode(layer.color));
+    const faces=new Uint16Array(decode(layer.tri)), heights=new Int16Array(decode(layer.delta));
+    const basis=[[1,0,0],[0,1,0],[0,0,1],[.5,.5,0],[0,.5,.5],[.5,0,.5]];
+    for(let i=0;i<faces.length;i+=3) {
+      const top=i<heights.length;
+      const indices=top ? [0,3,5,3,1,4,5,4,2,3,4,5] : [0,1,2];
+      for(const k of indices) {
+        const a=3*faces[i+k%3], b=k<3 ? a : 3*faces[i+(k+1)%3];
+        for(let j=0;j<3;j++) {
+          positions.push((p[a+j]+p[b+j])/64000);
+          colors.push((rgb[a+j]+rgb[b+j])/510);
+        }
+        masks.push(top ? 1 : 0);
+        corners.push(...basis[k]);
+        if(top) samples.push(levels.length);
+        levels.push(k<3 ? 0 : heights[i+k-3]/32000,0,0);
+      }
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  for(const [name,values] of Object.entries({position:positions,pigment:colors,corner:corners,refinement:levels}))
+    geometry.setAttribute(name,new THREE.Float32BufferAttribute(values,3));
+  const count=positions.length/3;
+  geometry.setAttribute('terrain',new THREE.BufferAttribute(new Uint8Array(masks),1));
+  geometry.setAttribute('socket',new THREE.BufferAttribute(new Uint8Array(count),1));
+  const refinement=geometry.attributes.refinement.setUsage(THREE.DynamicDrawUsage);
+  const data=refinement.array, points=geometry.attributes.position.array;
+  function observe(lower,target,pixels) {
+    for(const i of samples) {
+      data[i+1]=data[i+2];
+      if ((points[i+1]<-.22)!==lower || data[i+2]>=2) continue;
+      const x=points[i], z=points[i+2];
+      const distance=Math.hypot(x-target.x,z-target.z);
+      if(distance>.099) continue;
+      const offset=4*(64+Math.round(x/.009)+128*((lower?160:32)+Math.round(z/.009)));
+      const confidence=Math.max(pixels[offset],pixels[offset+1])/255;
+      const falloff=1-THREE.MathUtils.smoothstep(distance,.068,.099);
+      data[i+2]=Math.min(2,data[i+2]+falloff*(.55+.6*confidence));
+    }
+    refinement.needsUpdate=true;
+  }
+  return {geometry,observe};
 }

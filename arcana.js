@@ -50,7 +50,36 @@
     ["Matter","Phase transitions","L","Q = mL","Specific latent heat · J/kg"],
     ["Spacetime","Cosmic expansion","H","H = ȧ/a","Expansion rate · s⁻¹"]
   ];
-  const current = Number(document.body.dataset.figure);
+  // Resolve the card once, before the scene and the shared UI start.
+  const live = items.map((item,i)=>item[4] ? i : -1).filter(i=>i>=0);
+  const url = new URL(location.href);
+  const requested = Number(url.searchParams.get("figure"));
+  let current = live.includes(requested) ? requested : live[Math.floor(Math.random()*live.length)];
+  document.body.dataset.figure = String(current);
+  // Keep Back/Forward deterministic even when a random landing is evicted.
+  if (url.searchParams.get("figure") !== String(current)) {
+    url.searchParams.set("figure", current);
+    history.replaceState(history.state,"",url);
+  }
+  // Fetch each scene only on first use. Keep the outgoing scene alive
+  // until all of the incoming scripts have executed in dependency order.
+  const scripts = {
+    1: ["model/hyper-web.js","model/magician-data.js?v=brows6","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=crags2"],
+    17: ["model/star-data.js","model/star.js?v=swap"]
+  };
+  const loads=new Map();
+  function loadScene(i){
+    if (!loads.has(i)) loads.set(i,Promise.all(scripts[i].map(src=>new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.async=false;
+      script.src=src;
+      script.onload=resolve;
+      script.onerror=()=>reject(new Error("Could not load "+src));
+      document.body.append(script);
+    }))));
+    return loads.get(i);
+  }
+  loadScene(current).catch(console.error);
   function figurePlate(i) {
     const [number,name,,art,page] = items[i];
     const [family,domain,,equation,quantity] = physics[i];
@@ -70,10 +99,16 @@
     return node;
   }
   const rail = document.getElementById("arcana");
-  const [number, name] = items[current];
-  document.querySelector(".figure-title").textContent = number + " · " + name;
-  document.title = "Hyperhuman " + number + " — " + name + " · Adam Smith";
-  if (current !== 1 && current !== 17) document.querySelector("#human")?.setAttribute("aria-label", name);
+  function identify(i) {
+    const [number,name]=items[i];
+    document.body.dataset.figure=String(i);
+    document.querySelector(".figure-title").textContent=number+" · "+name;
+    document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
+    document.querySelector("#human").setAttribute("aria-label",i===17 ?
+      "The Star receiving a signal and pouring light into a pool" :
+      "The Magician reaching toward a singularity above a terrain table");
+  }
+  identify(current);
   // Preserve the same case, title and navigation for future scenes without
   // instantiating their canvases or exposing a route to a locked study.
   const cover = document.querySelector("#top");
@@ -193,7 +228,7 @@
     property.textContent = variable;
     link.append(ordinal,property);
     link.setAttribute("aria-label", name + ", " + physics[i][1] + (page ? "" : " · locked"));
-    if (page) link.href = i === current ? "#top" : page;
+    if (page) link.href = page;
     else {
       link.setAttribute("role", "link");
       link.setAttribute("aria-disabled", "true");
@@ -218,11 +253,48 @@
     link.onpointerleave = link.onblur = hide;
     link.onclick = e => {
       hide();
-      if (!page || (moved && e.detail)) e.preventDefault();
-      else expand(false);
+      if (!page || (moved && e.detail)) return e.preventDefault();
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      choose(i);
+      link.classList.remove("spark");
+      void link.offsetWidth;
+      link.classList.add("spark");
+      switchCard(i,true);
     };
     return link;
   }
+  let request=0;
+  async function switchCard(i,navigate) {
+    const token=++request;
+    rail.setAttribute("aria-busy","true");
+    try {
+      await loadScene(i);
+      if (token!==request) return;
+      if (navigate) {
+        const next=new URL(items[i][4],location.href);
+        if(next.href!==location.href) history.pushState(null,"",next);
+        window.scrollTo({top:0,behavior:"instant"});
+      }
+      if (i===current) return;
+      current=i;
+      identify(i);
+      mounted.forEach((node,index)=>{
+        if (index===i) node.setAttribute("aria-current","page");
+        else node.removeAttribute("aria-current");
+      });
+      document.dispatchEvent(new Event("figure-change"));
+    } catch(error) {
+      console.error(error);
+      if (token===request && navigate) location.assign(items[i][4]);
+    } finally {
+      if(token===request) rail.removeAttribute("aria-busy");
+    }
+  }
+  window.addEventListener("popstate",()=>{
+    const i=Number(new URL(location.href).searchParams.get("figure"));
+    if(live.includes(i)) switchCard(i,false);
+  });
   function choose(i) {
     active = i;
     mounted.forEach((link,j) => link.tabIndex = j === i ? 0 : -1);

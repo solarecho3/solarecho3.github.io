@@ -94,7 +94,7 @@
   </script>
 <link rel="stylesheet" href="manual.css">
 <link rel="stylesheet" href="encounters.css">
-<link rel="stylesheet" href="deck.css"><link rel="stylesheet" href="arcana.css"></head>
+<link rel="stylesheet" href="deck.css"><link rel="stylesheet" href="arcana.css?v=swap"></head>
 <body class="atlas" data-figure="1">
   <template id="figure-plate">
     <article class="element">
@@ -442,15 +442,8 @@
       else applyEssayTag("");
     })();
   </script>
-<script>
-// The scene scripts below read data-figure as soon as they run.
-// Live pages are the cards in arcana.js that carry a page link.
-(() => {
-  const live = [1, 17];
-  const requested = Number(new URLSearchParams(location.search).get("figure"));
-  const figure = live.includes(requested) ? requested : live[Math.floor(Math.random() * live.length)];
-  document.body.dataset.figure = String(figure);
-})();
-</script>
-<script src="anatomy.js"></script><script src="ideologies/three.min.js"></script><script src="model/star.js"></script><script src="model/hyper-web.js"></script><script src="survey.js"></script><script src="model/magician-data.js"></script><script src="model/hyper-render.js"></script><script src="phase/field.js"></script><script src="phase-wave.js"></script><script src="contact.js"></script><script src="instruments.js"></script><script src="encounters.js"></script><script src="deck.js"></script><script src="arcana.js"></script></body>
+<script src="anatomy.js"></script>
+<script src="ideologies/three.min.js"></script>
+<script src="arcana.js?v=sealed3"></script>
+<script src="phase/field.js"></script><script src="phase-wave.js"></script><script src="contact.js?v=crags2"></script><script src="instruments.js"></script><script src="encounters.js"></script><script src="deck.js"></script></body>
 </html>
