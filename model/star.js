@@ -1,7 +1,7 @@
 // Route both figures through the same page and content timeline.
 (() => {
-  if (new URLSearchParams(location.search).get('figure') !== '17') return;
-  document.body.dataset.figure = '17';
+  if (new URLSearchParams(location.search).get('figure') === '17') document.body.dataset.figure = '17';
+  if (document.body.dataset.figure !== '17') return;
   document.title = 'Hyperhuman XVII — The Star · Adam Smith';
   document.querySelector('#human').setAttribute('aria-label','The Star receiving a signal and pouring light into a pool');
   const script = document.createElement('script');

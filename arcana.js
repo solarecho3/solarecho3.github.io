@@ -2,7 +2,7 @@
   // Numeral, title, symbol, optional cover, optional live page.
   const items = [
     ["0", "The Fool", "M3 30H15V37M11 26L19 16L28 18M17 15L12 9M30 5V15M25 10H35M25 32H26M31 28H32"],
-    ["I", "The Magician", "M20 20C-2 -8 -2 48 20 20C42 -8 42 48 20 20ZM20 3V12M20 28V37M16 33H24", "magician-study.png", "#top"],
+    ["I", "The Magician", "M20 20C-2 -8 -2 48 20 20C42 -8 42 48 20 20ZM20 3V12M20 28V37M16 33H24", "magician-study.png", "?figure=1#top"],
     ["II", "The High Priestess", "M5 6V34M9 6V34M31 6V34M35 6V34M24 10A11 11 0 1 0 24 30A15 15 0 0 1 24 10Z"],
     ["III", "The Empress", "M20 37V17M20 26Q4 25 5 10Q20 10 20 26ZM20 31Q36 29 35 15Q20 15 20 31ZM20 17L15 10L20 3L25 10Z"],
     ["IV", "The Emperor", "M6 34V15L20 5L34 15V34ZM6 15H34M11 18V30M17 18V30M23 18V30M29 18V30M4 34H36"],
@@ -70,7 +70,10 @@
     return node;
   }
   const rail = document.getElementById("arcana");
-  document.querySelector(".figure-title").textContent = items[current].slice(0,2).join(" · ");
+  const [number, name] = items[current];
+  document.querySelector(".figure-title").textContent = number + " · " + name;
+  document.title = "Hyperhuman " + number + " — " + name + " · Adam Smith";
+  if (current !== 1 && current !== 17) document.querySelector("#human")?.setAttribute("aria-label", name);
   // Preserve the same case, title and navigation for future scenes without
   // instantiating their canvases or exposing a route to a locked study.
   const cover = document.querySelector("#top");
@@ -109,6 +112,7 @@
   const spine = rail.parentElement;
   const toggle = document.getElementById("browse-figures");
   let savedOffset = 0;
+  let placed = false;
   function expand(open) {
     if (!open) {
       if (!rail.hidden) savedOffset = rail.scrollTop;
@@ -122,6 +126,10 @@
     rail.hidden = !open;
     if (open) {
       layout();
+      if (!placed) {
+        placed = true;
+        savedOffset = Math.max(0, current * step - (rail.clientHeight - step) / 2);
+      }
       rail.scrollTop = savedOffset;
       render();
     }
@@ -185,14 +193,13 @@
     property.textContent = variable;
     link.append(ordinal,property);
     link.setAttribute("aria-label", name + ", " + physics[i][1] + (page ? "" : " · locked"));
-    if (page) {
-      link.href = i === current ? "#top" : i === 1 ? location.pathname+"#top" : page;
-      if (i === current) link.setAttribute("aria-current", "page");
-    } else {
+    if (page) link.href = i === current ? "#top" : page;
+    else {
       link.setAttribute("role", "link");
       link.setAttribute("aria-disabled", "true");
       link.insertAdjacentHTML("beforeend", '<svg aria-hidden="true" class="lock" viewBox="0 0 10 12"><path d="M1 5H9V11H1ZM3 5V3A2 2 0 0 1 7 3V5"/></svg>');
     }
+    if (i === current) link.setAttribute("aria-current", "page");
     function show() {
       if (rail.hidden || drag || frame) return;
       preview.replaceChildren(figurePlate(i));

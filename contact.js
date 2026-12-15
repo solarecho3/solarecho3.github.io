@@ -1,5 +1,6 @@
 const canvas = document.querySelector("#human");
 const isStar = document.body.dataset.figure === "17";
+const isMagician = document.body.dataset.figure === "1";
 let starStudy = 0;
 const ctx = canvas.getContext("2d");
 const cover = document.querySelector(".chamber");
@@ -632,6 +633,11 @@ function draw(){
     }
     return;
   }
+  if (!isMagician) {
+    ctx.fillStyle = "#030509";
+    ctx.fillRect(0, 0, w, h);
+    return;
+  }
   const scale = (cyberneticFigure ? Math.min(h / 18.8, w / 14.3) : Math.min(h / 11.8, w / 10.7))
     * (1 - travel * (wide ? .35 : .08));
   const centerX = w * (wide ? .47 - .24*travel : .50 - .04*travel);
@@ -747,7 +753,7 @@ if (isStar && cover) {
   stage.addEventListener("lostpointercapture",()=>drag=null);
 }
 cover?.querySelector(".stage").addEventListener("pointermove", event => {
-  if (isStar || reducedMotion.matches || event.pointerType === "touch") return;
+  if (!isMagician || reducedMotion.matches || event.pointerType === "touch") return;
   const rect = canvas.getBoundingClientRect();
   const across = (event.clientX - rect.left) / canvas.clientWidth - .5;
   const down = (event.clientY - rect.top) / canvas.clientHeight - .5;
@@ -782,7 +788,7 @@ const layoutObserver = new ResizeObserver(queue);
 layoutObserver.observe(canvas);
 for (const frame of frames) layoutObserver.observe(frame);
 draw();
-if (cover) {
+if (cover && (isStar || isMagician)) {
   const control = document.querySelector("#motion-toggle");
   let paused = false;
   let animation = 0;
