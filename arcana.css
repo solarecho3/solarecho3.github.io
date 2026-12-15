@@ -29,3 +29,60 @@
 #arcana a:focus-visible{box-shadow:inset 0 0 0 1px #81785b}
 .figure-study{width:max-content;max-width:min(180px,44vw,48dvh)}
 .figure-study:has(img){width:min(180px,44vw,48dvh)}
+/* Element cells */
+#arcana a{box-sizing:border-box;width:min(100%,54px);margin:auto;border:1px solid color-mix(in srgb,var(--element) 26%,transparent);color:var(--element);background:#05090d}
+#arcana a[aria-disabled]{color:color-mix(in srgb,var(--element) 64%,#484345)}
+#arcana a[aria-current]{border-color:var(--element);background:#0b1a21}
+#arcana a[aria-current]::after{display:none}
+#arcana a small,#arcana a i{position:absolute;font:9px/1 var(--interface-font),monospace;letter-spacing:0;writing-mode:horizontal-tb;visibility:visible;color:inherit}
+#arcana a small{top:4px;left:3px}
+#arcana a i{bottom:3px;right:4px;font:italic 11px Georgia,serif}
+#arcana a .lock{right:3px;top:3px;left:auto;width:7px;height:8px;background:none;color:inherit}
+#arcana a svg:first-child{width:22px;height:22px}
+.figure-study{width:min(212px,52vw);max-width:52vw;padding:0}
+.figure-study:has(img){width:min(212px,52vw)}
+.element{padding:9px;text-transform:uppercase;font:10px/1.4 var(--interface-font);letter-spacing:.05em}
+.element header{display:flex;gap:12px;color:var(--element);border-bottom:1px solid #38414b;padding-bottom:6px}
+.element .domain{margin:8px 0;color:var(--element);font-size:9px}
+.element .equation{color:#cee3eb;font:italic 16px/1.5 Georgia,serif;text-transform:none;letter-spacing:0}
+.element .quantity,.element .measurement{text-transform:none;letter-spacing:0}
+.element .measurement{color:var(--element)}
+.element img{margin-top:9px;max-height:32vh;object-fit:contain}
+#survey{position:absolute;z-index:4;right:3%;top:15%;width:158px;font:11px/1.45 var(--interface-font);letter-spacing:.045em;color:#99bbc5;background:#03090ee8;border:1px solid #37505a}
+#survey summary{cursor:pointer;padding:9px;list-style:none}
+#survey summary::-webkit-details-marker{display:none}
+#survey summary:focus-visible{outline:1px solid #89deff}
+.survey-head,#channels{display:flex;justify-content:space-between}
+.survey-head{color:#89eaff;text-transform:none}
+#survey #returns{display:block;position:static;width:100%;height:auto;margin:6px 0;pointer-events:none}
+#channels{color:#71828b;border-block:1px solid #263945;padding:4px 0;margin-bottom:7px}
+#channels .lit{color:#efcb94}
+.receiving #channels .lit{color:#a2f6ff;text-shadow:0 0 7px #54cdff}
+.survey-row{display:block;white-space:pre;font-size:10px}
+#coverage::after{content:'+';float:right;color:#e8c497}
+#survey[open] #coverage::after{content:'−'}
+#survey .method{position:absolute;top:100%;right:-1px;width:min(296px,76vw);max-height:47dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:#39505c transparent;overscroll-behavior:contain;background:#050b12fa;border:1px solid #37505a;padding:12px;color:#c2d1da;letter-spacing:0;text-transform:none;line-height:1.55}
+.method p{margin:8px 0 0}
+#mutual{color:#edce97}
+@media(max-width:1000px),(max-height:620px){
+  #survey:not([open]) #returns,#survey:not([open]) .survey-row{display:none}
+  #survey:not([open]) #channels{margin:4px 0 0;padding:3px 0 0;border-bottom:0}
+  #survey{top:clamp(132px,19dvh,180px);width:132px}
+  #survey summary{padding:6px}
+}
+@media(max-width:530px){#survey{top:clamp(155px,21vh,196px)}}
+@media(max-height:580px){#survey{top:80px}#survey[open]{top:8px}}
+#survey table{border-collapse:collapse;width:100%;font:inherit;margin:8px 0}
+#survey th,#survey td{font:inherit;padding:2px;text-align:right}
+#survey th{border-bottom:1px solid #37505a;color:#9baab7}
+#survey th:first-child,#survey td:first-child{text-align:left}
+#survey tr:nth-child(even){background:#101924}
+#survey[open] .method{box-sizing:border-box}
+@media(max-width:1000px),(max-height:620px){
+  #survey:not([open]) .survey-head::after{content:"+";color:#efcb94}
+}
+
+#survey #atlas-map{display:block;position:static;width:100%;height:auto;margin:4px 0 8px}
+#arcana a i{text-transform:none}
+@media(max-height:750px){#survey[open] .method{max-height:36dvh}}
+@media(max-height:480px){#survey[open] .method{top:0;right:100%;max-height:80dvh;width:min(296px,55vw)}}

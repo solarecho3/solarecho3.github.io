@@ -24,7 +24,82 @@
     ["XX", "Judgement", "M20 37V5M14 11L20 5L26 11M9 18Q20 29 31 18M5 23Q20 38 35 23M3 12Q20 3 37 12"],
     ["XXI", "The World", "M36 20A16 16 0 1 0 4 20A16 16 0 1 0 36 20M4 20H36M20 4Q3 20 20 36Q37 20 20 4ZM7 11Q20 18 33 11M7 29Q20 22 33 29"]
   ];
+  // Each record supplies one figure page and its compact spine preview.
+  const families = {Matter:"#edbe78", Energy:"#ff866c", Information:"#83e3ff", Spacetime:"#a5a6ff", Complexity:"#83dcb7"};
+  const physics = [
+    ["Information","Quantum uncertainty","Δx","Δx Δp ≥ ℏ/2","Position spread · m"],
+    ["Information","Information theory","H","H(X) = −Σ pᵢ log₂ pᵢ","Shannon entropy · bit"],
+    ["Information","Hidden states","P","P(x|y) = P(y|x)P(x)/P(y)","Posterior probability"],
+    ["Complexity","Self-organization","λ","λ = 2π/k","Pattern spacing · m"],
+    ["Matter","Rotational symmetry","L","dL/dt = τ","Angular momentum · J s"],
+    ["Energy","Resonance","f₀","f₀ = √(k/m) / 2π","Natural frequency · Hz"],
+    ["Information","Entanglement","S","S = −Tr(ρₐ log₂ ρₐ)","Subsystem entropy · bit"],
+    ["Matter","Momentum","p","p = mv","Momentum · kg m/s"],
+    ["Energy","Binding energy","E","E = Δm c²","Binding energy · J"],
+    ["Energy","Thermal isolation","Q","Q = 0","Heat exchanged · J"],
+    ["Spacetime","Periodicity","T","T = 1/f","Period · s"],
+    ["Energy","Energy conservation","E","ΔE = 0","Isolated system · J"],
+    ["Spacetime","Reference frames","γ","γ = 1/√(1 − v²/c²)","Lorentz factor"],
+    ["Complexity","Entropy","S","S = k ln Ω","Entropy · J/K"],
+    ["Energy","Thermal equilibrium","T","T₁ = T₂","Temperature · K"],
+    ["Matter","Potential wells","U","F = −∇U","Potential energy · J"],
+    ["Complexity","Critical phenomena","ξ","ξ ∝ |T − Tc|^(−ν)","Correlation length · m"],
+    ["Energy","Electromagnetism","ν","c = λν","Frequency · Hz"],
+    ["Energy","Wave interference","φ","Δφ = 2π Δx/λ","Phase difference · rad"],
+    ["Energy","Nuclear fusion","Q","Q = Δm c²","Energy released · J"],
+    ["Matter","Phase transitions","L","Q = mL","Specific latent heat · J/kg"],
+    ["Spacetime","Cosmic expansion","H","H = ȧ/a","Expansion rate · s⁻¹"]
+  ];
+  const current = Number(document.body.dataset.figure);
+  function figurePlate(i) {
+    const [number,name,,art] = items[i];
+    const [family,domain,,equation,quantity] = physics[i];
+    const node = document.querySelector("#figure-plate").content.firstElementChild.cloneNode(true);
+    node.style.setProperty("--element",families[family]);
+    node.dataset.figure = i;
+    for (const [key,value] of Object.entries({".ordinal":number,"strong":name,".domain":family+" / "+domain,".equation":equation,".quantity":quantity})) {
+      node.querySelector(key).textContent = value;
+    }
+    if (art) {
+      const image = new Image();
+      image.alt = "";
+      image.src = "media/" + art;
+      node.querySelector(".figure-scene").append(image);
+    }
+    if (i === 1) node.querySelector(".measurement").textContent = document.getElementById("uncertainty")?.textContent || "";
+    return node;
+  }
   const rail = document.getElementById("arcana");
+  document.querySelector(".figure-title").textContent = items[current].slice(0,2).join(" · ");
+  // Preserve the same case, title and navigation for future scenes without
+  // instantiating their canvases or exposing a route to a locked study.
+  const cover = document.querySelector("#top");
+  items.forEach(([number,name,,,page],i) => {
+    const template = document.createElement("template");
+    template.id = "figure-" + String(i).padStart(2,"0");
+    const shell = cover.cloneNode(false);
+    shell.dataset.figure = i;
+    shell.dataset.state = page ? "live" : "locked";
+    const spine = rail.parentElement.cloneNode(true);
+    spine.querySelector(".figure-title").textContent = number+" · "+name;
+    const stage = cover.querySelector(".stage").cloneNode(false);
+    const scene = document.createElement("canvas");
+    scene.id = "human";
+    scene.setAttribute("aria-label",name);
+    stage.append(scene);
+    for (const selector of [".chapter",".scene-nav",".sign"]) {
+      stage.append(cover.querySelector(selector).cloneNode(true));
+    }
+    const instrumentation = document.createElement("div");
+    instrumentation.className = "figure-instruments";
+    stage.append(instrumentation);
+    const plate = document.createElement("template");
+    plate.className = "figure-description";
+    plate.content.append(figurePlate(i));
+    shell.append(spine,stage,plate);
+    template.content.append(shell);
+    document.body.append(template);
+  });
   const preview = document.createElement("div");
   preview.className = "figure-study";
   preview.hidden = true;
@@ -49,14 +124,21 @@
   function makeLink(i) {
     const [number, name, path, art, page] = items[i];
     const link = document.createElement("a");
+    const [family,,variable] = physics[i];
+    link.style.setProperty("--element",families[family]);
     link.dataset.index = i;
     link.tabIndex = i === active ? 0 : -1;
     link.draggable = false;
     link.innerHTML = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="' + path + '"/></svg>';
-    link.setAttribute("aria-label", name + (page ? "" : " · locked"));
+    const ordinal = document.createElement("small");
+    ordinal.textContent = String(i).padStart(2,"0");
+    const property = document.createElement("i");
+    property.textContent = variable;
+    link.append(ordinal,property);
+    link.setAttribute("aria-label", name + ", " + physics[i][1] + (page ? "" : " · locked"));
     if (page) {
       link.href = page;
-      if (page === "#top") link.setAttribute("aria-current", "page");
+      if (i === current) link.setAttribute("aria-current", "page");
     } else {
       link.setAttribute("role", "link");
       link.setAttribute("aria-disabled", "true");
@@ -64,16 +146,10 @@
     }
     function show() {
       if (drag || frame) return;
-      preview.textContent = number + " · " + name;
-      if (art) {
-        const image = new Image();
-        image.alt = "";
-        image.src = "media/" + art;
-        preview.prepend(image);
-      }
+      preview.replaceChildren(figurePlate(i));
       preview.style.left = spine.getBoundingClientRect().right + "px";
-      preview.style.top = Math.min(link.getBoundingClientRect().top, innerHeight * .48 - 30) + "px";
       preview.hidden = false;
+      preview.style.top = Math.max(0,Math.min(link.getBoundingClientRect().top, innerHeight-preview.offsetHeight-6))+"px";
     }
     link.onpointerenter = e => { if (e.pointerType === "mouse") show(); };
     link.onfocus = () => {
@@ -118,7 +194,7 @@
     const start = getComputedStyle(author).visibility === "hidden" ? 12 :
       Math.ceil(author.getBoundingClientRect().bottom - origin) + 14;
     const gap = Math.max(1, Math.floor(title.getBoundingClientRect().top - origin) - start - 14);
-    step = Math.min(44, Math.max(32, Math.floor(gap / 2)));
+    step = Math.min(55, Math.max(38, Math.floor(gap / 2)));
     const height = Math.min(items.length * step, gap < step ? gap : Math.floor(gap / step) * step);
     rail.style.setProperty("--step", step + "px");
     rail.style.top = start + "px";

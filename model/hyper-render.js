@@ -56,6 +56,9 @@ const cyberneticFigure = (() => {
   const daylight = {value:1}, twilight = {value:0};
   // Two 128-square layers, with the grid origin at texel (64, 32).
   // R snow, G wet soil, B pooled water, A impact from the upper table.
+  const evidence = new THREE.DataTexture(new Uint8Array(128*256*4),128,256,THREE.RGBAFormat);
+  evidence.magFilter = evidence.minFilter = THREE.LinearFilter;
+  evidence.needsUpdate = true;
   const waterPixels = new Uint8Array(128*256*4);
   const waterMap = new THREE.DataTexture(waterPixels,128,256,THREE.RGBAFormat);
   waterMap.magFilter = waterMap.minFilter = THREE.LinearFilter;
@@ -91,7 +94,7 @@ const cyberneticFigure = (() => {
   const headPose=new THREE.Quaternion();
   const source=new THREE.Vector3(), receiver=new THREE.Vector3();
   const material = new THREE.ShaderMaterial({
-    extensions:{derivatives:true},uniforms:{...opticalUniforms,neck:{value:neck},headRotation:{value:headRotation},waterMap:{value:waterMap},daylight,twilight,reach,animationClock},side:THREE.DoubleSide,
+    extensions:{derivatives:true},uniforms:{...opticalUniforms,neck:{value:neck},headRotation:{value:headRotation},evidence:{value:evidence},waterMap:{value:waterMap},daylight,twilight,reach,animationClock},side:THREE.DoubleSide,
     vertexShader:`attribute vec3 reached, pigment, corner;
       attribute float socket, terrain;
       uniform float reach;
@@ -114,7 +117,7 @@ const cyberneticFigure = (() => {
     fragmentShader:`varying vec3 tint, edge;
       varying float socketMask, terrainMask;
       varying vec3 modelPoint;
-      uniform sampler2D waterMap;
+      uniform sampler2D waterMap, evidence;
       uniform float eyeContact, animationClock, spinePulse, daylight, twilight;
       ${opticalSpace}
       float spinalPath(vec3 point) {
@@ -155,6 +158,15 @@ const cyberneticFigure = (() => {
           vec2 grid = modelPoint.xz/.009 + vec2(64.5,32.5);
           grid.y += modelPoint.y < -.22 ? 128. : 0.;
           vec4 cover = texture2D(waterMap,grid/vec2(128.,256.));
+          // Subdivide only where enough evidence has accumulated.
+          vec2 belief = texture2D(evidence,grid/vec2(128.,256.)).rg;
+          float certainty = max(belief.r,belief.g);
+          if (certainty > .05) {
+            vec3 sub = abs(fract(edge*4.+.5)-.5)/(4.*width);
+            float filaments = 1.-smoothstep(.0,.76,min(sub.x,min(sub.y,sub.z)));
+            vec3 hue = belief.r*vec3(1.,.64,.28)+belief.g*vec3(.22,.82,1.);
+            surface += hue*filaments*(1.-ink)*.46/(1.+density*10.);
+          }
           float wetness = cover.g;
           surface *= 1.-.29*wetness;
           surface += vec3(.04,.19,.27)*wetness*(.09+ink);
@@ -326,7 +338,7 @@ const cyberneticFigure = (() => {
     mark.rotation.x = Math.PI/2;
     const axis = new THREE.Vector3(0,-1,0);
     const target = new THREE.Vector3(), direction = new THREE.Vector3();
-    let lastPass = -1;
+    let lastPass = -1, received = -1;
     return (satellite,time)=>{
       const elapsed = time-[4.7,1,8.5][index];
       const pass = Math.floor(elapsed/12.8);
@@ -349,11 +361,17 @@ const cyberneticFigure = (() => {
         }
         target.set(sample.x,sample.y+.002,sample.z);
         lastPass = pass;
+        survey?.acquire(index, pass);
+
       }
       beam.position.copy(satellite.trace.position);
       direction.subVectors(target,beam.position);
       const length = direction.length();
       beam.quaternion.setFromUnitVectors(axis,direction.normalize());
+      if (age >= 1.67 && received !== pass) {
+        received = pass;
+        survey?.receive(index,target,daylight.value,length,time);
+      }
       const fade = THREE.MathUtils.smoothstep(age,0,.15)*(1-THREE.MathUtils.smoothstep(age,1.5,1.85));
       guide.scale.y = length;
       guide.material.opacity = .25*fade;
@@ -1184,6 +1202,7 @@ const cyberneticFigure = (() => {
     return {sites,plains,slopes,cloud,rain,bolt,index,end:-1};
   });
 
+  const survey = window.createSurvey?.(weather, evidence);
   // Flood inward from the boundary, lowest outlets first. Each cell gets
   // a spill elevation and a path out, even on a flat or inside a basin.
   function catchment(cell) {
@@ -1710,6 +1729,7 @@ const cyberneticFigure = (() => {
       updateSky(animationTime);
       moveInhabitants(animationTime);
       orbitSatellites(animationTime);
+      survey?.update(animationTime);
       trackSatellites(listen(ctx,w,h,animationTime));
       flyLaunch(animationTime,w,h);
       updateWeather(animationTime);
