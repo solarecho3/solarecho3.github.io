@@ -1,7 +1,7 @@
 (() => {
   // Numeral, title, symbol, optional cover, optional live page.
   const items = [
-    ["0", "The Fool", "M3 30H15V37M11 26L19 16L28 18M17 15L12 9M30 5V15M25 10H35M25 32H26M31 28H32", "fool-study.png"],
+    ["0", "The Fool", "M3 30H15V37M11 26L19 16L28 18M17 15L12 9M30 5V15M25 10H35M25 32H26M31 28H32", "fool-study.png","?figure=0#top"],
     ["I", "The Magician", "M20 20C-2 -8 -2 48 20 20C42 -8 42 48 20 20ZM20 3V12M20 28V37M16 33H24", "magician-study.png", "?figure=1#top"],
     ["II", "The High Priestess", "M5 6V34M9 6V34M31 6V34M35 6V34M24 10A11 11 0 1 0 24 30A15 15 0 0 1 24 10Z"],
     ["III", "The Empress", "M20 37V17M20 26Q4 25 5 10Q20 10 20 26ZM20 31Q36 29 35 15Q20 15 20 31ZM20 17L15 10L20 3L25 10Z"],
@@ -53,7 +53,9 @@
   // Resolve the card once, before the scene and the shared UI start.
   const live = items.map((item,i)=>item[4] ? i : -1).filter(i=>i>=0);
   const url = new URL(location.href);
-  const requested = Number(url.searchParams.get("figure") ?? history.state?.figure);
+  // Draw afresh on every visit and reload. Only history traversal restores a card.
+  const traversal = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
+  const requested = traversal ? history.state?.figure : undefined;
   let current = live.includes(requested) ? requested : live[Math.floor(Math.random()*live.length)];
   document.body.dataset.figure = String(current);
   // Keep Back/Forward deterministic even when a random landing is evicted.
@@ -62,6 +64,7 @@
   // Fetch each scene only on first use. Keep the outgoing scene alive
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
+    0: ["model/fool-data.js","model/fool.js"],
     1: ["model/hyper-web.js","model/magician-data.js?v=palms3","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=signal4"],
     17: ["model/star-data.js?v=palms3","model/star.js?v=palms3"]
   };
@@ -102,7 +105,7 @@
     document.body.dataset.figure=String(i);
     document.querySelector(".figure-title").textContent=number+" · "+name;
     document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
-    document.querySelector("#human").setAttribute("aria-label",i===17 ?
+    document.querySelector("#human").setAttribute("aria-label",i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
       "The Star receiving a signal and pouring light into a pool" :
       "The Magician reaching toward a singularity above a terrain table");
   }
@@ -454,7 +457,7 @@
   }
   const intro = new AbortController();
   const dismiss = setTimeout(()=>{intro.abort();expand(false)},3000);
-  for(const event of ["pointerdown","wheel","keydown","focusin"]) {
+  for(const event of ["pointerenter","pointermove","pointerdown","touchstart","wheel","keydown","focusin"]) {
     spine.addEventListener(event,()=>{clearTimeout(dismiss);intro.abort()}, {signal:intro.signal,passive:true});
   }
 

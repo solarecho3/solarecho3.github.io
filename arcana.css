@@ -9,13 +9,13 @@
 #browse-figures span{position:absolute;top:20%;left:50%;font:20px/1 Arial;transform:translate(-50%,-50%)}
 #browse-figures[aria-expanded=true] span{transform:translate(-50%,-50%) rotate(180deg)}
 .spine:has(#browse-figures[aria-expanded=true])::after{
-  content:"";position:absolute;inset:0 auto 0 100%;width:var(--fold);pointer-events:none;
+  content:"";position:absolute;inset:0 auto 0 100%;width:var(--fold);box-sizing:border-box;pointer-events:none;
   background:linear-gradient(90deg,#080809,#0c0c0f 45%,#09090b);
   border-left:1px solid #514a3b;border-right:4px double #9e845a;
 }
 #arcana[hidden],.figure-study[hidden],#browse-figures[aria-expanded=false] ~ .figure-cue{display:none}
 #arcana{
-  position:absolute;left:calc(100% + 1px);width:var(--fold);z-index:1;
+  position:absolute;left:calc(100% + 1px);width:calc(var(--fold) - 5px);z-index:1;
   display:block;padding:0;margin:0;overflow:auto;overflow-anchor:none;
   touch-action:pan-y;user-select:none;scrollbar-width:none;overscroll-behavior:contain;
 }
