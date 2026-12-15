@@ -576,7 +576,7 @@ function projectVision(age){
   lensView.render(age);
 }
 
-function magicianMarks(x,y,size,travel,charge,clock,w,h) {
+function magicianMarks(x,y,size,travel,charge,w,h) {
   if(travel>=1 || !size)return;
   ctx.save();
   ctx.globalAlpha=1-travel;
@@ -613,17 +613,6 @@ function magicianMarks(x,y,size,travel,charge,clock,w,h) {
   ctx.fillText("I    THE MAGICIAN",11,19);
   const strokes=new Path2D("M0 30H157 M17 43L26 61L35 43ZM20 49H32 M50 63L59 43L68 63ZM48 52H70 M85 43H103L85 63H103ZM117 43L139 63V43L117 63Z");
   ctx.stroke(strokes);
-  ctx.translate(44,126);
-  for(const radius of [7,13,29,40]){
-    ctx.beginPath();ctx.arc(0,0,radius,0,tau);ctx.stroke();
-  }
-  for(let i=0;i<24;i++){
-    ctx.rotate(tau/24);
-    ctx.beginPath();ctx.moveTo(i%3 ? 36 : 13,0);ctx.lineTo(43,0);ctx.stroke();
-  }
-  ctx.rotate(clock*tau/40);
-  ctx.fillStyle="#86ebff";
-  ctx.fillRect(27,-1.5,3,3);
   ctx.restore();
 }
 
@@ -690,7 +679,7 @@ function draw(){
   const ringScale = cyberneticFigure ? cyberneticFigure.sceneScale(w,scale) : scale;
   const ringY = cyberneticFigure ? centerY - .2*scale + 7.6*ringScale
     : h * .88 * (1 - travel) + (centerY + 4 * scale) * travel;
-  magicianMarks(centerX+.51*ringScale,centerY-5.55*ringScale,ringScale,travel,charge,moving?motionTime:0,w,h);
+  magicianMarks(centerX+.51*ringScale,centerY-5.55*ringScale,ringScale,travel,charge,w,h);
   for(let i=0;i<64;i++) {
     const t=i/63;
     ring(centerX,ringY,(2+t*3.45)*ringScale,(.27+t*.58)*ringScale,
