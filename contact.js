@@ -794,7 +794,7 @@ if (cover) {
     control.hidden = reducedMotion.matches;
     control.textContent = paused ? "▶" : "Ⅱ";
     control.setAttribute("aria-label", paused ? "Play wireframe motion" : "Pause wireframe motion");
-    const run = !paused && !reducedMotion.matches && !document.hidden && !document.getElementById("arcana")?.open;
+    const run = !paused && !reducedMotion.matches && !document.hidden;
     if (run && !animation) animation = requestAnimationFrame(tick);
     if (!run) {
       cancelAnimationFrame(animation);
@@ -805,7 +805,6 @@ if (cover) {
   control.addEventListener("click", () => { paused = !paused; syncMotion(); });
   reducedMotion.addEventListener("change", syncMotion);
   document.addEventListener("visibilitychange", syncMotion);
-  document.addEventListener("arcana-change", syncMotion);
   syncMotion();
 
   // The hidden menu starts individual encounters on the live animation clock.
