@@ -475,7 +475,6 @@ rareSky.set(2,{duration:31,draw(w,h,age) {
 // DOM stays in place, retaining its scroll, selection and keyboard focus.
 function createLens() {
   const renderer=new THREE.WebGLRenderer({alpha:false,antialias:false});
-  const portrait=phaseWave(renderer);
   const layer=renderer.domElement;
   layer.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:990;touch-action:none;cursor:pointer";
   layer.setAttribute("aria-hidden","true");
@@ -484,60 +483,7 @@ function createLens() {
   const texture=new THREE.CanvasTexture(page);
   texture.minFilter=texture.magFilter=THREE.LinearFilter;
   texture.generateMipmaps=false;
-  const scene=new THREE.Scene(), camera=new THREE.Camera();
-  const uniforms={image:{value:texture},shape:{value:new THREE.Vector2()},phase:{value:0},depth:{value:0}};
-  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
-    uniforms,
-    vertexShader:`varying vec2 coord;
-      void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-    fragmentShader:`
-      uniform sampler2D image;
-      uniform vec2 shape;
-      uniform float depth,phase;
-      varying vec2 coord;
-      const float tau=6.2831853;
-      vec3 spectrum(float h){return .57+.43*cos(tau*(h+vec3(0.,.67,.33)));}
-      float hash(vec2 p){return fract(sin(dot(p,vec2(41.7,113.5)))*43758.54);}
-      void main(){
-        vec2 p=(coord-.5)*shape;
-        float r=length(p), a=atan(p.y,p.x);
-        float t=phase*.36;
-        float inv=1./(.11+r);
-        float twist=depth*depth*(inv*1.1+.38*sin(t)+.18*sin(8.*r-t));
-        float phi=a+twist;
-        float radius=r*(1.+depth*depth*(.48+2.7*depth));
-        radius*=1.+.032*depth*sin(7.*phi+12.*r+t);
-        vec2 sampleAt=.5+radius*vec2(cos(phi),sin(phi))/shape;
-        vec2 rim=abs(sampleAt-.5);
-        float mask=1.-smoothstep(.46,.502,max(rim.x,rim.y));
-        vec2 fringe=vec2(cos(phi),sin(phi))*.003*depth;
-        vec3 world=vec3(texture2D(image,sampleAt+fringe).r,texture2D(image,sampleAt).g,texture2D(image,sampleAt-fringe).b);
-        world=mix(world,max(world.r,max(world.g,world.b))*spectrum(phi/tau+radius-t*.2),.68*depth);
-        vec3 light=world*mask*(1.-smoothstep(.77,1.,depth));
-        // Light paths curve into an annulus. Each octave has a different winding.
-        float dissolve=smoothstep(.02,.83,depth);
-        float spiral=a+log(r+.022)*1.52+t;
-        float lobe=sin(spiral*7.+t*.7);
-        float strand=sin(spiral*11.-r*24.-t*1.3);
-        float band=log(r+.035)*18.+lobe*1.6+strand*.49-2.*t;
-        float lace=pow(.5+.5*cos(band*3.),16.);
-        float filaments=.5+.5*cos(spiral*21.+strand*2.+t);
-        float haze=.5+.5*sin(band);
-        float iris=.109+.014*sin(a*7.+t)+.008*sin(13.*a-2.*t);
-        float edge=abs(r-iris);
-        float ring=.003/(edge+.003);
-        float gate=smoothstep(iris-.025,iris+.008,r);
-        vec3 dye=spectrum(spiral/tau+.14*strand+r*.85-.17*t);
-        vec3 dust=dye*(.08+.32*lace+.12*filaments)*haze*(.45+.25*lobe)*inv;
-        vec2 cell=vec2(a*672./tau,log(.02+r)*87.+phase*8.);
-        float star=step(.965,hash(floor(cell)))*(1.-smoothstep(.06,.45,length(fract(cell)-.5)));
-        dust+=star*spectrum(spiral/tau+t*.3)*.86;
-        float quiet=smoothstep(7.1,9.4,phase)*(1.-smoothstep(22.7,25.,phase));
-        vec3 field=(dust*gate+ring*(.28+.9*spectrum(a/tau+t*.22)))*dissolve*(1.-.79*quiet);
-        light+=field+vec3(.006,.012,.026);
-        gl_FragColor=vec4(light,1.);
-      }`
-  })));
+  const portrait=phaseWave(renderer,texture);
   let lastScroll, lastWidth, lastHeight;
   function writePage(w,h) {
     ink.clearRect(0,0,w,h);
@@ -579,7 +525,7 @@ function createLens() {
   }
   function render(age) {
     const w=innerWidth,h=innerHeight;
-    const amount=ease((age-3.5)/7)*(1-ease((age-22)/7));
+    const amount=ease((age-3.5)/5)*(1-ease((age-23.5)/5.5));
     if(!layer.isConnected) {
       document.dispatchEvent(new Event("transcend-start"));
       document.body.append(layer);
@@ -590,7 +536,6 @@ function createLens() {
       renderer.setSize(Math.round(w*scale),Math.round(h*scale),false);
       page.width=plate.width=w;
       page.height=plate.height=h;
-      uniforms.shape.value.set(w/Math.min(w,h),h/Math.min(w,h));
       lastScroll=null;
       lastWidth=w;lastHeight=h;
     }
@@ -604,11 +549,8 @@ function createLens() {
       paint.drawImage(plate,0,0);
       texture.needsUpdate=true;
     }
-    uniforms.depth.value=amount;
-    uniforms.phase.value=age;
-    layer.style.opacity=String(ease((age-3.5)/3)*(1-ease((age-26)/3)));
-    renderer.render(scene,camera);
-    portrait(age,w,h);
+    layer.style.opacity=String(ease((age-3.5)/1.1)*(1-ease((age-27.9)/1.1)));
+    portrait(age,w,h,amount);
   }
   layer.onclick=cancelTranscendence;
   return {render,hide(){

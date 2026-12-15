@@ -1,13 +1,16 @@
 // Transcendence uses the same punctured-square fields as Phase Portraits.
 // The interpolations and standing waves are visual additions.
-function phaseWave(renderer) {
+function phaseWave(renderer,texture) {
   const T=THREE, scene=new T.Scene();
   const camera=new T.OrthographicCamera(-1,1,1,-1,.1,20);
   camera.position.z=5;
-  const N=160, W=N+1, count=W*W;
+  const N=320, W=N+1, count=W*W;
   const xy=new Float32Array(3*count),faces=[],valid=new Uint8Array(count);
+  // Sample beyond the original square for overscan, concentrating vertices
+  // near the puncture where higher-order contours change most quickly.
+  const axis=x=>x*(.52+1.08*Math.abs(x));
   for(let i=0;i<count;i++){
-    const u=2*(i%W)/N-1,v=2*Math.floor(i/W)/N-1;
+    const u=axis(2*(i%W)/N-1),v=axis(2*Math.floor(i/W)/N-1);
     xy[3*i]=u; xy[3*i+1]=v;
     valid[i]=Math.hypot(u,v)>=.022;
     if(i%W && i>=W){
@@ -26,7 +29,7 @@ function phaseWave(renderer) {
     let peak=0;
     for(let i=0;i<count;i++){
       const v=field(xy[3*i],xy[3*i+1]);
-      if(Number.isFinite(v)) peak=Math.max(peak,Math.abs(v));
+      if(Number.isFinite(v) && Math.abs(xy[3*i])<=1 && Math.abs(xy[3*i+1])<=1) peak=Math.max(peak,Math.abs(v));
       values[i]=valid[i]?v:0;
     }
     for(let i=0;i<count;i++) values[i]/=peak;
@@ -34,16 +37,18 @@ function phaseWave(renderer) {
     fields.set(n,attr);
     return attr;
   }
-  const uniforms={mixing:{value:0},clock:{value:0},presence:{value:0}};
-  const material=new T.ShaderMaterial({
-    uniforms,side:T.DoubleSide,transparent:true,depthWrite:true,extensions:{derivatives:true},
-    vertexShader:`
+  const uniforms={mixing:{value:0},clock:{value:0},presence:{value:0},image:{value:texture}};
+  // The fragments of the page and the final mesh share a single displacement.
+  const deform=`
+      uniform float presence;
+      varying vec2 pageUV;
       attribute float first,second;
       uniform float mixing,clock;
       varying vec3 coord;
       varying float level;
       void main(){
         vec2 p=position.xy;
+        pageUV=p*.5+.5;
         float phi=mix(first,second,mixing);
         float r=length(p);
         float a=atan(p.y,p.x);
@@ -52,10 +57,16 @@ function phaseWave(renderer) {
                     +.31*cos(12.57*p.x+3.*t)*sin(12.57*p.y)+.16*sin(25.*r-5.*t);
         level=phi+.018*modes;
         coord=vec3(p,.59*level);
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(coord,1.);
-      }`,
+        vec4 sheet=projectionMatrix*modelViewMatrix*vec4(coord,1.);
+        gl_Position=mix(vec4(p,0.,1.),sheet,presence);
+  `;
+  const material=new T.ShaderMaterial({
+    uniforms,side:T.DoubleSide,depthWrite:true,extensions:{derivatives:true},
+    vertexShader:deform+'}',
     fragmentShader:`
       uniform float clock,presence;
+      uniform sampler2D image;
+      varying vec2 pageUV;
       varying vec3 coord;
       varying float level;
       float line(float x,float width){
@@ -71,42 +82,72 @@ function phaseWave(renderer) {
         vec2 grid=coord.xy*20.;
         vec2 marks=abs(fract(grid+.5)-.5)/max(fwidth(grid),vec2(.00001));
         float mesh=1.-smoothstep(0.,1.,min(marks.x,marks.y));
-        float edge=line(1.-max(abs(coord.x),abs(coord.y)),1.65);
+
         float crest=pow(.5+.5*cos(17.*level-clock*3.14),9.);
         vec3 col=vec3(.008,.016,.059)+tint*(.06+.25*abs(level))*light;
         col+=tint*(.47+.31*abs(level)+.5*crest)*iso;
-        col+=vec3(.13,.25,.32)*mesh*.63+vec3(.36,.67,.81)*edge;
+        col+=vec3(.13,.25,.32)*mesh*.63;
         col+=vec3(.09,.21,.24)*max(line(coord.x,1.),line(coord.y,1.));
         col+=vec3(1.,.82,.38)*line(level,1.45);
-        gl_FragColor=vec4(col,presence);
+        float border=smoothstep(1.,1.12,max(abs(coord.x),abs(coord.y)));
+        vec3 page=mix(texture2D(image,pageUV).rgb,vec3(.006,.016,.035),border);
+        float dissolve=smoothstep(.04,.39,presence);
+        float weave=smoothstep(.39,.93,presence);
+        vec3 base=mix(page,vec3(.006,.016,.035),dissolve);
+        gl_FragColor=vec4(mix(base,col,weave),1.);
       }`
   });
   const sheet=new T.Mesh(grid,material);
   scene.add(sheet);
+  const samples=new T.BufferGeometry();
+  samples.setAttribute("position",grid.attributes.position);
+  const motes=new T.Points(samples,new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    vertexShader:deform+`
+      float seed=fract(sin(dot(position.xy,vec2(113.4,319.7)))*32761.);
+      float lift=sin(3.14159265*presence);
+      float drift=lift*lift*.077*seed;
+      gl_Position.xy+=drift*vec2(cos(7.*a+t+seed*6.),sin(4.*a-t+seed*6.));
+      gl_Position.z-=.004+drift;
+      gl_PointSize=1.6+2.2*seed*lift;
+    }`,
+    fragmentShader:`
+      uniform float presence;
+      uniform sampler2D image;
+      varying vec2 pageUV;
+      varying float level;
+      void main(){
+        float glow=1.-smoothstep(.04,.5,length(gl_PointCoord-.5));
+        vec3 c=texture2D(image,pageUV).rgb*(1.-smoothstep(.5,.56,max(abs(pageUV.x-.5),abs(pageUV.y-.5))));
+        vec3 ink=mix(vec3(.09,.68,1.),vec3(1.,.18,.46),smoothstep(-.18,.18,level));
+        float gain=smoothstep(.01,.27,presence)*(1.-smoothstep(.66,1.,presence));
+        gl_FragColor=vec4(2.1*c+ink*(.14+.38*presence),gain*glow);
+      }`
+  }));
+  scene.add(motes);
   let order=0;
-  return (age,w,h)=>{
-    const presence=ease((age-7.1)/2.3)*(1-ease((age-22.7)/2.3));
-    if(!presence) return;
+  return (age,w,h,presence)=>{
     const progress=Math.min(12,Math.max(0,age-10));
     const n=1+Math.floor(progress);
     if(n!==order){
       grid.setAttribute("first",sample(n));
       grid.setAttribute("second",sample(Math.min(n+1,13)));
+      samples.setAttribute("first",grid.attributes.first);
+      samples.setAttribute("second",grid.attributes.second);
       order=n;
     }
     uniforms.mixing.value=ease(progress-Math.floor(progress));
     uniforms.clock.value=age-7;
     uniforms.presence.value=presence;
-    const aspect=w/h, extent=1.49;
-    camera.right=extent*Math.max(1,aspect);
-    camera.top=extent*Math.max(1,1/aspect);
+    // Move the camera inside the square so its contours run past the frame.
+    const aspect=w/h;
+    camera.right=Math.min(.78,.57*aspect);
+    camera.top=camera.right/aspect;
     camera.left=-camera.right; camera.bottom=-camera.top;
     camera.updateProjectionMatrix();
-    sheet.rotation.set(-.78+.16*Math.sin(age*.63),0,.29*(age-10)-.36,"XYZ");
-    sheet.scale.setScalar(.22+.78*presence);
-    renderer.autoClear=false;
-    renderer.clearDepth();
+    sheet.rotation.set(-.59+.12*Math.sin(age*.63),0,.32*Math.sin(.38*age),"XYZ");
+    motes.rotation.copy(sheet.rotation);
+    motes.visible=presence<1;
     renderer.render(scene,camera);
-    renderer.autoClear=true;
   };
 }
