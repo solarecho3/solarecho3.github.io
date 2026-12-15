@@ -25,13 +25,13 @@
   -webkit-user-drag:none;box-sizing:border-box;color:var(--element);
 }
 #arcana a::before{content:"";position:absolute;inset:0 6px auto;height:1px;background:#99826240}
-#arcana a[aria-disabled]{color:color-mix(in srgb,var(--element) 13%,#444345);cursor:grab;background:transparent}
+#arcana a[aria-disabled]{color:color-mix(in srgb,var(--element) 13%,#444345);cursor:pointer;background:transparent}
 #arcana a[aria-disabled] :is(small,i){opacity:.78}
 #arcana a[aria-current]{background:linear-gradient(90deg,#71e6ff22,transparent);box-shadow:inset 2px 0 var(--element)}
 #arcana:not(.scrolling) a[href]:hover,#arcana a[href]:focus-visible{color:var(--element);background-color:#cdb47512}
 #arcana:not(.scrolling) a[aria-disabled]:is(:hover,:focus-visible){color:#898779}
 #arcana a:focus-visible{outline:1px solid #81785b;outline-offset:-1px}
-#arcana.dragging a[aria-disabled]{cursor:grabbing}
+#arcana,#arcana a{cursor:pointer}
 #arcana svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.4;fill:none;pointer-events:none}
 #arcana a .lock{position:absolute;right:5px;top:5px;width:7px;height:8px;stroke-width:1.15;color:inherit}
 #arcana a small,#arcana a i{position:absolute;font:9px/1 var(--interface-font),monospace;letter-spacing:0;writing-mode:horizontal-tb;color:inherit}
@@ -52,7 +52,7 @@
 .element .equation{color:#cee3eb;font:italic 16px/1.5 Georgia,serif;text-transform:none;letter-spacing:0}
 .element .quantity,.element .measurement{text-transform:none;letter-spacing:0}
 .element .measurement{color:var(--element)}
-.element img{margin-top:9px;max-height:32vh;object-fit:contain}
+.element img{margin-top:9px;aspect-ratio:31/17;object-fit:cover}
 #arcana a i{text-transform:none}
 #survey{
   position:fixed;left:var(--spine-width);top:0;z-index:4;pointer-events:none;

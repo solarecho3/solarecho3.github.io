@@ -18,7 +18,7 @@
     ["XIV", "Temperance", "M3 6H19L15 15H7ZM21 25H37L33 34H25ZM11 15Q11 25 21 25M29 25Q29 15 19 15M11 17L29 23"],
     ["XV", "The Devil", "M5 5L11 12H29L35 5M10 12L20 35L30 12M4 25L20 5L36 25ZM20 12V24"],
     ["XVI", "The Tower", "M9 35L12 12L18 16L24 10L28 15L31 35ZM23 3L16 21H23L18 32M4 12L8 16M36 12L32 16"],
-    ["XVII", "The Star", "M20 1L23 16L39 20L23 23L20 39L17 23L1 20L17 16ZM7 7L15 15M25 25L33 33M7 33L15 25M25 15L33 7", "star-study.png"],
+    ["XVII", "The Star", "M20 1L23 16L39 20L23 23L20 39L17 23L1 20L17 16ZM7 7L15 15M25 25L33 33M7 33L15 25M25 15L33 7", "star-study.png","?figure=17#top"],
     ["XVIII", "The Moon", "M25 4A16 16 0 1 0 25 36A19 19 0 0 1 25 4ZM25 20H37M31 14V26"],
     ["XIX", "The Sun", "M29 20A9 9 0 1 0 11 20A9 9 0 1 0 29 20M20 2V8M20 32V38M2 20H8M32 20H38M7 7L11 11M29 29L33 33M7 33L11 29M29 11L33 7"],
     ["XX", "Judgement", "M20 37V5M14 11L20 5L26 11M9 18Q20 29 31 18M5 23Q20 38 35 23M3 12Q20 3 37 12"],
@@ -66,7 +66,7 @@
       image.src = "media/" + art;
       node.querySelector(".figure-scene").append(image);
     }
-    if (i === 1) node.querySelector(".measurement").textContent = document.getElementById("uncertainty")?.textContent || "";
+    if (i === 1 && current === 1) node.querySelector(".measurement").textContent = document.getElementById("uncertainty")?.textContent || "";
     return node;
   }
   const rail = document.getElementById("arcana");
@@ -186,7 +186,7 @@
     link.append(ordinal,property);
     link.setAttribute("aria-label", name + ", " + physics[i][1] + (page ? "" : " · locked"));
     if (page) {
-      link.href = page;
+      link.href = i === current ? "#top" : i === 1 ? location.pathname+"#top" : page;
       if (i === current) link.setAttribute("aria-current", "page");
     } else {
       link.setAttribute("role", "link");

@@ -1,5 +1,5 @@
 const cyberneticFigure = (() => {
-  if (typeof THREE === 'undefined') return null;
+  if (document.body.dataset.figure === '17' || typeof THREE === 'undefined') return null;
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({alpha:true, antialias:true});

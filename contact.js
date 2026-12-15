@@ -1,4 +1,6 @@
 const canvas = document.querySelector("#human");
+const isStar = document.body.dataset.figure === "17";
+let starStudy = 0;
 const ctx = canvas.getContext("2d");
 const cover = document.querySelector(".chamber");
 const frames = [...document.querySelectorAll("main > section.manual")];
@@ -119,7 +121,11 @@ function drawLeads(originX, originY, width, height, pulseTime, pulseColor, scale
     } else {
       const y = clamp(originY + 35, Math.max(12, top + 12), Math.min(height - 12, bottom - 12)) + offset;
       const gutter = Math.max(3, left - 24 - Math.abs(offset) * .4);
-      if (gutter > originX + 3*scale) {
+      if (isStar && gutter > originX + 28) {
+        const rail = Math.min(height-10,originY+1.12*scale)+offset;
+        const elbow = Math.min(gutter-5,originX+1.15*scale);
+        points = [[originX,originY],[elbow,rail],[gutter,rail],[gutter,y],[left+1,y]];
+      } else if (gutter > originX + 3*scale) {
         // Lift the cable bundle over the skull and bring it into the frame at a right angle.
         const rail = Math.max(24, originY - 3.5*scale) + offset;
         const entry = clamp(rail, Math.max(12,top+12)+offset, Math.min(height-12,bottom-12)+offset);
@@ -616,6 +622,16 @@ function draw(){
   const phase = document.body.dataset.encounter;
   const travel = reducedMotion.matches ? Number(!cover || Boolean(phase && phase !== "top")) : scroll * scroll * (3 - 2 * scroll);
   const wide = innerWidth > 860;
+  if (isStar) {
+    if (!window.starScene) return;
+    const seconds = reducedMotion.matches ? 5.6 : motionTime;
+    const impact = window.starScene.draw(ctx,w,h,seconds,travel,wide,yaw+.21,pitch,starStudy);
+    if (impact && frames.length) {
+      const pulse = seconds % 12 - 5.95;
+      drawLeads(impact.x,impact.y,w,h,pulse,"#ff62dd",impact.scale);
+    }
+    return;
+  }
   const scale = (cyberneticFigure ? Math.min(h / 18.8, w / 14.3) : Math.min(h / 11.8, w / 10.7))
     * (1 - travel * (wide ? .35 : .08));
   const centerX = w * (wide ? .47 - .24*travel : .50 - .04*travel);
@@ -713,8 +729,25 @@ function draw(){
 }
 let frame=0;
 function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
+if (isStar && cover) {
+  const stage = cover.querySelector(".stage");
+  let drag;
+  stage.style.touchAction="pan-y";
+  stage.addEventListener("pointerdown",e=>{
+    if (e.button || e.target.closest("a,button,nav,video,input")) return;
+    drag = [e.clientX,e.clientY,yaw,pitch,e.pointerId];
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove",e=>{
+    if (!drag || drag[4]!==e.pointerId) return;
+    yaw = drag[2]+(drag[0]-e.clientX)*.007;
+    pitch = Math.max(-1.32, Math.min(1.32,drag[3]+(e.clientY-drag[1])*.006));
+    queue();
+  });
+  stage.addEventListener("lostpointercapture",()=>drag=null);
+}
 cover?.querySelector(".stage").addEventListener("pointermove", event => {
-  if (reducedMotion.matches || event.pointerType === "touch") return;
+  if (isStar || reducedMotion.matches || event.pointerType === "touch") return;
   const rect = canvas.getBoundingClientRect();
   const across = (event.clientX - rect.left) / canvas.clientWidth - .5;
   const down = (event.clientY - rect.top) / canvas.clientHeight - .5;
@@ -784,7 +817,7 @@ if (cover) {
   // The hidden menu starts individual encounters on the live animation clock.
   const menu = document.createElement("div");
   menu.setAttribute("role","group");
-  menu.setAttribute("aria-label","Deep time");
+  menu.setAttribute("aria-label",isStar ? "Star studies" : "Deep time");
   menu.style.cssText="position:fixed;right:4vw;bottom:10vh;z-index:1000;padding:6px;background:#030912f5;border:1px solid #447286";
   menu.style.maxHeight="78dvh";
   menu.style.overflowY="auto";
@@ -792,6 +825,11 @@ if (cover) {
   document.body.append(menu);
   function trigger(kind) {
     menu.hidden=true;
+    if (isStar) {
+      starStudy=kind;
+      queue();
+      return;
+    }
     if (kind===7) {
       document.dispatchEvent(new Event("soundtrack"));
       return;
@@ -804,7 +842,7 @@ if (cover) {
     }
     queue();
   }
-  const labels=["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
+  const labels=isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
   labels.forEach((label,i)=>{
     const button=document.createElement("button");
     button.type="button";
@@ -819,7 +857,7 @@ if (cover) {
     if (event.key.toLowerCase()==="d") menu.hidden=!menu.hidden;
     else if (event.key==="Escape" && !menu.hidden) menu.hidden=true;
     else if (event.key==="Escape" && encounterAge(6,motionTime,32)>=0) cancelTranscendence();
-    else if (/^[1-8]$/.test(event.key)) trigger(Number(event.key)-1);
+    else if (/^[1-8]$/.test(event.key) && (!isStar || (!menu.hidden && Number(event.key)<=labels.length))) trigger(Number(event.key)-1);
     else return;
     event.preventDefault();
   });
