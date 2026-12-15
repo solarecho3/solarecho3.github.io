@@ -1764,7 +1764,7 @@ function makeMagician(body,T,decode,state) {
   const raw=new Int16Array(decode(body.pos));
   const contact=new Float32Array(raw.length),rest=new Float32Array(raw.length);
   const skull=new Float32Array(raw.length/3),spine=new Float32Array(skull.length);
-  const fit=p=>p.multiplyScalar(.84).add(new T.Vector3(.018,-.014,-.185));
+  const fit=p=>p.multiplyScalar(.74).add(new T.Vector3(.018,-.026,-.185));
   const neck=fit(new T.Vector3(-.012,.269,-.069));
   const eyes=[[-.084,.335,.015],[-.037,.336,.057]].map(q=>fit(new T.Vector3(...q)));
   const tip=new T.Vector3(0,-1,0);
