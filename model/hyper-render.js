@@ -1380,7 +1380,8 @@ const cyberneticFigure = (() => {
   const glowTint = new THREE.Color();
   // E cycles the seven optics. A direct link can also select a starting style.
   const optics = ["slit","iris","array","human","prism","eclipse","sphere"];
-  let optic = Math.max(0,optics.indexOf(new URLSearchParams(location.search).get("eyes")));
+  let optic = optics.indexOf(new URLSearchParams(location.search).get("eyes"));
+  if (optic < 0) optic = optics.indexOf("array");
   document.addEventListener("keydown",event=>{
     if (event.key.toLowerCase()!=="e" || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
         event.target.closest?.("input,textarea,select,[contenteditable]")) return;
