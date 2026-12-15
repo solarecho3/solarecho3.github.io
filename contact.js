@@ -648,10 +648,16 @@ if (cover) {
   menu.setAttribute("role","group");
   menu.setAttribute("aria-label","Deep time");
   menu.style.cssText="position:fixed;right:4vw;bottom:10vh;z-index:1000;padding:6px;background:#030912f5;border:1px solid #447286";
+  menu.style.maxHeight="78dvh";
+  menu.style.overflowY="auto";
   menu.hidden=true;
   document.body.append(menu);
   function trigger(kind) {
     menu.hidden=true;
+    if (kind===7) {
+      document.dispatchEvent(new Event("soundtrack"));
+      return;
+    }
     triggeredAt.set(kind,motionTime);
     if (paused) {
       paused=false;
@@ -659,7 +665,7 @@ if (cover) {
     }
     queue();
   }
-  const labels=["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence"];
+  const labels=["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
   labels.forEach((label,i)=>{
     const button=document.createElement("button");
     button.type="button";
@@ -673,7 +679,7 @@ if (cover) {
         event.target.closest("input,textarea,select,[contenteditable]")) return;
     if (event.key.toLowerCase()==="d") menu.hidden=!menu.hidden;
     else if (event.key==="Escape" && !menu.hidden) menu.hidden=true;
-    else if (/^[1-7]$/.test(event.key)) trigger(Number(event.key)-1);
+    else if (/^[1-8]$/.test(event.key)) trigger(Number(event.key)-1);
     else return;
     event.preventDefault();
   });

@@ -1,0 +1,67 @@
+.atlas #deck {
+  position:absolute;
+  bottom:3%;
+  left:calc(2% + 196px);
+  z-index:8;
+  font:10px/1.35 var(--interface-font);
+  text-transform:uppercase;
+  color:#aae5f5;
+}
+#deck button {
+  background:#05070bf5;
+  border:1px solid var(--seam);
+  color:inherit;
+  font:inherit;
+  cursor:pointer;
+  text-transform:inherit;
+  padding:0;
+}
+#deck button:hover, #deck button:focus-visible {color:white;border-color:#ce91de}
+#deck .transport {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  height:48px;
+  padding:0 12px 0 0;
+  text-align:left;
+  letter-spacing:.05em;
+}
+#deck .transport svg {width:42px;height:100%;padding:13px;box-sizing:border-box;border-right:1px solid #284452}
+#deck .artist {display:block;color:#ba9bc9;font-size:9px;margin-top:2px}
+#deck .meter {display:flex;gap:2px;align-items:center;height:17px;margin-left:4px}
+#deck .meter i {width:1px;height:var(--h);background:currentColor}
+#deck .meter i:nth-child(odd) {color:#de8be7}
+@media(prefers-reduced-motion:no-preference){
+  #deck.playing i {animation:vu .68s ease-in-out infinite alternate;animation-delay:var(--d)}
+  @keyframes vu {from{transform:scaleY(.25)}to{transform:scaleY(1.2)}}
+}
+#deck .screen {
+  position:absolute;
+  bottom:55px;
+  left:0;
+  width:min(360px,76vw);
+  background:#030913;
+  border:1px solid var(--seam);
+  box-shadow:0 0 26px #02080fc9;
+}
+#deck iframe {width:100%;height:max(200px, min(202.5px,42.75vw));display:block;border:0}
+#deck .rail {display:flex;align-items:center;gap:8px;padding-left:10px}
+#deck .rail a {color:#acd7e5;font-size:10px;text-decoration:underline}
+#deck .rail button {margin-left:auto;width:44px;height:40px;font-size:17px;border:0}
+#deck .status {color:#e8b3d5;font-size:10px}
+#deck .status:not(:empty) {padding:10px}
+@media(max-width:585px){
+  .atlas #deck {left:2%;bottom:calc(3% + 57px)}
+  #deck .transport {height:44px}
+  #deck .screen {bottom:49px}
+}
+@media(max-width:325px){.atlas .stage .sign{display:none}}
+@media(max-height:440px) and (min-width:500px){
+  #deck .screen {bottom:0;left:calc(100% + 7px);width:250px}
+}
+@media(max-height:440px) and (min-width:586px) and (max-width:760px){
+  #deck .screen {left:-190px;bottom:53px}
+}
+@media(max-height:440px) and (max-width:499px){
+  #deck .screen {bottom:45px}
+}
