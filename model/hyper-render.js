@@ -91,7 +91,7 @@ const cyberneticFigure = (() => {
   // Keep the eye layers, emitters and skull on the same neck pivot.
   const neck=new THREE.Vector3(.016,.242,-.214);
   const headRotation=new THREE.Matrix3();
-  const headPose=new THREE.Quaternion(), liftHead={value:new THREE.Vector3()};
+  const headPose=new THREE.Quaternion();
   const source=new THREE.Vector3(), receiver=new THREE.Vector3();
   const adaptive = window.adaptiveLayers && new URLSearchParams(location.search).get('terrain') !== 'original';
   const scanTime={value:-10};
@@ -217,7 +217,7 @@ const cyberneticFigure = (() => {
   // Keep the original height fields for installations, weather and movers.
   const landscape=adaptive ? adaptiveSurface(window.adaptiveLayers,bytes) : null;
   const model=new THREE.Mesh(landscape?.geometry ?? triangles,material);
-  const actor=makeMagician(window.magicianData,THREE,bytes,{headPose,reach,neck,liftHead});
+  const actor=makeMagician(window.magicianData,THREE,bytes,{headPose,reach,neck,eyeContact});
   model.add(actor.mesh);
   neck.copy(actor.neck);
   actor.eyes.forEach((point,i)=>eyeCenters[i].copy(point));
@@ -1067,19 +1067,16 @@ const cyberneticFigure = (() => {
     const first=transmission.length+row*3;
     for(let n=0;n<count;n++) transmission.push({row,n,count,start:2.6+(first+n)*beatLength});
   }
-  const palmInverse=actor.gaze.clone().invert();
-  // Face the centreline of the table and lift the chin 20 degrees
-  // from the previous city-facing pose.
+
+  // Both poses are relative to the neutral head mesh.
   const tableGaze=new THREE.Quaternion().setFromEuler(
-    new THREE.Euler(-.08236,-.035,0,'YXZ'));
+    new THREE.Euler(.14,-.035,0,'YXZ'));
   function updateHead(){
     const follow=reach.value;
-    headPose.copy(tableGaze).slerp(actor.gaze,follow).multiply(palmInverse);
-    liftHead.value.set(-.005,.007,0).multiplyScalar(1-follow);
+    headPose.copy(tableGaze).slerp(actor.gaze,follow);
     headRotation.setFromMatrix4(headMatrix.makeRotationFromQuaternion(headPose));
     lamps.quaternion.copy(headPose);
     lamps.position.copy(neck).applyQuaternion(headPose).negate().add(neck);
-    lamps.position.add(liftHead.value);
   }
   let attention=0;
   function listen(ctx,w,h,time) {
@@ -1550,26 +1547,6 @@ const cyberneticFigure = (() => {
   funnel.renderOrder=4;
   const lamps=new THREE.Group();
   model.add(lamps);
-  const emitter=new THREE.SphereGeometry(.0105,32,20);
-  const core=new THREE.ShaderMaterial({
-    uniforms:opticalUniforms, transparent:true, depthWrite:false,
-    vertexShader:`varying vec3 facing;
-      void main(){
-        facing=normalMatrix*normal;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      }`,
-    fragmentShader:`varying vec3 facing;
-      uniform float eyeContact,contactAge;
-      ${opticalSpace}
-      void main(){
-        float n=max(0.,normalize(facing).z);
-        // Fade the emitter to zero before its silhouette reaches the socket.
-        float radius2=max(0.,1.-n*n);
-        float density=exp(-1.55*radius2)*(1.-smoothstep(.38,1.,radius2));
-        vec3 hot=mix(radiance(),vec3(1.),(.62+.13*eyeContact)*exp(-3.2*radius2));
-        gl_FragColor=vec4(hot*(1.+.12*burst()),density);
-      }`
-  });
   // Depth-tested cross sections integrate scattering through the opening.
   // The same aperture function clips the face and projects the cone.
   const slices=new THREE.BufferGeometry();
@@ -1581,9 +1558,7 @@ const cyberneticFigure = (() => {
   }
   slices.setAttribute("position",new THREE.Float32BufferAttribute(layers,3));
   eyeCenters.forEach((center,i)=>{
-    const orb=new THREE.Mesh(emitter,core);
-    orb.position.copy(center);
-    lamps.add(orb);
+
     const mist=new THREE.Mesh(slices,new THREE.ShaderMaterial({
       uniforms:{...opticalUniforms,sideSign:{value:i ? 1 : -1}},
       transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
@@ -1609,7 +1584,7 @@ const cyberneticFigure = (() => {
         }`
     }));
     mist.position.copy(center);
-    mist.quaternion.copy(actor.gaze);
+
     lamps.add(mist);
   });
   const eyePosition = new THREE.Vector3();
@@ -1849,16 +1824,13 @@ const cyberneticFigure = (() => {
 function makeMagician(body,T,decode,state) {
   const raw=new Int16Array(decode(body.pos));
   const contact=new Float32Array(raw.length),rest=new Float32Array(raw.length);
-  // Harmonic weights baked along connected neck surfaces. The jaw
+  // Continuous axial weights taper the twist into the collar. The jaw
   // and skull move as one while the outer collar remains planted.
   const skull=new Uint16Array(decode(body.neckWeights));
   const fit=p=>p.multiplyScalar(.74).add(new T.Vector3(.018,-.026,-.185));
-  const neck=fit(new T.Vector3(-.004,.2933,-.115));
-  // Both sockets are modeled around the same bridge in facial coordinates.
-  const gaze=new T.Quaternion().setFromEuler(new T.Euler(.32,-.70,0,'YXZ'));
-  const bridge=new T.Vector3(-.066,.336,.033);
-  const eyes=[-1,1].map(side=>fit(new T.Vector3(.004+.028*side,-.001,.0005)
-    .applyQuaternion(gaze).add(bridge)));
+  const neck=fit(new T.Vector3(.002,.326,-.067));
+  const gaze=new T.Quaternion().setFromEuler(new T.Euler(.21,-.68,0,'YXZ'));
+  const eyes=[-1,1].map(side=>fit(new T.Vector3(.002+.0293*side,.403,.032)));
   const tip=new T.Vector3(0,-1,0);
   const pivot=new T.Vector3(-.336,-.067,-.024),axis=new T.Vector3(0,0,1);
   const v=new T.Vector3(),p=new T.Vector3();
@@ -1896,40 +1868,73 @@ function makeMagician(body,T,decode,state) {
   geo.setAttribute('position',new T.BufferAttribute(rest,3));
   geo.computeVertexNormals();
   const material=new T.ShaderMaterial({
-    uniforms:{liftHead:state.liftHead,reach:state.reach,neck:{value:state.neck},headPose:{value:state.headPose}},
+    uniforms:{eyeContact:state.eyeContact,reach:state.reach,neck:{value:state.neck},headPose:{value:state.headPose}},
     vertexShader:`
       uniform float reach;
       uniform vec3 neck;
       uniform vec4 headPose;
-      uniform vec3 liftHead;
       vec3 rotateBy(vec4 q, vec3 v){
         return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);
       }
       attribute vec3 reached, extendedNormal;
       attribute float skull;
-      varying vec3 n;
+      varying vec3 n,localHead;
       void main(){
         vec3 p=mix(position,reached,reach);
+        localHead=((position-vec3(.018,-.026,-.185))/.74-vec3(.002,.362,-.048))/.302;
         vec3 norm=mix(normal,extendedNormal,reach);
         // Interpolate rotations, preserving neck volume through the turn.
         vec4 q=normalize(mix(vec4(0.,0.,0.,1.),headPose,skull));
         n=normalMatrix*rotateBy(q,norm);
         p=neck+rotateBy(q,p-neck);
-        p+=liftHead*skull;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`
-      varying vec3 n;
-      void main(){
-        vec3 N=normalize(n);
-        float edge=pow(1.-abs(N.z),2.);
-        float rim=max(0.,dot(N,normalize(vec3(.74,.54,-.1))));
-        float key=max(0.,dot(N,normalize(vec3(-.6,.75,.18))));
-        vec3 c=vec3(.008,.018,.037)+vec3(.035,.10,.20)*key+vec3(.09,.29,.66)*pow(key,6.)+vec3(.62,.86,1.)*pow(key,42.);
-        c+=vec3(.23,.39,.65)*pow(rim,18.);
-        c+=edge*mix(vec3(.1,.65,1.),vec3(1.3,.48,.13),smoothstep(-.35,.45,N.x));
-        gl_FragColor=vec4(c,1.);
-      }`
+varying vec3 n,localHead; uniform float eyeContact; const float jade=0.;
+float ink(vec2 uv,float stroke){
+ vec2 w=max(fwidth(uv),vec2(.0001));
+ vec2 d=abs(fract(uv+.5)-.5)/w;
+ return (1.-smoothstep(0.,stroke,min(d.x,d.y)))*(1.-smoothstep(.35,1.25,max(w.x,w.y)));
+}
+float rnd(vec2 v){return fract(sin(dot(v,vec2(43.7,715.9)))*7207.314);}
+void main(){vec3 p=localHead;
+ vec3 N=normalize(n);
+ float edge=pow(1.-abs(N.z),2.);
+ float rim=max(0.,dot(N,normalize(vec3(.74,.54,-.1))));
+ float key=max(0.,dot(N,normalize(vec3(-.6,.75,.18))));
+ vec3 c=vec3(.008,.018,.037)+vec3(.035,.10,.20)*key+vec3(.09,.29,.66)*pow(key,6.)+vec3(.62,.86,1.)*pow(key,42.);
+ c+=vec3(.23,.39,.65)*pow(rim,18.);
+ c+=edge*mix(vec3(.1,.65,1.),vec3(1.3,.48,.13),smoothstep(-.35,.45,N.x));
+ float face=smoothstep(-.48,-.212,p.y);
+ vec3 cyan=mix(vec3(.21,.79,1.),vec3(1.,.19,.69),eyeContact);
+ if(jade>.5)c=vec3(.008,.026,.011)+cyan*(.35*edge+.10*pow(key,6.)+.16*pow(rim,16.));
+ if(face>.001){
+  float x=abs(p.x);
+  float a=atan(p.x,p.z+.036);
+  float y=p.y-.018*exp(-150.*pow(abs(x-.11),2.))*sin(12.*(p.y-.02));
+  vec2 uv=vec2(a*4.45634,8.7*y+atan(y-.12)*1.9);
+  vec2 cell=abs(fract(uv)-.5);
+  float seed=rnd(floor(uv));
+  float grid=ink(uv*3.,.78)*.33+ink(uv,1.)*.36;
+  float panel=1.-smoothstep(.38,.46,max(cell.x,cell.y));
+  float circuit=panel*step(.45,seed)*(.21*ink(uv*11.,.54)+.24*ink(uv*vec2(5.,2.),.88));
+  circuit+=.38*step(.45,seed)*(1.-smoothstep(.008,.033,abs(max(cell.x,cell.y)-.407)));
+  float plate=smoothstep(.17,.3,x+.19*max(0.,-p.z))+smoothstep(.215,.31,p.y)+1.-smoothstep(-.01,.19,p.z);
+  float mask=face*mix(.095*min(1.,plate),.72,jade)*(.52+edge+.35*key);
+  c+=cyan*(grid+circuit)*mask;
+  // The emissive region follows both eyelids on the actual face.
+  float u=(x-.097)/.053;
+  float r=max(0.,1.-u*u);
+  float v=p.y-.131-.002*u;
+  float upper=.026*pow(r,.84),lower=-.012*pow(r,.71);
+  float lid=min(min(upper-v,v-lower),.053-abs(.053*u));
+  float softness=clamp(fwidth(lid)*.65,.0015,.008);
+  float iris=smoothstep(-softness-.001,softness+.004,lid);
+  float falloff=exp(-145.*max(0.,-lid));
+  c+=smoothstep(.18,.222,p.z)*((cyan*.52+vec3(.33))*iris+cyan*.27*falloff+vec3(.24)*iris*exp(-2.*u*u));
+ }
+ gl_FragColor=vec4(c,1.);
+}`
   });
   return {mesh:new T.Mesh(geo,material),neck,eyes,tip,gaze};
 }
