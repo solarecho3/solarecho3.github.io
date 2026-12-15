@@ -186,7 +186,9 @@ function deepEvent(kind,time) {
   if (slot<1 || (slot-1+encounterSeed)%6!==kind) return -1;
   return time%encounterInterval;
 }
+let suppressVisionUntil=-1;
 function encounterAge(kind,time,duration) {
+  if(kind===6 && time<suppressVisionUntil) return -1;
   if (time<0) return -1;
   const manual = time-triggeredAt.get(kind);
   const age = manual>=0 && manual<duration ? manual : deepEvent(kind,time);
@@ -469,6 +471,163 @@ rareSky.set(2,{duration:31,draw(w,h,age) {
   }
 }});
 
+// Fold the rendered world and a layer of the visible typography into one lens.
+// DOM stays in place, retaining its scroll, selection and keyboard focus.
+function createLens() {
+  const renderer=new THREE.WebGLRenderer({alpha:false,antialias:false});
+  const layer=renderer.domElement;
+  layer.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:990;touch-action:none;cursor:pointer";
+  layer.setAttribute("aria-hidden","true");
+  const page=document.createElement("canvas"), plate=document.createElement("canvas");
+  const paint=page.getContext("2d"), ink=plate.getContext("2d");
+  const texture=new THREE.CanvasTexture(page);
+  texture.minFilter=texture.magFilter=THREE.LinearFilter;
+  texture.generateMipmaps=false;
+  const scene=new THREE.Scene(), camera=new THREE.Camera();
+  const uniforms={image:{value:texture},shape:{value:new THREE.Vector2()},phase:{value:0},depth:{value:0}};
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader:`varying vec2 coord;
+      void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+    fragmentShader:`
+      uniform sampler2D image;
+      uniform vec2 shape;
+      uniform float depth,phase;
+      varying vec2 coord;
+      const float tau=6.2831853;
+      vec3 spectrum(float h){return .57+.43*cos(tau*(h+vec3(0.,.67,.33)));}
+      float hash(vec2 p){return fract(sin(dot(p,vec2(41.7,113.5)))*43758.54);}
+      void main(){
+        vec2 p=(coord-.5)*shape;
+        float r=length(p), a=atan(p.y,p.x);
+        float t=phase*.36;
+        float inv=1./(.11+r);
+        float twist=depth*depth*(inv*1.1+.38*sin(t)+.18*sin(8.*r-t));
+        float phi=a+twist;
+        float radius=r*(1.+depth*depth*(.48+2.7*depth));
+        radius*=1.+.032*depth*sin(7.*phi+12.*r+t);
+        vec2 sampleAt=.5+radius*vec2(cos(phi),sin(phi))/shape;
+        vec2 rim=abs(sampleAt-.5);
+        float mask=1.-smoothstep(.46,.502,max(rim.x,rim.y));
+        vec2 fringe=vec2(cos(phi),sin(phi))*.003*depth;
+        vec3 world=vec3(texture2D(image,sampleAt+fringe).r,texture2D(image,sampleAt).g,texture2D(image,sampleAt-fringe).b);
+        world=mix(world,max(world.r,max(world.g,world.b))*spectrum(phi/tau+radius-t*.2),.68*depth);
+        vec3 light=world*mask*(1.-smoothstep(.77,1.,depth));
+        // Light paths curve into an annulus. Each octave has a different winding.
+        float dissolve=smoothstep(.02,.83,depth);
+        float spiral=a+log(r+.022)*1.52+t;
+        float lobe=sin(spiral*7.+t*.7);
+        float strand=sin(spiral*11.-r*24.-t*1.3);
+        float band=log(r+.035)*18.+lobe*1.6+strand*.49-2.*t;
+        float lace=pow(.5+.5*cos(band*3.),16.);
+        float filaments=.5+.5*cos(spiral*21.+strand*2.+t);
+        float haze=.5+.5*sin(band);
+        float iris=.109+.014*sin(a*7.+t)+.008*sin(13.*a-2.*t);
+        float edge=abs(r-iris);
+        float ring=.003/(edge+.003);
+        float gate=smoothstep(iris-.025,iris+.008,r);
+        vec3 dye=spectrum(spiral/tau+.14*strand+r*.85-.17*t);
+        vec3 dust=dye*(.08+.32*lace+.12*filaments)*haze*(.45+.25*lobe)*inv;
+        vec2 cell=vec2(a*672./tau,log(.02+r)*87.+phase*8.);
+        float star=step(.965,hash(floor(cell)))*(1.-smoothstep(.06,.45,length(fract(cell)-.5)));
+        dust+=star*spectrum(spiral/tau+t*.3)*.86;
+        vec3 field=(dust*gate+ring*(.28+.9*spectrum(a/tau+t*.22)))*dissolve;
+        light+=field+vec3(.006,.012,.026);
+        gl_FragColor=vec4(light,1.);
+      }`
+  })));
+  let lastScroll, lastWidth, lastHeight;
+  function writePage(w,h) {
+    ink.clearRect(0,0,w,h);
+    const range=document.createRange();
+    const nodes=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+    for(let node;node=nodes.nextNode();) {
+      const el=node.parentElement;
+      if (!node.textContent.trim() || el.closest('script,style,svg,[hidden],iframe')) continue;
+      range.selectNodeContents(node);
+      const box=range.getBoundingClientRect();
+      if(!box.width || box.bottom<0 || box.top>h) continue;
+      const css=getComputedStyle(el);
+      if(css.visibility!=="visible") continue;
+      ink.font=css.fontWeight+" "+css.fontSize+" "+css.fontFamily;
+      ink.fillStyle=css.color;
+      ink.textBaseline="middle";
+      if(el.closest('.spine')) {
+        ink.save();
+        ink.translate(box.x+box.width/2,box.bottom);
+        ink.rotate(-Math.PI/2);
+        ink.fillText(node.textContent.trim(),0,0,box.height);
+        ink.restore();
+        continue;
+      }
+      // Range fragments preserve the layout's line breaks, including journal text.
+      for(const word of node.textContent.matchAll(/\S+/g)) {
+        range.setStart(node,word.index);
+        range.setEnd(node,word.index+word[0].length);
+        const r=range.getBoundingClientRect();
+        if(r.bottom<0 || r.top>h) continue;
+        ink.fillText(css.textTransform==="uppercase"?word[0].toUpperCase():word[0],r.left,r.top+r.height/2,r.width);
+      }
+    }
+    ink.strokeStyle="#5795ab";
+    for(const el of document.querySelectorAll(".manual,.chapter,.spine,.scene-nav,#deck,#contact-links,.sign")){
+      const r=el.getBoundingClientRect();
+      ink.strokeRect(r.x,r.y,r.width,r.height);
+    }
+  }
+  function render(age) {
+    const w=innerWidth,h=innerHeight;
+    const amount=ease((age-3.5)/7)*(1-ease((age-13)/7));
+    if(!layer.isConnected) {
+      document.dispatchEvent(new Event("transcend-start"));
+      document.body.append(layer);
+      lastScroll=null;
+    }
+    if(w!==lastWidth || h!==lastHeight) {
+      const scale=Math.min(1,1600/Math.max(w,h));
+      renderer.setSize(Math.round(w*scale),Math.round(h*scale),false);
+      page.width=plate.width=w;
+      page.height=plate.height=h;
+      uniforms.shape.value.set(w/Math.min(w,h),h/Math.min(w,h));
+      lastScroll=null;
+      lastWidth=w;lastHeight=h;
+    }
+    if(lastScroll!==scrollY) {writePage(w,h);lastScroll=scrollY}
+    const rect=canvas.getBoundingClientRect();
+    paint.fillStyle="#030509";
+    paint.fillRect(0,0,w,h);
+    paint.drawImage(canvas,rect.left,rect.top,rect.width,rect.height);
+    paint.drawImage(plate,0,0);
+    texture.needsUpdate=true;
+    uniforms.depth.value=amount;
+    uniforms.phase.value=age;
+    layer.style.opacity=String(ease((age-3.5)/3)*(1-ease((age-17)/3)));
+    renderer.render(scene,camera);
+  }
+  layer.onclick=cancelTranscendence;
+  return {render,hide(){
+    if(!layer.isConnected) return;
+    layer.remove();
+    document.dispatchEvent(new Event("transcend-end"));
+  }};
+}
+let lensView;
+function cancelTranscendence(){
+  triggeredAt.delete(6);
+  const age=deepEvent(6,motionTime);
+  suppressVisionUntil=age>=0 ? motionTime+23-age : -1;
+  lensView?.hide();
+  queue();
+}
+function projectVision(age){
+  if(age<=3.5 || age>=20 || !window.THREE || !cyberneticFigure){
+    lensView?.hide();
+    return;
+  }
+  if(!lensView) lensView=createLens();
+  lensView.render(age);
+}
+
 function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio,1.5);
   if (!w || !h) return;
@@ -572,6 +731,7 @@ function draw(){
   for(let i=0;i<19;i++){const a=i*tau/18;line([[tx+r*Math.cos(a),cy-r*.38+r*.24*Math.sin(a)],[tx,ty]],'#ff61d5ad')}
   for(let i=1;i<=12;i++){let k=i/12;ring(tx,ty-(ty-cy+r*.38)*k,r*k,r*.24*k,singularityColor + "c0")}
   ctx.fillStyle='#fff3fd';ctx.fillRect(tx-2,ty-2,4,4);
+  projectVision(epoch);
 }
 let frame=0;
 function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
@@ -658,6 +818,7 @@ if (cover) {
       document.dispatchEvent(new Event("soundtrack"));
       return;
     }
+    if (kind===6) suppressVisionUntil=-1;
     triggeredAt.set(kind,motionTime);
     if (paused) {
       paused=false;
@@ -679,6 +840,7 @@ if (cover) {
         event.target.closest("input,textarea,select,[contenteditable]")) return;
     if (event.key.toLowerCase()==="d") menu.hidden=!menu.hidden;
     else if (event.key==="Escape" && !menu.hidden) menu.hidden=true;
+    else if (event.key==="Escape" && encounterAge(6,motionTime,23)>=0) cancelTranscendence();
     else if (/^[1-8]$/.test(event.key)) trigger(Number(event.key)-1);
     else return;
     event.preventDefault();

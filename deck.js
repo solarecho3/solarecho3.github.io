@@ -48,7 +48,7 @@
           if(e.data===1 || e.data===2) {
             status.textContent="";
             display(e.data===1);
-            if(playing && !inView) e.target.pauseVideo();
+            if(playing && (!inView || covered)) e.target.pauseVideo();
           }
           if(e.data===0){
             display(false);
@@ -102,6 +102,12 @@
     script.onerror=unavailable;
     document.head.append(script);
   }
+  let covered=false;
+  document.addEventListener("transcend-start",()=>{
+    covered=true;
+    if(playing) player?.pauseVideo();
+  });
+  document.addEventListener("transcend-end",()=>{covered=false});
   toggle.onclick=transport;
   deck.querySelector(".close").onclick=()=>{close();toggle.focus()};
   document.addEventListener("soundtrack",()=>{
