@@ -202,7 +202,16 @@ const cyberneticFigure = (() => {
         gl_FragColor=vec4(surface,1.);
       }`
   });
+  // Retain both calibrated terrain surfaces and their original sample order.
+  const surfaces=[];
+  for(let i=0;i<terrain.length;i++) if(terrain[i]) surfaces.push(i);
+  triangles.setIndex(surfaces);
   const model=new THREE.Mesh(triangles,material);
+  const actor=makeMagician(window.magicianData,THREE,bytes,{headRotation,reach,eyeContact,spinePulse,animationClock,neck});
+  model.add(actor.mesh);
+  neck.copy(actor.neck);
+  actor.eyes.forEach((point,i)=>eyeCenters[i].copy(point));
+  hyperModel.target=[actor.tip.x,-actor.tip.z,actor.tip.y];
   scene.add(model);
   const trace = new THREE.LineBasicMaterial({
     color:0x96c9bd, transparent:true, opacity:.74, depthWrite:false
@@ -987,7 +996,7 @@ const cyberneticFigure = (() => {
     const bowl = new THREE.Group();
     bowl.position.y = 1.13;
     mount.add(bowl);
-    // Local +Z points at the source. z = r²/(4f) puts the receiver at the focus.
+    // Local +Z points at the source. z = rÂ²/(4f) puts the receiver at the focus.
     const focus = .75;
     const surface = (r,a)=>[r*Math.cos(a),r*Math.sin(a),r*r/(4*focus)];
     const profile = Array.from({length:7},(_,i)=>new THREE.Vector2(i/6,surface(i/6,0)[2]));
@@ -1023,6 +1032,7 @@ const cyberneticFigure = (() => {
     const first=transmission.length+row*3;
     for(let n=0;n<count;n++) transmission.push({row,n,count,start:2.6+(first+n)*beatLength});
   }
+  const restGazeInverse=new THREE.Quaternion().setFromEuler(new THREE.Euler(.32,-.56,0,'YXZ')).invert();
   let attention=0;
   function listen(ctx,w,h,time) {
     const age=encounterAge(5,time,18);
@@ -1038,9 +1048,12 @@ const cyberneticFigure = (() => {
     model.worldToLocal(source);
     // A distant beacon has parallel rays at all three receivers.
     source.sub(dishes[0].origin).normalize();
-    headPose.setFromEuler(new THREE.Euler(
-      -look*THREE.MathUtils.clamp(.53+model.rotation.x,.15,.98),
-      look*THREE.MathUtils.clamp(.58-model.rotation.y,.35,1.),-.055*look,'YXZ'));
+    // The sculpt starts looking down at the palm. Unwind that gaze
+    // before turning toward the beacon so the head stays level.
+    const gaze=new THREE.Quaternion().setFromEuler(new THREE.Euler(
+      -THREE.MathUtils.clamp(.27+model.rotation.x,.12,.68),
+      THREE.MathUtils.clamp(.63-model.rotation.y,.32,.83),0,'YXZ'));
+    headPose.identity().slerp(gaze.multiply(restGazeInverse),look);
     headRotation.setFromMatrix4(headMatrix.makeRotationFromQuaternion(headPose));
     lamps.quaternion.copy(headPose);
     lamps.position.copy(neck).applyQuaternion(headPose).negate().add(neck);
@@ -1713,7 +1726,9 @@ const cyberneticFigure = (() => {
     sceneScale(width, scale) { return Math.min(scale,width*.92/17.4); },
     singularityColor,
     draw(ctx,w,h,x,y,scale,yaw,amount,_transmit,_shoulder,_elbow,_head,pitch = 0, eyeCharge = 0, animationTime = -1, pulseTime = -1) {
-      if(renderer.domElement.width!==w || renderer.domElement.height!==h) {
+      const density=Math.min(1.5,devicePixelRatio);
+      if(renderer.domElement.width!==Math.floor(w*density) || renderer.domElement.height!==Math.floor(h*density)) {
+        renderer.setPixelRatio(density);
         renderer.setSize(w,h,false);
         Object.assign(camera,{left:-w/2,right:w/2,top:h/2,bottom:-h/2});
         camera.updateProjectionMatrix();
@@ -1743,3 +1758,77 @@ const cyberneticFigure = (() => {
     }
   };
 })();
+
+// The Magician's own seated reconstruction. Coordinates are in Y-up capture space.
+function makeMagician(body,T,decode,state) {
+  const raw=new Int16Array(decode(body.pos));
+  const contact=new Float32Array(raw.length),rest=new Float32Array(raw.length);
+  const skull=new Float32Array(raw.length/3),spine=new Float32Array(skull.length);
+  const fit=p=>p.multiplyScalar(.84).add(new T.Vector3(.018,-.014,-.185));
+  const neck=fit(new T.Vector3(-.012,.269,-.069));
+  const eyes=[[-.084,.335,.015],[-.037,.336,.057]].map(q=>fit(new T.Vector3(...q)));
+  const tip=new T.Vector3(0,-1,0);
+  const pivot=new T.Vector3(-.336,-.067,-.024),axis=new T.Vector3(0,0,1);
+  const v=new T.Vector3(),p=new T.Vector3();
+  const smooth=T.MathUtils.smoothstep;
+  for(let i=0,j=0;j<raw.length;i++,j+=3){
+    v.fromArray(raw,j).multiplyScalar(1/60000);
+    const {x,y,z}=v;
+    skull[i]=smooth(y,.217,.292)*(1-smooth(Math.abs(x),.117,.15));
+    spine[i]=(1-smooth(Math.abs(x),.006,.022))*smooth(y,-.17,-.08)*(1-smooth(y,.17,.25));
+    // Separate the returning forearm from the upper arm by depth at the elbow.
+    const weight=(1-smooth(x,-.323,-.258))*smooth(z+.36*(y+.066),-.068,.055);
+    function bend(angle) {
+      p.copy(v).sub(pivot).applyAxisAngle(axis,angle*weight).add(pivot);
+      return fit(p);
+    }
+    bend(.41).toArray(rest,j);
+    bend(-.21).toArray(contact,j);
+    if(x<-.36 && p.y>tip.y)tip.copy(p);
+  }
+  const geo=new T.BufferGeometry();
+  geo.setIndex(new T.BufferAttribute(new Uint16Array(decode(body.ind)),1));
+  for(const [key,array,n] of [['position',contact,3],['skull',skull,1],['spinal',spine,1]])geo.setAttribute(key,new T.BufferAttribute(array,n));
+  geo.computeVertexNormals();
+  geo.setAttribute('extendedNormal',geo.attributes.normal.clone());
+  geo.setAttribute('reached',geo.attributes.position);
+  geo.setAttribute('position',new T.BufferAttribute(rest,3));
+  geo.computeVertexNormals();
+  const material=new T.ShaderMaterial({
+    uniforms:{...state,neck:{value:state.neck},headRotation:{value:state.headRotation}},
+    vertexShader:`
+      uniform float reach;
+      uniform vec3 neck;
+      uniform mat3 headRotation;
+      attribute vec3 reached, extendedNormal;
+      attribute float skull,spinal;
+      varying vec3 n;
+      varying vec2 vertebra;
+      void main(){
+        vec3 p=mix(position,reached,reach);
+        vec3 norm=mix(normal,extendedNormal,reach);
+        n=normalMatrix*mix(norm,headRotation*norm,skull);
+        vertebra=vec2(p.y,spinal);
+        p=mix(p,neck+headRotation*(p-neck),skull);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      uniform float eyeContact,spinePulse,animationClock;
+      varying vec2 vertebra;
+      varying vec3 n;
+      void main(){
+        vec3 N=normalize(n);
+        float edge=pow(1.-abs(N.z),2.);
+        float rim=max(0.,dot(N,normalize(vec3(.74,.54,-.1))));
+        float key=max(0.,dot(N,normalize(vec3(-.6,.75,.18))));
+        vec3 c=vec3(.008,.018,.037)+vec3(.035,.10,.20)*key+vec3(.09,.29,.66)*pow(key,6.)+vec3(.62,.86,1.)*pow(key,42.);
+        c+=vec3(.23,.39,.65)*pow(rim,18.);
+        c+=edge*mix(vec3(.1,.65,1.),vec3(1.3,.48,.13),smoothstep(-.35,.45,N.x));
+        float glint=pow(.5+.5*sin(vertebra.x*135.+animationClock*4.),8.);
+        float wave=1.-smoothstep(.0,.08,abs(.21-vertebra.x-spinePulse*.55));
+        c+=mix(vec3(.19,.67,1.),vec3(1.,.23,.86),eyeContact)*vertebra.y*(.34*glint+.78*wave);
+        gl_FragColor=vec4(c,1.);
+      }`
+  });
+  return {mesh:new T.Mesh(geo,material),neck,eyes,tip};
+}
