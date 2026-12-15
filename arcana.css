@@ -37,7 +37,7 @@
 #arcana a i{bottom:4px;right:5px;font:italic 11px Georgia,serif;text-transform:none}
 .figure-cue{position:absolute;z-index:1;left:calc(100% + 29px);pointer-events:none;width:6px;height:6px;border:solid #ab966c99;border-width:0 1px 1px 0;transform:translate(-50%,-50%) rotate(45deg)}
 .figure-cue.up{transform:translate(-50%,-50%) rotate(225deg)}
-.figure-study{position:fixed;margin:0;background:#09090b;border:1px solid #665f50;pointer-events:none;z-index:1000;width:min(212px,52vw);color:#bda987}
+.figure-study{position:fixed;margin:0;background:#09090b;border:1px solid #665f50;pointer-events:none;z-index:1000;width:min(212px,52vw);color:#bda987;visibility:visible}
 .figure-study img{display:block;width:100%;margin-bottom:5px}
 @media(max-height:690px){
   .atlas .spine small{font-size:9px}
@@ -68,7 +68,7 @@
   #survey{width:106px;padding:4px 6px;font-size:9px;line-height:11px}
 }
 
-/* Keep text and the first social icon from peeking through the open rail. */
+/* The interests line hides while the rail is open. The study card stays visible beside the rail. */
 .atlas .spine:has(#browse-figures[aria-expanded=true]) ~ .stage .chapter{visibility:hidden}
 @media(min-width:540px){
   .atlas:has(#browse-figures[aria-expanded=true]) #listening-dock,

@@ -187,6 +187,7 @@
     }
   });
   spine.addEventListener("focusout",e => {
+    if (tapped) return;
     if (!rail.hidden && e.relatedTarget && !spine.contains(e.relatedTarget) && rail.matches(":focus-within") === false && !spine.matches(":hover")) expand(false);
   });
   const track = document.createElement("div");
@@ -200,14 +201,14 @@
   });
   const mounted = new Map();
   let step, active = current, drag, frame, moved = false;
-  let pointer, hoverTimer;
+  let pointer, hoverTimer, touchOrigin=null, touchScrolling=false;
   const previews = new WeakMap();
   function trackPointer(e) {
     pointer = e.pointerType === "mouse" ? [e.clientX,e.clientY] : null;
   }
   rail.addEventListener("pointerenter",trackPointer);
   rail.addEventListener("pointermove",trackPointer);
-  rail.addEventListener("pointerleave",e=>{pointer=null; if(e.pointerType==="mouse")hide()});
+  rail.addEventListener("pointerleave",e=>{pointer=null; if(e.pointerType==="mouse" && !tapped)hide()});
   function restoreHover() {
     if (frame || drag) return;
     rail.classList.remove("scrolling");
@@ -217,7 +218,7 @@
   }
   function afterScroll() {
     clearTimeout(hoverTimer);
-    hoverTimer = setTimeout(restoreHover, 105);
+    hoverTimer = setTimeout(()=>{touchScrolling=false; restoreHover()}, 105);
   }
 
   function makeLink(i) {
@@ -244,9 +245,14 @@
     if (i === current) link.setAttribute("aria-current", "page");
     function show() {
       if (rail.hidden || drag || frame) return;
-      preview.replaceChildren(figurePlate(i));
-      preview.style.left = rail.getBoundingClientRect().right + "px";
+      // A visibility:hidden ancestor would hide this card with the interests line.
+      if (preview.parentElement !== document.body) document.body.append(preview);
+      if (preview.hidden || preview.dataset.card !== String(i)) {
+        preview.replaceChildren(figurePlate(i));
+        preview.dataset.card = String(i);
+      }
       preview.hidden = false;
+      preview.style.left = rail.getBoundingClientRect().right + "px";
       preview.style.top = Math.max(0,Math.min(link.getBoundingClientRect().top, innerHeight-preview.offsetHeight-6))+"px";
     }
     previews.set(link,show);
@@ -257,17 +263,20 @@
       choose(i);
       if (link.matches(":focus-visible")) show();
     };
-    link.onpointerleave = e=>{if(e.pointerType==="mouse")hide()};
-    link.onblur = hide;
+    // A phone tap is followed by a mouse leave and a blur. Those belong to the finger lifting, not to a dismissed card.
+    link.onpointerleave = e=>{if(e.pointerType==="mouse" && tapped!==link)hide()};
+    link.onblur = ()=>{if(tapped!==link)hide()};
     link.onclick = e => {
       if (moved && e.detail) return e.preventDefault();
-      // Touch browsers may dispatch pointerleave before the synthetic click.
-      const type=e.pointerType || inputType;
+      // The click after a finger tap is often reported as a mouse click.
+      const type=inputType==="touch"||inputType==="pen" ? inputType : (e.pointerType||inputType);
+      inputType="";
       if(e.detail && (type==="touch" || type==="pen") && tapped!==link){
         e.preventDefault();
         hide();
         choose(i);
         show();
+        if (preview.hidden) return;
         tapped=link;
         link.classList.add("previewing");
         return;
@@ -347,7 +356,8 @@
   }
   function layout() {
     if (rail.hidden) return;
-    hide();
+    const stick=tapped;
+    if (!stick) hide();
     const gap = Math.max(1,spine.clientHeight - 28);
     const fit = Math.floor(gap / items.length);
     step = matchMedia("(pointer: fine)").matches && fit >= 40 ? Math.min(fit,44) : 44;
@@ -361,14 +371,21 @@
     down.style.top = start + height + 6 + "px";
     render();
     if (pointer) afterScroll();
+    if (stick?.isConnected && !rail.hidden) previews.get(stick)?.();
   }
   const observer = new ResizeObserver(layout);
   observer.observe(spine);
   window.addEventListener("resize", layout);
+  rail.addEventListener("pointermove", e => {
+    if (!touchOrigin) return;
+    if (Math.hypot(e.clientX-touchOrigin[0], e.clientY-touchOrigin[1])>8) touchScrolling=true;
+  });
   rail.addEventListener("scroll", () => {
     rail.classList.add("scrolling");
     afterScroll();
-    hide();
+    // A finger that is only tapping can still nudge the rail. Keep the open cover card.
+    if (touchScrolling || !tapped) hide();
+    else previews.get(tapped)?.();
     render();
   });
   rail.onkeydown = e => {
@@ -400,6 +417,8 @@
   }, {passive:false});
   rail.onpointerdown = e => {
     inputType=e.pointerType;
+    touchScrolling=false;
+    touchOrigin=e.pointerType==="mouse"?null:[e.clientX,e.clientY];
     stop();
     moved = false;
     if (e.pointerType !== "mouse" || e.button || rail.scrollHeight <= rail.clientHeight) return;
