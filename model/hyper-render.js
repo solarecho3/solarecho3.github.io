@@ -85,11 +85,18 @@ const cyberneticFigure = (() => {
       return spinePulse<0. ? 0. : exp(-spinePulse*6.);
     }
   `;
+  // Keep the eye layers, emitters and skull on the same neck pivot.
+  const neck=new THREE.Vector3(.016,.242,-.214);
+  const headRotation=new THREE.Matrix3();
+  const headPose=new THREE.Quaternion();
+  const source=new THREE.Vector3(), receiver=new THREE.Vector3();
   const material = new THREE.ShaderMaterial({
-    extensions:{derivatives:true},uniforms:{...opticalUniforms,waterMap:{value:waterMap},daylight,twilight,reach,animationClock},side:THREE.DoubleSide,
+    extensions:{derivatives:true},uniforms:{...opticalUniforms,neck:{value:neck},headRotation:{value:headRotation},waterMap:{value:waterMap},daylight,twilight,reach,animationClock},side:THREE.DoubleSide,
     vertexShader:`attribute vec3 reached, pigment, corner;
       attribute float socket, terrain;
       uniform float reach;
+      uniform vec3 neck;
+      uniform mat3 headRotation;
       varying float socketMask, terrainMask;
       varying vec3 modelPoint;
       varying vec3 tint, edge;
@@ -98,7 +105,11 @@ const cyberneticFigure = (() => {
         socketMask=socket;
         terrainMask=terrain;
         modelPoint=position;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(mix(position,reached,reach),1.);
+        vec3 pose=mix(position,reached,reach);
+        float skull=smoothstep(.165,.223,position.y)*(1.-smoothstep(.085,.124,abs(position.x-neck.x)))
+                    *smoothstep(-.33,-.247,position.z);
+        pose=mix(pose,neck+headRotation*(pose-neck),skull);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(pose,1.);
       }`,
     fragmentShader:`varying vec3 tint, edge;
       varying float socketMask, terrainMask;
@@ -983,10 +994,67 @@ const cyberneticFigure = (() => {
   ];
   const aim = new THREE.Vector3();
   const boresight = new THREE.Vector3(0,0,1);
-  function trackSatellites() {
+  let attention=0;
+  function listen(ctx,w,h,time) {
+    const age=encounterAge(5,time,18);
+    const ramp=(a,b)=>THREE.MathUtils.smoothstep(age,a,b);
+    const lock=ramp(0,2.6)*(1-ramp(14,18));
+    const look=ramp(4.3,7.1)*(1-ramp(13,17));
+    attention=look;
+    const sx=Math.min(w*.89,w/2+model.position.x+model.scale.x*.49);
+    const sy=Math.max(h*.13,h/2-model.position.y-model.scale.x*.46);
+    model.updateMatrix();
+    model.matrixWorld.copy(model.matrix);
+    source.set(sx-w/2,h/2-sy,0);
+    model.worldToLocal(source);
+    // A distant beacon has parallel rays at all three receivers.
+    source.sub(dishes[0].origin).normalize();
+    headPose.setFromEuler(new THREE.Euler(
+      -look*THREE.MathUtils.clamp(.53+model.rotation.x,.15,.98),
+      look*THREE.MathUtils.clamp(.58-model.rotation.y,.35,1.),-.055*look,'YXZ'));
+    headRotation.setFromMatrix4(headMatrix.makeRotationFromQuaternion(headPose));
+    lamps.quaternion.copy(headPose);
+    lamps.position.copy(neck).applyQuaternion(headPose).negate().add(neck);
+    if (!lock) return 0;
+    ctx.save();
+    ctx.globalCompositeOperation="screen";
+    ctx.globalAlpha=lock;
+    const size=Math.max(8,model.scale.x*.024);
+    const glow=ctx.createRadialGradient(sx,sy,0,sx,sy,size*1.6);
+    glow.addColorStop(0,"#faffff");glow.addColorStop(.12,"#8cfff4ac");glow.addColorStop(1,"#3dcaff00");
+    ctx.fillStyle=glow;
+    ctx.fillRect(sx-size*2,sy-size*2,size*4,size*4);
+    ctx.strokeStyle="#adfff7";
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(sx-size,sy);ctx.lineTo(sx+size,sy);
+    ctx.moveTo(sx,sy-size*.56);ctx.lineTo(sx,sy+size*.56);
+    ctx.stroke();
+    for (const {origin} of dishes) {
+      receiver.copy(origin).addScaledVector(source,.019).applyMatrix4(model.matrixWorld);
+      const dx=w/2+receiver.x-sx,dy=h/2-receiver.y-sy;
+      for (const start of [2.6,2.88,3.16,6.7,7.1,9.5,9.78,10.06]) {
+        const t=(age-start)/2.15;
+        if (t<0 || t>1) continue;
+        ctx.globalAlpha=lock*Math.sin(Math.PI*t)**.45;
+        ctx.beginPath();
+        ctx.moveTo(sx+dx*t,sy+dy*t);
+        ctx.lineTo(sx+dx*(t-.045),sy+dy*(t-.045));
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(sx+dx*t,sy+dy*t,size*(.13+.44*t),size*.1,-Math.atan2(dx,dy),0,turn);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    return lock;
+  }
+  const headMatrix=new THREE.Matrix4();
+  function trackSatellites(lock) {
     dishRim.opacity = .78+.14*daylight.value;
     for (const {bowl,origin,interior,satellite} of dishes) {
       aim.subVectors(satellite.trace.position,origin).normalize();
+      if (lock) aim.lerp(source,lock).normalize();
       bowl.quaternion.setFromUnitVectors(boresight,aim);
       // The orthographic camera looks down -Z in world space.
       interior.visible = aim.applyQuaternion(model.quaternion).z>0;
@@ -1502,9 +1570,10 @@ const cyberneticFigure = (() => {
     ctx.save();
     ctx.globalCompositeOperation="screen";
     for (const [i,center] of eyeCenters.entries()) {
-      eyePosition.copy(center).applyMatrix4(model.matrixWorld);
+      eyePosition.copy(center).applyMatrix4(lamps.matrixWorld);
       ctx.save();
       ctx.translate(width/2+eyePosition.x,height/2-eyePosition.y);
+      if (attention) bloom(3*unit*attention,-2*unit,8*unit,4*unit,.75*attention,"#c4fff5");
       ctx.scale(unit*(i ? 1 : -1),unit);
       ctx.rotate(-.18);
       const halo=15+charge*9+flash*5;
@@ -1575,7 +1644,7 @@ const cyberneticFigure = (() => {
       updateSky(animationTime);
       moveInhabitants(animationTime);
       orbitSatellites(animationTime);
-      trackSatellites();
+      trackSatellites(listen(ctx,w,h,animationTime));
       flyLaunch(animationTime,w,h);
       updateWeather(animationTime);
       updateWater(animationTime);

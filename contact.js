@@ -175,15 +175,21 @@ const accretionDust = Array.from({length:72}, (_, index) => {
   };
 });
 // One encounter per minute of animation, starting at 60 seconds. Randomize the first event,
-// then visit each of the five in turn before repeating.
+// then visit each of the six in turn before repeating.
 const rareSky = new Map();
 const triggeredAt = new Map();
 const encounterSeed = Math.floor(Math.random()*100000);
 const encounterInterval = 60;
 function deepEvent(kind,time) {
   const slot = Math.floor(time/encounterInterval);
-  if (slot<1 || (slot-1+encounterSeed)%5!==kind) return -1;
+  if (slot<1 || (slot-1+encounterSeed)%6!==kind) return -1;
   return time%encounterInterval;
+}
+function encounterAge(kind,time,duration) {
+  if (time<0) return -1;
+  const manual = time-triggeredAt.get(kind);
+  const age = manual>=0 && manual<duration ? manual : deepEvent(kind,time);
+  return age<duration ? age : -1;
 }
 function drawRareSky(width,height,time) {
   let visible = false;
@@ -645,7 +651,7 @@ if (cover) {
     }
     queue();
   }
-  const labels=["Comet","Meteor shower","Supernova","Moon landing","Zodiac star"];
+  const labels=["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space"];
   labels.forEach((label,i)=>{
     const button=document.createElement("button");
     button.type="button";
@@ -659,7 +665,7 @@ if (cover) {
         event.target.closest("input,textarea,select,[contenteditable]")) return;
     if (event.key.toLowerCase()==="d") menu.hidden=!menu.hidden;
     else if (event.key==="Escape" && !menu.hidden) menu.hidden=true;
-    else if (/^[1-5]$/.test(event.key)) trigger(Number(event.key)-1);
+    else if (/^[1-6]$/.test(event.key)) trigger(Number(event.key)-1);
     else return;
     event.preventDefault();
   });
