@@ -12,6 +12,7 @@
     bar.style.cssText="--h:"+h+"px;--d:"+(-i*.17)+"s";
     meter.append(bar);
   }
+  let inView=true;
   let player, timer, pending=false, playing=false, index=0;
   function display(active) {
     playing=active;
@@ -44,7 +45,11 @@
         },
         onStateChange(e){
           if(e.target!==player) return;
-          if(e.data===1 || e.data===2) display(e.data===1);
+          if(e.data===1 || e.data===2) {
+            status.textContent="";
+            display(e.data===1);
+            if(playing && !inView) e.target.pauseVideo();
+          }
           if(e.data===0){
             display(false);
             if(tracks.length>1){
@@ -104,7 +109,8 @@
   });
   // Do not keep a YouTube video playing out of view.
   new IntersectionObserver(([entry])=>{
-    if(!screen.hidden && entry.intersectionRatio<.5 && playing) player?.pauseVideo();
+    inView=screen.hidden || entry.intersectionRatio>=.5;
+    if(!inView && playing) player?.pauseVideo();
   },{threshold:.5}).observe(screen);
   display(false);
 })();
