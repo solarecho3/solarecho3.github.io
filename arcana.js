@@ -108,37 +108,36 @@
   const hide = () => preview.hidden = true;
   const spine = rail.parentElement;
   const toggle = document.getElementById("browse-figures");
-  let pinned = false;
+  let savedOffset = 0;
   function expand(open) {
-    toggle.setAttribute("aria-expanded", String(open));
-    rail.inert = !open;
     if (!open) {
-      pinned = false;
+      if (!rail.hidden) savedOffset = rail.scrollTop;
+      stop();
+      clearTimeout(hoverTimer);
+      rail.classList.remove("scrolling");
       pointer = null;
       hide();
     }
+    toggle.setAttribute("aria-expanded", String(open));
+    rail.hidden = !open;
+    if (open) {
+      layout();
+      rail.scrollTop = savedOffset;
+      render();
+    }
   }
-  spine.addEventListener("pointerenter", e => {
-    if (e.pointerType === "mouse") expand(true);
-  });
-  spine.addEventListener("pointerleave", () => {
-    if (!pinned && !drag && !rail.matches(":focus-visible, :has(:focus-visible)")) expand(false);
-  });
-  toggle.onclick = () => {
-    pinned = !pinned;
-    expand(pinned);
-  };
-  document.addEventListener("pointerdown",e => {
-    if (!spine.contains(e.target)) expand(false);
+  toggle.onclick = () => expand(rail.hidden);
+  document.addEventListener("click",e => {
+    if (!rail.hidden && !spine.contains(e.target)) expand(false);
   });
   document.addEventListener("keydown",e => {
-    if (e.key === "Escape" && !rail.inert) {
+    if (e.key === "Escape" && !rail.hidden) {
       if (spine.contains(document.activeElement)) toggle.focus({preventScroll:true});
       expand(false);
     }
   });
   spine.addEventListener("focusout",e => {
-    if (e.relatedTarget && !spine.contains(e.relatedTarget)) expand(false);
+    if (!rail.hidden && e.relatedTarget && !spine.contains(e.relatedTarget) && rail.matches(":focus-within") === false && !spine.matches(":hover")) expand(false);
   });
   const track = document.createElement("div");
   rail.append(track);
@@ -195,7 +194,7 @@
       link.insertAdjacentHTML("beforeend", '<svg aria-hidden="true" class="lock" viewBox="0 0 10 12"><path d="M1 5H9V11H1ZM3 5V3A2 2 0 0 1 7 3V5"/></svg>');
     }
     function show() {
-      if (drag || frame) return;
+      if (rail.hidden || drag || frame) return;
       preview.replaceChildren(figurePlate(i));
       preview.style.left = rail.getBoundingClientRect().right + "px";
       preview.hidden = false;
@@ -222,6 +221,7 @@
     mounted.forEach((link,j) => link.tabIndex = j === i ? 0 : -1);
   }
   function render() {
+    if (rail.hidden) return;
     const first = Math.max(0,Math.floor(rail.scrollTop / step));
     const end = Math.ceil((rail.scrollTop + rail.clientHeight) / step);
     up.hidden = rail.scrollTop <= 1;
@@ -243,6 +243,7 @@
     }
   }
   function layout() {
+    if (rail.hidden) return;
     hide();
     const gap = Math.max(1,spine.clientHeight - 28);
     const fit = Math.floor(gap / items.length);
@@ -344,5 +345,4 @@
     frame = requestAnimationFrame(glide);
   }
   expand(false);
-  layout();
 })();

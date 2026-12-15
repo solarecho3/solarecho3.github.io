@@ -2,45 +2,48 @@
 .atlas .spine{border-right-color:#9e845a}
 .figure-title{position:absolute;top:50%;right:4%;writing-mode:vertical-rl;transform:translateY(-50%);font:10px var(--interface-font);color:#bdaf91;letter-spacing:.14em;text-transform:uppercase}
 @media(max-width:800px){.atlas .chamber .spine h1{font-size:min(26px,6vh)}.figure-title{font-size:8px}}
-#arcana{display:block;padding:0;margin:0;position:absolute;inset:0 0 auto;overflow:auto;overflow-anchor:none;touch-action:pan-y;user-select:none;scrollbar-width:none;overscroll-behavior:contain}
-#arcana a{height:var(--step);display:grid;place-items:center;color:#b69e78;position:absolute;left:0;right:0;-webkit-user-drag:none}
-#arcana a[aria-current]{color:#abeaf7}
-#arcana a[aria-current]::after{content:'';position:absolute;right:0;width:2px;height:13px;background:currentColor}
-#arcana a:hover,#arcana a:focus-visible{color:#fff4dc}
-#arcana svg{width:24px;height:24px;stroke:currentColor;stroke-width:1.3;fill:none;pointer-events:none}
-.figure-study{position:fixed;margin:0;padding:7px;background:#09090b;border:1px solid #665f50;pointer-events:none;z-index:1000;width:min(180px,44vw,48dvh);color:#bda987;font:10px/1.5 var(--interface-font);text-transform:uppercase;letter-spacing:.09em}
+
+/* The outer case rule follows the fold. The spine itself never moves. */
+.atlas .chamber .spine{overflow:visible;z-index:12;--fold:56px}
+#browse-figures{position:absolute;inset:0;color:#bba881;border:none;background:none;padding:0;cursor:pointer}
+#browse-figures span{position:absolute;top:20%;left:50%;font:20px/1 Arial;transform:translate(-50%,-50%)}
+#browse-figures[aria-expanded=true] span{transform:translate(-50%,-50%) rotate(180deg)}
+.spine:has(#browse-figures[aria-expanded=true])::after{
+  content:"";position:absolute;inset:0 auto 0 100%;width:var(--fold);pointer-events:none;
+  background:linear-gradient(90deg,#080809,#0c0c0f 45%,#09090b);
+  border-left:1px solid #514a3b;border-right:4px double #9e845a;
+}
+#arcana[hidden],.figure-study[hidden],#browse-figures[aria-expanded=false] ~ .figure-cue{display:none}
+#arcana{
+  position:absolute;left:calc(100% + 1px);width:var(--fold);z-index:1;
+  display:block;padding:0;margin:0;overflow:auto;overflow-anchor:none;
+  touch-action:pan-y;user-select:none;scrollbar-width:none;overscroll-behavior:contain;
+}
+#arcana::-webkit-scrollbar{display:none}
+#arcana a{
+  height:var(--step);display:grid;place-items:center;position:absolute;left:0;right:0;
+  -webkit-user-drag:none;box-sizing:border-box;color:var(--element);
+}
+#arcana a::before{content:"";position:absolute;inset:0 6px auto;height:1px;background:#99826240}
+#arcana a[aria-disabled]{color:color-mix(in srgb,var(--element) 64%,#484345);cursor:grab}
+#arcana a[aria-current]{background:linear-gradient(90deg,#71e6ff22,transparent);box-shadow:inset 2px 0 var(--element)}
+#arcana:not(.scrolling) a:hover,#arcana a:focus-visible{color:var(--element);background-color:#cdb47512}
+#arcana a:focus-visible{outline:1px solid #81785b;outline-offset:-1px}
+#arcana.dragging a[aria-disabled]{cursor:grabbing}
+#arcana svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.4;fill:none;pointer-events:none}
+#arcana a .lock{position:absolute;right:5px;top:5px;width:7px;height:8px;stroke-width:1.15;color:#aa9978}
+#arcana a small,#arcana a i{position:absolute;font:9px/1 var(--interface-font),monospace;letter-spacing:0;writing-mode:horizontal-tb;color:inherit}
+#arcana a small{top:5px;left:5px}
+#arcana a i{bottom:4px;right:5px;font:italic 11px Georgia,serif;text-transform:none}
+.figure-cue{position:absolute;z-index:1;left:calc(100% + 29px);pointer-events:none;width:6px;height:6px;border:solid #ab966c99;border-width:0 1px 1px 0;transform:translate(-50%,-50%) rotate(45deg)}
+.figure-cue.up{transform:translate(-50%,-50%) rotate(225deg)}
+.figure-study{position:fixed;margin:0;background:#09090b;border:1px solid #665f50;pointer-events:none;z-index:1000;width:min(212px,52vw);color:#bda987}
 .figure-study img{display:block;width:100%;margin-bottom:5px}
 @media(max-height:690px){
   .atlas .chamber .spine h1{font-size:5vh}
   .atlas .spine small{font-size:9px}
 }
-@media(max-height:490px){
-  .atlas .spine small{visibility:hidden}
-}
-#arcana::-webkit-scrollbar{display:none}
-#arcana.dragging a{cursor:grabbing}
-.figure-cue{position:absolute;left:50%;pointer-events:none;width:7px;height:7px;border:solid #ab966c99;border-width:0 1px 1px 0;transform:translate(-50%,-50%) rotate(45deg)}
-.figure-cue.up{transform:translate(-50%,-50%) rotate(225deg)}
-#arcana a[aria-disabled]{color:#887e6a;cursor:grab}
-#arcana a[aria-disabled]:is(:hover,:focus-visible){color:#d6c5a2}
-#arcana a .lock{position:absolute;width:8px;height:10px;top:calc(50% + 5px);left:calc(50% + 8px);stroke-width:1.15;color:#9c8963;background:#09090b}
-#arcana.dragging a[aria-disabled]{cursor:grabbing}
-#arcana a:is(:focus,:hover,:active){background:transparent;outline:none}
-#arcana a:focus-visible{box-shadow:inset 0 0 0 1px #81785b}
-.figure-study{width:max-content;max-width:min(180px,44vw,48dvh)}
-.figure-study:has(img){width:min(180px,44vw,48dvh)}
-/* Element cells */
-#arcana a{box-sizing:border-box;width:min(100%,54px);margin:auto;border:1px solid color-mix(in srgb,var(--element) 26%,transparent);color:var(--element);background:#05090d}
-#arcana a[aria-disabled]{color:color-mix(in srgb,var(--element) 64%,#484345)}
-#arcana a[aria-current]{border-color:var(--element);background:#0b1a21}
-#arcana a[aria-current]::after{display:none}
-#arcana a small,#arcana a i{position:absolute;font:9px/1 var(--interface-font),monospace;letter-spacing:0;writing-mode:horizontal-tb;visibility:visible;color:inherit}
-#arcana a small{top:4px;left:3px}
-#arcana a i{bottom:3px;right:4px;font:italic 11px Georgia,serif}
-#arcana a .lock{right:3px;top:3px;left:auto;width:7px;height:8px;background:none;color:inherit}
-#arcana a svg:first-child{width:22px;height:22px}
-.figure-study{width:min(212px,52vw);max-width:52vw;padding:0}
-.figure-study:has(img){width:min(212px,52vw)}
+@media(max-height:490px){.atlas .spine>small{visibility:hidden}}
 .element{padding:9px;text-transform:uppercase;font:10px/1.4 var(--interface-font);letter-spacing:.05em}
 .element header{display:flex;gap:12px;color:var(--element);border-bottom:1px solid #38414b;padding-bottom:6px}
 .element .domain{margin:8px 0;color:var(--element);font-size:9px}
@@ -66,26 +69,11 @@
   #survey{width:106px;padding:4px 6px;font-size:9px;line-height:11px}
 }
 
-/* A separate column, attached to the outside of the case. */
-.atlas .chamber .spine{overflow:visible;z-index:12}
-#browse-figures{position:absolute;inset:0;color:#bba881;border:none;background:none;padding:0;cursor:pointer}
-#browse-figures span{position:absolute;top:20%;left:50%;font:20px/1 Arial;transform:translate(-50%,-50%)}
-#browse-figures[aria-expanded=true] span{transform:translate(-50%,-50%) rotate(180deg)}
-#arcana{left:100%;right:auto;width:54px;background:#03070bf5;z-index:1}
-.figure-cue{left:calc(100% + 27px)}
-#browse-figures[aria-expanded=false] ~ :is(#arcana,.figure-cue){visibility:hidden}
-#arcana.scrolling a[aria-disabled]:hover{color:color-mix(in srgb,var(--element) 64%,#484345)}
-#arcana a svg:first-child{width:20px;height:20px}
-@media(prefers-reduced-motion:no-preference){
-  #browse-figures[aria-expanded=true] + #arcana{animation:reveal-rail .16s ease-out}
-  @keyframes reveal-rail{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
-}
-
 /* Keep text and the first social icon from peeking through the open rail. */
 .atlas .spine:has(#browse-figures[aria-expanded=true]) ~ .stage .chapter{visibility:hidden}
 @media(min-width:540px){
   .atlas:has(#browse-figures[aria-expanded=true]) #listening-dock,
-  .atlas:has(#browse-figures[aria-expanded=true]) #motion-toggle{translate:54px 0}
+  .atlas:has(#browse-figures[aria-expanded=true]) #motion-toggle{translate:58px 0}
 }
 @media(max-width:539px){
   .atlas:has(#browse-figures[aria-expanded=true]) #contact-links{visibility:hidden}
