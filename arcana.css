@@ -1,7 +1,5 @@
-.atlas .chamber .spine h1{font-size:min(4.15vw,6.6vh,64px);padding-right:11px}
 .atlas .spine{border-right-color:#9e845a}
 .figure-title{position:absolute;top:50%;right:4%;writing-mode:vertical-rl;transform:translateY(-50%);font:10px var(--interface-font);color:#bdaf91;letter-spacing:.14em;text-transform:uppercase}
-@media(max-width:800px){.atlas .chamber .spine h1{font-size:min(26px,6vh)}.figure-title{font-size:8px}}
 
 /* The outer case rule follows the fold. The spine itself never moves. */
 .atlas .chamber .spine{overflow:visible;z-index:12;--fold:56px}
@@ -42,7 +40,6 @@
 .figure-study{position:fixed;margin:0;background:#09090b;border:1px solid #665f50;pointer-events:none;z-index:1000;width:min(212px,52vw);color:#bda987}
 .figure-study img{display:block;width:100%;margin-bottom:5px}
 @media(max-height:690px){
-  .atlas .chamber .spine h1{font-size:5vh}
   .atlas .spine small{font-size:9px}
 }
 @media(max-height:490px){.atlas .spine>small{visibility:hidden}}
@@ -81,24 +78,28 @@
   .atlas:has(#browse-figures[aria-expanded=true]) #contact-links{visibility:hidden}
 }
 
-/* Separate vertical type columns within the 48px minimum case width. */
-@media (orientation:portrait) and (max-width:860px) {
-  .atlas .chamber .spine h1 {
-    position:absolute;
-    top:50%;
-    left:3px;
-    transform:translateY(-50%) rotate(180deg);
-    padding:0;
-    font-size:min(26px,5svh,calc(var(--spine-width) - 22px));
-    line-height:1;
-    white-space:nowrap;
-  }
-  .atlas .chamber .figure-title {
-    right:3px;
-    font-size:8px;
-    line-height:10px;
-    white-space:nowrap;
-  }
+/* Reserve a separate title strip inside the double rule at every aspect. */
+.atlas .chamber .spine h1 {
+  position:absolute;
+  top:50%;
+  left:calc(50% - 8px);
+  transform:translate(-50%,-50%) rotate(180deg);
+  padding:0;
+  font-size:min(4.15vw,6.6svh,64px,calc(var(--spine-width) - 27px));
+  line-height:1;
+  white-space:nowrap;
+}
+.atlas .chamber .figure-title {
+  right:3px;
+  line-height:10px;
+  white-space:nowrap;
+}
+@media(max-width:860px){
+  .atlas .chamber .spine h1{font-size:min(26px,5svh,calc(var(--spine-width) - 26px))}
+  .atlas .chamber .figure-title{font-size:8px}
+}
+@media(max-height:690px){
+  .atlas .chamber .spine h1{font-size:min(5svh,calc(var(--spine-width) - 26px))}
 }
 
 /* A drag across the cover belongs to the scene or the card rail. */

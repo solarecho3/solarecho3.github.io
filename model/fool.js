@@ -162,6 +162,7 @@ function cloud(pts,cols,size){
 // Perspective sky is independent of the orthographic stage, even at extreme zoom.
 const skyScene=new T.Scene(),skyCam=new T.PerspectiveCamera(54,1,.01,20)
 const stars=cloud(dust,colors,1.5)
+stars.scale.setScalar(5.4)
 stars.rotation.y=group.rotation.y
 skyScene.add(stars)
 renderer.autoClear=false
@@ -170,6 +171,7 @@ function paint(){
  skyCam.fov=2*Math.atan(.56/Math.max(1,skyCam.aspect))*180/Math.PI
  skyCam.updateProjectionMatrix()
  skyCam.quaternion.copy(cam.quaternion)
+ moon.position.set(-Math.min(4.55,skyCam.aspect*4.82),1.05,-8.7).applyAxisAngle(up,group.rotation.y)
  renderer.clear()
  if(group.visible)renderer.render(skyScene,skyCam)
  renderer.clearDepth()
@@ -205,8 +207,34 @@ for(let i=0;i<indices.length;i+=3){
   if(u>=0&&v>=0&&u+v<=1)ray.stop=Math.min(ray.stop,1/((1-u-v)*p[a+1]+u*p[b+1]+v*p[c+1]))
  }
 }
+// Leave room for the silhouette in the cover view and quiet the near curtain.
+function beamPower(x,z,t){
+ const X=apex[0]+t*x,Z=apex[2]+t*z
+ const smooth=T.MathUtils.smoothstep
+ const near=1-smooth(Math.hypot(X,Z),.18,.67)
+ const silhouette=(1-smooth(Math.abs(X),.09,.42))*smooth(t,.43,.82)*(1-smooth(t,1.62,1.95))
+ const front=smooth(Z,-.24,.24)
+ return (1-smooth(t,1.39,2.95))*(1-.52*near)*(1-silhouette*(.34+.46*front))*(1-.24*front)
+}
+const sparks=cloud(new Float32Array(shafts.length*3),new Float32Array(shafts.length*3),2.7)
+sparks.material.map=tex
+sparks.material.size=Math.min(devicePixelRatio,2)*4.2
+sparks.frustumCulled=false
+function shimmer(time){
+ const {position,color}=sparks.geometry.attributes
+ shafts.forEach(({x,z,stop},i)=>{
+  const period=2.85+2.35*(.5+.5*Math.sin(174.7*i))
+  const u=(time/period+i*.61803398875)%1
+  const t=.04+(stop-.04)*u
+  const beat=.5+.5*Math.sin(i*6.73+time*(4.3+2.2*Math.cos(i*18.5)))
+  const energy=beamPower(x,z,t)*Math.sin(Math.PI*u)**.65*(.14+1.48*beat**5)
+  position.setXYZ(i,apex[0]+x*t,apex[1]-t,apex[2]+z*t)
+  color.setXYZ(i,energy,energy*(.16+.39*beat),energy*.34)
+ })
+ position.needsUpdate=color.needsUpdate=true
+}
 for(const {x,z,stop} of shafts){
- const fade=t=>1-T.MathUtils.smoothstep(t,1.39,2.95)
+ const fade=t=>beamPower(x,z,t)
  for(let k=0;k<12;k++)for(const t of [k*stop/12,(k+1)*stop/12]){
   const f=fade(t)
   rays.push(apex[0]+t*x,apex[1]-t,apex[2]+t*z)
@@ -230,15 +258,15 @@ for(let i=0;i<12;i++){
  spokes.push(...apex,apex[0]+r*Math.cos(a),apex[1]+r*Math.sin(a),apex[2])
 }
 lines(spokes,0xffc688,.65)
-const globe=new T.SphereGeometry(.089,42,30)
+const globe=new T.SphereGeometry(2.36,90,60)
 const moon=new T.Mesh(globe,new T.ShaderMaterial({
  vertexShader:`varying vec3 n;void main(){n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec3 n;void main(){
   float l=max(0.,dot(normalize(n),normalize(vec3(.56,.82,.29))));
-  gl_FragColor=vec4(vec3(.004,.008,.035)+vec3(.026,.116,.51)*l+vec3(.08,.12,.19)*pow(l,5.),1.);
+  gl_FragColor=vec4(vec3(.004,.008,.035)+vec3(.018,.068,.31)*l+vec3(.035,.054,.09)*pow(l,5.),1.);
  }`,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}))
-moon.add(new T.Mesh(globe,new T.MeshBasicMaterial({color:0x368cff,wireframe:true,transparent:true,opacity:.105})))
-moon.position.set(-.79,.32,-1);group.add(moon)
+moon.add(new T.Mesh(globe,new T.MeshBasicMaterial({color:0x368cff,wireframe:true,transparent:true,opacity:.048})))
+const up=new T.Vector3(0,1,0);skyScene.add(moon)
 // A step builds from the fixed rock to the lifted heel, then breaks into points.
 const stepTime={value:0}, path=[], edges=[], seeds=[], facets=[]
 let state=314
@@ -336,7 +364,9 @@ return {draw(ctx,w,h,time,travel,wide,turn,pitch,study,zoom=1){
  Object.assign(cam,{left:-H*ratio/2+offset,right:H*ratio/2+offset,top:H/2,bottom:-H/2})
  cam.updateProjectionMatrix()
  cam.position.setFromSphericalCoords(5,Math.PI/2-tilt,yaw)
- cam.position.y+=.27;cam.lookAt(0,.27,0)
+ const center=.345+.055*(1-T.MathUtils.smoothstep(ratio,.45,.86))/zoom
+ cam.position.y+=center;cam.lookAt(0,center,0)
+ shimmer(time)
  stepTime.value=(time+1.35)%10.5
  paint()
  ctx.drawImage(canvas,0,0,w,h)
