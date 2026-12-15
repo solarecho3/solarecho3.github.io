@@ -7,7 +7,7 @@
   const camera=new T.OrthographicCamera(-2,2,2,-2,.1,30),scene=new T.Scene();
   const root=new T.Group();scene.add(root);
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-  let paused=reduce.matches,n=1,mode=1,k=4,model,surf,mesh,trails,points,flat=false;
+  let paused=reduce.matches,n=1,mode=2,k=4,model,surf,mesh,trails,points,flat=false;
   let angle=-.24,tilt=.73,zoom=1,drag,clock=0,last=0;
   const uniforms={time:{value:0},level:{value:0},ham:{value:0},plan:{value:0},pixel:{value:1}};
   const shell=new T.ShaderMaterial({
@@ -186,7 +186,7 @@
   }
   $('pause').onclick=()=>pause(!paused);reduce.addEventListener('change',e=>pause(e.matches));
   $('flat').onclick=()=>{flat=!flat;zoom=1;render()};
-  $('reset').onclick=()=>{angle=-.24;tilt=.73;flat=false;zoom=1;n=1;mode=1;k=4;$('k').value=4;$('kval').textContent='4.00';build()};
+  $('reset').onclick=()=>{angle=-.24;tilt=.73;flat=false;zoom=1;n=1;mode=2;k=4;$('k').value=4;$('kval').textContent='4.00';build()};
   $('prev').onclick=()=>{n--;build()};$('next').onclick=()=>{n++;build()};
   document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=Number(b.dataset.mode);build(false)});
   $('level').oninput=e=>selectLevel(e.target.value);

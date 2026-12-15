@@ -13,11 +13,11 @@
 <div class="step"><button id="prev" aria-label="Previous number">−</button><output id="number">n = 1</output><button id="next" aria-label="Next number">+</button></div>
 <div class="modes" aria-label="Flow type" role="group">
 <button data-mode="0"><span>01</span> Gradient</button>
-<button data-mode="1" aria-pressed="true"><span>02</span> Circulation</button>
-<button data-mode="2"><span>03</span> Hamiltonian</button>
+<button data-mode="1"><span>02</span> Circulation</button>
+<button data-mode="2" aria-pressed="true"><span>03</span> Hamiltonian</button>
 </div>
 <div class="detail"><div id="law"></div><p id="story" aria-live="polite"></p>
-<label id="spin">κ <input id="k" type="range" min="-8" max="8" step=".25" value="4"><output id="kval">4.00</output></label></div>
+<label id="spin" hidden>κ <input id="k" type="range" min="-8" max="8" step=".25" value="4"><output id="kval">4.00</output></label></div>
 </div>
 <div id="stage">
 <canvas id="plot" tabindex="0" aria-label="Phase portrait. Drag or use arrow keys to rotate. Tap the surface to choose a contour."></canvas>
@@ -26,8 +26,8 @@
 <div class="gesture">Drag to rotate &nbsp;·&nbsp; Tap a contour</div>
 </div>
 </main>
-<footer><div class="level"><label for="level" id="metric">Field level</label><input type="range" id="level" min="-1" max="1" step=".001" value="0"><output id="value">0.000</output></div>
-<div class="counts"><span><b id="loops"></b> closed</span><span><b id="arcs"></b> open</span><button id="loop">Find a loop</button><button id="zero">Zero set</button></div></footer>
+<footer><div class="level"><label for="level" id="metric">log(1 + H)</label><input type="range" id="level" min="-1" max="1" step=".001" value="0"><output id="value">0.000</output></div>
+<div class="counts"><span><b id="loops"></b> closed</span><span><b id="arcs"></b> open</span><button id="loop">Find a loop</button><button id="zero">Midrange</button></div></footer>
 <div class="source-credit">Mathematics by <a href="https://x.com/WhatMathMeans" target="_blank" rel="noopener noreferrer">Ryan Hendrix (@WhatMathMeans)</a> <span> · </span> <cite><a href="https://zenodo.org/records/24616012" target="_blank" rel="noopener noreferrer">The Intrinsic Geometry of Electromagnetism is the Poincaré Homology Sphere</a></cite></div>
 <dialog id="notes"><form method="dialog"><button>Close ×</button></form>
 <div class="eyebrow">FIELD NOTES &nbsp; / &nbsp; 01–12</div><h2>Where do the loops go?</h2>

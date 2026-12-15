@@ -29,6 +29,12 @@ const Portrait = (() => {
     };
   }
   const N=256, W=N+1, count=W*W, delta=2/N, hole=.022;
+  function logEnergy(F,x,y,peak,phi) {
+    const epsilon=.00005;
+    const dx=(F(x+epsilon,y)-F(x-epsilon,y))/(2*epsilon*peak);
+    const dy=(F(x,y+epsilon)-F(x,y-epsilon))/(2*epsilon*peak);
+    return Math.log1p(.5*(dx*dx+dy*dy)+.25*(phi**2-1)**2);
+  }
   function sample(n) {
     const F=field(n), phi=new Float64Array(count), energy=new Float64Array(count);
     let peak=0;
@@ -37,14 +43,11 @@ const Portrait = (() => {
       const f=F(u,v);phi[i]=f;
       if(Number.isFinite(f))peak=Math.max(peak,Math.abs(f));
     }
-    const epsilon=.00005;
     for(let i=0;i<count;i++){
       const x=i%W*delta-1,y=Math.floor(i/W)*delta-1;
       phi[i]/=peak;
       if(hypot(x,y)<hole){phi[i]=energy[i]=NaN;continue}
-      const dx=(F(x+epsilon,y)-F(x-epsilon,y))/(2*epsilon*peak);
-      const dy=(F(x,y+epsilon)-F(x,y-epsilon))/(2*epsilon*peak);
-      energy[i]=Math.log1p(.5*(dx*dx+dy*dy)+.25*(phi[i]**2-1)**2);
+      energy[i]=logEnergy(F,x,y,peak,phi[i]);
     }
     return {phi,energy,peak};
   }
@@ -149,6 +152,6 @@ const Portrait = (() => {
     }
     return {pos,scalar,indices,min,max,height,tangent,topology,pick,contour,at:(x,y)=>at(values,x,y)};
   }
-  return {field,sample,surface};
+  return {field,sample,surface,logEnergy};
 })();
 if(typeof module!=='undefined')module.exports=Portrait;
