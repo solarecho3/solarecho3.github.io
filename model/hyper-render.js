@@ -60,8 +60,33 @@ const cyberneticFigure = (() => {
   const waterMap = new THREE.DataTexture(waterPixels,128,256,THREE.RGBAFormat);
   waterMap.magFilter = waterMap.minFilter = THREE.LinearFilter;
   waterMap.needsUpdate = true;
+  // Work in model coordinates so the opening, emitter and haze turn together.
+  const eyeCenters = (hyperModel.eyeCenters ?? []).map(([x,y,z]) => new THREE.Vector3(x,z,-y));
+  const radiant = {value:false};
+  const opticalUniforms = {
+    radiant, eyeOrigins:{value:eyeCenters}, eyeContact, spinePulse,
+    singularityTint:{value:new THREE.Color(singularityColor)}
+  };
+  const opticalSpace = `
+    uniform vec3 singularityTint;
+    uniform vec3 eyeOrigins[2];
+    uniform bool radiant;
+    vec2 aperture(vec3 delta) {
+      return delta.xy-vec2(.155,.175)*delta.z;
+    }
+    float apertureRadius(vec2 uv,float side) {
+      uv.y-=side*.16*uv.x;
+      return length(uv*vec2(.76,1.18));
+    }
+    vec3 radiance() {
+      return mix(vec3(.15,.68,1.),singularityTint,eyeContact);
+    }
+    float burst() {
+      return spinePulse<0. ? 0. : exp(-spinePulse*6.);
+    }
+  `;
   const material = new THREE.ShaderMaterial({
-    extensions:{derivatives:true},uniforms:{waterMap:{value:waterMap},daylight,twilight,reach,eyeContact,animationClock,spinePulse,singularityTint:{value:new THREE.Color(singularityColor)}},side:THREE.DoubleSide,
+    extensions:{derivatives:true},uniforms:{...opticalUniforms,waterMap:{value:waterMap},daylight,twilight,reach,animationClock},side:THREE.DoubleSide,
     vertexShader:`attribute vec3 reached, pigment, corner;
       attribute float socket, terrain;
       uniform float reach;
@@ -80,6 +105,7 @@ const cyberneticFigure = (() => {
       varying vec3 modelPoint;
       uniform sampler2D waterMap;
       uniform float eyeContact, animationClock, spinePulse, daylight, twilight;
+      ${opticalSpace}
       float spinalPath(vec3 point) {
         // Follow the vertebrae behind the ribs, narrowing toward the neck.
         float center = .022 - .013*smoothstep(.04,.16,point.y);
@@ -101,7 +127,6 @@ const cyberneticFigure = (() => {
         float crackle = (.36 + .64*grain) * front;
         return glint*.52 + charge*(.22*glint + .78*crackle);
       }
-      uniform vec3 singularityTint;
       void main(){
         vec3 width=max(fwidth(edge),vec3(.00001));
         vec3 pixels=edge/width;
@@ -140,6 +165,17 @@ const cyberneticFigure = (() => {
         }
         surface = mix(surface,eyeTint * emission,socketLight);
         surface += eyeTint * socketMask * (.06 + .19 * eyeContact);
+        if (radiant && modelPoint.y>.235 && modelPoint.y<.32) {
+          bool rightEye=modelPoint.x>.016;
+          vec3 delta=modelPoint-(rightEye ? eyeOrigins[1] : eyeOrigins[0]);
+          if (delta.z>0. && delta.z<.072) {
+            float radius=apertureRadius(aperture(delta),rightEye ? 1. : -1.);
+            float lip=.0095-.003*smoothstep(.012,.046,delta.z);
+            if (radius<lip) discard;
+            float spill=1.-smoothstep(lip,lip+.012,radius);
+            surface+=radiance()*spill*spill*(.25+ink*.55)*(.72+eyeContact*.58);
+          }
+        }
         gl_FragColor=vec4(surface,1.);
       }`
   });
@@ -1275,13 +1311,68 @@ const cyberneticFigure = (() => {
   }
   const [a,b,c]=hyperModel.target;
   const target=new THREE.Vector3(a,c,-b);
-  const eyeCenters = (hyperModel.eyeCenters ?? []).map(([x,y,z]) => new THREE.Vector3(x,z,-y));
+  const lamps=new THREE.Group();
+  model.add(lamps);
+  const emitter=new THREE.SphereGeometry(.0064,32,20);
+  const core=new THREE.ShaderMaterial({
+    uniforms:opticalUniforms,
+    vertexShader:`varying vec3 facing;
+      void main(){
+        facing=normalMatrix*normal;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`varying vec3 facing;
+      uniform float eyeContact,spinePulse;
+      ${opticalSpace}
+      void main(){
+        float n=max(0.,normalize(facing).z);
+        vec3 hot=mix(radiance(),vec3(1.),(.67+.25*eyeContact)*pow(n,7.));
+        gl_FragColor=vec4(hot*(.48+.59*n+.18*burst()),1.);
+      }`
+  });
+  // Depth-tested cross sections integrate scattering through the opening.
+  // The same aperture function clips the face and projects the cone.
+  const slices=new THREE.BufferGeometry();
+  const layers=[];
+  for (let i=0;i<32;i++) {
+    const z=.012+i*.005, w=.015+.42*z;
+    for (const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])
+      layers.push(u*w,v*w,z);
+  }
+  slices.setAttribute("position",new THREE.Float32BufferAttribute(layers,3));
+  eyeCenters.forEach((center,i)=>{
+    const orb=new THREE.Mesh(emitter,core);
+    orb.position.copy(center);
+    lamps.add(orb);
+    const mist=new THREE.Mesh(slices,new THREE.ShaderMaterial({
+      uniforms:{...opticalUniforms,sideSign:{value:i ? 1 : -1}},
+      transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+      vertexShader:`varying vec3 local;
+        void main(){
+          local=position;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`varying vec3 local;
+        uniform float eyeContact,spinePulse,sideSign;
+        ${opticalSpace}
+        void main(){
+          float r=apertureRadius(aperture(local),sideSign);
+          float spread=.0065+max(0.,local.z-.046)*.235;
+          float profile=1.-smoothstep(.18,1.25,r/spread);
+          float range=.132+.029*eyeContact+.006*burst();
+          float fade=1.-smoothstep(.026,range,local.z);
+          gl_FragColor=vec4(radiance(),profile*fade*(.046+.022*eyeContact+.015*burst()));
+        }`
+    }));
+    mist.position.copy(center);
+    lamps.add(mist);
+  });
   const eyePosition = new THREE.Vector3();
   const idleTint = new THREE.Color("#7bddff");
   const contactTint = new THREE.Color(singularityColor);
   const glowTint = new THREE.Color();
-  // E cycles the six optics. A direct link can also select a starting style.
-  const optics = ["slit","iris","array","human","prism","eclipse"];
+  // E cycles the seven optics. A direct link can also select a starting style.
+  const optics = ["slit","iris","array","human","prism","eclipse","sphere"];
   let optic = Math.max(0,optics.indexOf(new URLSearchParams(location.search).get("eyes")));
   document.addEventListener("keydown",event=>{
     if (event.key.toLowerCase()!=="e" || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
@@ -1469,6 +1560,7 @@ const cyberneticFigure = (() => {
       model.rotation.set(.24 + pitch,yaw,0,'YXZ');
       model.position.set(x-w/2,h/2-y+scale,0);
       reach.value=amount;
+      lamps.visible=radiant.value=optics[optic]==="sphere";
       eyeContact.value = eyeCharge;
       animationClock.value = animationTime;
       spinePulse.value = pulseTime;
@@ -1482,7 +1574,7 @@ const cyberneticFigure = (() => {
       drawDrops(animationTime);
       renderer.render(scene,camera);
       ctx.drawImage(renderer.domElement,0,0,w,h);
-      drawEyeGlow(ctx,w,h);
+      if (!lamps.visible) drawEyeGlow(ctx,w,h);
       const contact=target.clone().applyMatrix4(model.matrixWorld);
       return [w/2+contact.x,h/2-contact.y];
     }
