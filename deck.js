@@ -85,7 +85,11 @@
     screen.hidden=false;
     display(false);
     if(location.protocol==="file:"){
-      status.textContent="Use the hosted site for inline playback.";
+      const preview=document.createElement("a");
+      preview.href="http://127.0.0.1:8874/"+location.search;
+      preview.textContent="Open local preview for inline playback";
+      preview.style.color="inherit";
+      status.replaceChildren(preview);
       return;
     }
     pending=true;
