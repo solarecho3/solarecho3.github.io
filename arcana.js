@@ -1,7 +1,7 @@
 (() => {
   // Numeral, title, symbol, optional cover, optional live page.
   const items = [
-    ["0", "The Fool", "M3 30H15V37M11 26L19 16L28 18M17 15L12 9M30 5V15M25 10H35M25 32H26M31 28H32"],
+    ["0", "The Fool", "M3 30H15V37M11 26L19 16L28 18M17 15L12 9M30 5V15M25 10H35M25 32H26M31 28H32", "fool-study.png"],
     ["I", "The Magician", "M20 20C-2 -8 -2 48 20 20C42 -8 42 48 20 20ZM20 3V12M20 28V37M16 33H24", "magician-study.png", "?figure=1#top"],
     ["II", "The High Priestess", "M5 6V34M9 6V34M31 6V34M35 6V34M24 10A11 11 0 1 0 24 30A15 15 0 0 1 24 10Z"],
     ["III", "The Empress", "M20 37V17M20 26Q4 25 5 10Q20 10 20 26ZM20 31Q36 29 35 15Q20 15 20 31ZM20 17L15 10L20 3L25 10Z"],
@@ -53,19 +53,17 @@
   // Resolve the card once, before the scene and the shared UI start.
   const live = items.map((item,i)=>item[4] ? i : -1).filter(i=>i>=0);
   const url = new URL(location.href);
-  const requested = Number(url.searchParams.get("figure"));
+  const requested = Number(url.searchParams.get("figure") ?? history.state?.figure);
   let current = live.includes(requested) ? requested : live[Math.floor(Math.random()*live.length)];
   document.body.dataset.figure = String(current);
   // Keep Back/Forward deterministic even when a random landing is evicted.
-  if (url.searchParams.get("figure") !== String(current)) {
-    url.searchParams.set("figure", current);
-    history.replaceState(history.state,"",url);
-  }
+  url.searchParams.delete("figure");
+  history.replaceState({...history.state,figure:current},"",url);
   // Fetch each scene only on first use. Keep the outgoing scene alive
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
-    1: ["model/hyper-web.js","model/magician-data.js?v=brows6","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=crags2"],
-    17: ["model/star-data.js","model/star.js?v=swap"]
+    1: ["model/hyper-web.js","model/magician-data.js?v=palms3","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=signal4"],
+    17: ["model/star-data.js?v=palms3","model/star.js?v=palms3"]
   };
   const loads=new Map();
   function loadScene(i){
@@ -89,7 +87,7 @@
     for (const [key,value] of Object.entries({".ordinal":number,"strong":name,".domain":family+" / "+domain,".equation":equation,".quantity":quantity})) {
       node.querySelector(key).textContent = value;
     }
-    if (art && page) {
+    if (art) {
       const image = new Image();
       image.alt = "";
       image.src = "media/" + art;
@@ -143,7 +141,12 @@
   preview.hidden = true;
   preview.setAttribute("aria-hidden","true");
   document.body.append(preview);
-  const hide = () => preview.hidden = true;
+  let tapped=null, inputType;
+  function hide(){
+    preview.hidden=true;
+    tapped?.classList.remove("previewing");
+    tapped=null;
+  }
   const spine = rail.parentElement;
   const toggle = document.getElementById("browse-figures");
   let savedOffset = 0;
@@ -200,7 +203,7 @@
   }
   rail.addEventListener("pointerenter",trackPointer);
   rail.addEventListener("pointermove",trackPointer);
-  rail.addEventListener("pointerleave",()=>{pointer=null; hide();});
+  rail.addEventListener("pointerleave",e=>{pointer=null; if(e.pointerType==="mouse")hide()});
   function restoreHover() {
     if (frame || drag) return;
     rail.classList.remove("scrolling");
@@ -250,14 +253,30 @@
       choose(i);
       if (link.matches(":focus-visible")) show();
     };
-    link.onpointerleave = link.onblur = hide;
+    link.onpointerleave = e=>{if(e.pointerType==="mouse")hide()};
+    link.onblur = hide;
     link.onclick = e => {
+      if (moved && e.detail) return e.preventDefault();
+      // Touch browsers may dispatch pointerleave before the synthetic click.
+      const type=e.pointerType || inputType;
+      if(e.detail && (type==="touch" || type==="pen") && tapped!==link){
+        e.preventDefault();
+        hide();
+        choose(i);
+        show();
+        tapped=link;
+        link.classList.add("previewing");
+        return;
+      }
       hide();
-      if (!page || (moved && e.detail)) return e.preventDefault();
+      if (!page) {
+        if (art) show();
+        return e.preventDefault();
+      }
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
       choose(i);
-      link.classList.remove("spark");
+      link.classList.remove("arrival","spark");
       void link.offsetWidth;
       link.classList.add("spark");
       switchCard(i,true);
@@ -272,8 +291,9 @@
       await loadScene(i);
       if (token!==request) return;
       if (navigate) {
-        const next=new URL(items[i][4],location.href);
-        if(next.href!==location.href) history.pushState(null,"",next);
+        const next=new URL(location.href);
+        next.hash="";
+        if(i!==current || location.hash) history.pushState({...history.state,figure:i},"",next);
         window.scrollTo({top:0,behavior:"instant"});
       }
       if (i===current) return;
@@ -292,7 +312,7 @@
     }
   }
   window.addEventListener("popstate",()=>{
-    const i=Number(new URL(location.href).searchParams.get("figure"));
+    const i=history.state?.figure;
     if(live.includes(i)) switchCard(i,false);
   });
   function choose(i) {
@@ -375,6 +395,7 @@
     afterScroll();
   }, {passive:false});
   rail.onpointerdown = e => {
+    inputType=e.pointerType;
     stop();
     moved = false;
     if (e.pointerType !== "mouse" || e.button || rail.scrollHeight <= rail.clientHeight) return;
@@ -423,5 +444,18 @@
     }
     frame = requestAnimationFrame(glide);
   }
-  expand(false);
+  expand(true);
+  // A single pass of light along the rail, with a stronger glint on live cards.
+  let delay=0;
+  for (const node of mounted.values()) {
+    node.style.setProperty("--arrival",delay+"ms");
+    node.classList.add("arrival");
+    delay+=64;
+  }
+  const intro = new AbortController();
+  const dismiss = setTimeout(()=>{intro.abort();expand(false)},3000);
+  for(const event of ["pointerdown","wheel","keydown","focusin"]) {
+    spine.addEventListener(event,()=>{clearTimeout(dismiss);intro.abort()}, {signal:intro.signal,passive:true});
+  }
+
 })();

@@ -7,6 +7,13 @@ const cover = document.querySelector(".chamber");
 const frames = [...document.querySelectorAll("main > section.manual")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const tau = Math.PI*2;
+// Distant unit sphere, rotated in the same XYZ order as the table.
+const skyPoints=new Float32Array(7200*3);
+for(let i=0;i<skyPoints.length;i+=3){
+  const a=((Math.sin(i*76.3)*5347)%1)*Math.PI*2;
+  const y=2*Math.abs(Math.cos(i*52.9)*7261%1)-1,r=Math.sqrt(1-y*y);
+  skyPoints.set([r*Math.cos(a),y,r*Math.sin(a)],i);
+}
 let yaw = -.21;
 let pitch = 0, zoom = 1;
 let exhibit = 3;
@@ -598,8 +605,13 @@ function draw(){
       .multiplyScalar(unit);
     lens=contactLens(centerX+anchor.x,centerY-.2*scale-anchor.y,scale*3.15*magnification,strength);
   }
-  for(let i=0;i<720;i++) {
-    let x=(Math.sin(i*76.3)*5347%1+1)%1*w, y=(Math.cos(i*52.9)*7261%1+1)%1*h;
+  const ct=Math.cos(.24+tilt),st=Math.sin(.24+tilt),focal=.59*Math.max(w,h);
+  for(let i=0;i<skyPoints.length;i+=3) {
+    const X=skyPoints[i],Y=skyPoints[i+1],Z=skyPoints[i+2];
+    const depth=Z*cos-X*sin, distance=-(Y*st+depth*ct);
+    if(distance<.36) continue;
+    let x=w*.5+focal*(X*cos+Z*sin)/distance, y=h*.5-focal*(Y*ct-depth*st)/distance;
+    if(x<0 || y<0 || x>w || y>h)continue;
     if (lens) [x,y]=lens.project(x,y);
     ctx.fillStyle=i%8?'#47515a':'#939482';
     ctx.fillRect(x,y,1,1);
@@ -670,7 +682,23 @@ if (figureStage && (isStar || isMagician)) {
   const control = target => target.closest("a,button,nav,video,input,iframe,#listening-dock");
   cover.addEventListener("dragstart",event=>event.preventDefault());
   let drag;
-  figureStage.style.touchAction = "pan-y pinch-zoom";
+  figureStage.style.touchAction = "pan-y";
+  let pinch;
+  const span=([a,b])=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+  figureStage.addEventListener("touchstart",e=>{
+    if(e.touches.length!==2 || [...e.touches].some(t=>control(t.target))) return;
+    drag=null;
+    pinch=zoom/Math.max(1,span(e.touches));
+    if(e.cancelable)e.preventDefault();
+  },{passive:false});
+  figureStage.addEventListener("touchmove",e=>{
+    if(!pinch || e.touches.length!==2)return;
+    if(e.cancelable)e.preventDefault();
+    zoom=Math.max(.55,Math.min(3,pinch*span(e.touches)));
+    queue();
+  },{passive:false});
+  for(const event of ["touchend","touchcancel"])
+    figureStage.addEventListener(event,()=>{pinch=null},{passive:true});
   figureStage.addEventListener("pointerdown",e=>{
     if (!e.isPrimary || e.button || control(e.target)) return;
     drag={id:e.pointerId,mouse:e.pointerType==="mouse",x:e.clientX,y:e.clientY,yaw,pitch};

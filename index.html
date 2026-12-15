@@ -3,19 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hyperhuman I — The Magician · Adam Smith</title>
+  <title>Hyperhuman — Adam Smith</title>
   <meta name="description" content="Soldier, CTO, Aspiring Engineer. Co-founded Larx. Interests: cognitive augmentation, computational sensing, and human perception, namely Human Augmentation.">
   <meta name="author" content="Adam Smith">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://solarecho3.github.io/">
   <link rel="alternate" type="text/plain" href="https://solarecho3.github.io/llms.txt" title="Summary for agents">
-  <meta property="og:title" content="Hyperhuman — Adam Smith, Soldier, CTO, Aspiring Engineer">
+  <meta property="og:title" content="Hyperhuman — Adam Smith">
   <meta property="og:description" content="Soldier, CTO, Aspiring Engineer. Co-founded Larx. Interests: cognitive augmentation, computational sensing, and human perception, namely Human Augmentation.">
   <meta property="og:url" content="https://solarecho3.github.io/">
   <meta property="og:type" content="profile">
   <meta property="og:site_name" content="Hyperhuman">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="Hyperhuman — Adam Smith, Soldier, CTO, Aspiring Engineer">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image" content="https://solarecho3.github.io/media/magician-study.png">
+  <meta name="twitter:image" content="https://solarecho3.github.io/media/magician-study.png">
+  <meta name="twitter:title" content="Hyperhuman — Adam Smith">
   <meta name="twitter:description" content="Soldier, CTO, Aspiring Engineer. Co-founded Larx. Interests: cognitive augmentation, computational sensing, and human perception, namely Human Augmentation.">
   <link rel="icon" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
@@ -94,7 +96,7 @@
   </script>
 <link rel="stylesheet" href="manual.css">
 <link rel="stylesheet" href="encounters.css">
-<link rel="stylesheet" href="deck.css"><link rel="stylesheet" href="arcana.css?v=swap"></head>
+<link rel="stylesheet" href="deck.css?v=orbit14"><link rel="stylesheet" href="arcana.css?v=palms2"></head>
 <body class="atlas" data-figure="1">
   <template id="figure-plate">
     <article class="element">
@@ -119,15 +121,17 @@
       </a>
     </nav>
     <div id="deck" role="group" aria-label="Soundtrack">
-      <button type="button" class="transport" aria-controls="screen" aria-expanded="false">
+      <button type="button" class="transport">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path/></svg>
+      </button>
+      <button type="button" class="track" aria-controls="screen" aria-expanded="false">
         <span><span class="title"></span><span class="artist"></span></span>
         <span class="meter" aria-hidden="true"></span>
       </button>
       <div class="screen" id="screen" hidden>
-        <div class="video"><div id="sound-video"></div></div>
+        <div class="video"></div>
         <div class="status" role="status"></div>
-        <div class="rail"><a target="_blank" rel="noopener">Open on YouTube</a><button type="button" class="close" aria-label="Close player">&times;</button></div>
+        <div class="rail"><a target="_blank" rel="noopener">Open on SoundCloud</a><button type="button" class="close" aria-label="Close player">&times;</button></div>
       </div>
     </div></div>
   <main><section class="chamber" id="top"><aside class="spine"><small>Adam Smith</small><h1>Hyperhuman</h1><span class="figure-title">I · The Magician</span><button type="button" id="browse-figures" aria-label="Browse figures" aria-expanded="false" aria-controls="arcana"><span aria-hidden="true">›</span></button><nav id="arcana" hidden aria-label="Figures"></nav><small>Solarecho3</small></aside><div class="stage"><div id="survey" hidden>
@@ -415,7 +419,7 @@
           var name = link.getAttribute("href").slice(1);
           if (!document.getElementById(name.split("/")[0])) return;
           event.preventDefault();
-          if (location.hash !== "#" + name) history.pushState(null, "", "#" + name);
+          if (location.hash !== "#" + name) history.pushState(history.state, "", "#" + name);
           go(name);
         });
       });
@@ -444,6 +448,6 @@
   </script>
 <script src="anatomy.js"></script>
 <script src="ideologies/three.min.js"></script>
-<script src="arcana.js?v=sealed3"></script>
-<script src="phase/field.js"></script><script src="phase-wave.js"></script><script src="contact.js?v=crags2"></script><script src="instruments.js"></script><script src="encounters.js"></script><script src="deck.js"></script></body>
+<script src="arcana.js?v=signal4"></script>
+<script src="phase/field.js"></script><script src="phase-wave.js"></script><script src="contact.js?v=orbit14"></script><script src="instruments.js"></script><script src="encounters.js"></script><script src="deck.js?v=orbit14"></script></body>
 </html>

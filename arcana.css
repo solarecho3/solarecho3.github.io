@@ -28,8 +28,8 @@
 #arcana a[aria-disabled]{color:color-mix(in srgb,var(--element) 13%,#444345);cursor:pointer;background:transparent}
 #arcana a[aria-disabled] :is(small,i){opacity:.78}
 #arcana a[aria-current]{background:linear-gradient(90deg,#71e6ff22,transparent);box-shadow:inset 2px 0 var(--element)}
-#arcana:not(.scrolling) a[href]:hover,#arcana a[href]:focus-visible{color:var(--element);background-color:#cdb47512}
-#arcana:not(.scrolling) a[aria-disabled]:is(:hover,:focus-visible){color:#898779}
+#arcana:not(.scrolling) a[href]:hover,#arcana a.previewing[href],#arcana a[href]:focus-visible{color:var(--element);background-color:#cdb47512}
+#arcana:not(.scrolling) a[aria-disabled]:is(:hover,:focus-visible,.previewing){color:#898779}
 #arcana a:focus-visible{outline:1px solid #81785b;outline-offset:-1px}
 #arcana,#arcana a{cursor:pointer}
 #arcana svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.4;fill:none;pointer-events:none}
@@ -111,13 +111,16 @@
 }
 
 /* A short diffraction glint on the chosen glyph. */
-#arcana a.spark::after {
+#arcana a:is(.spark,.arrival)::after {
   content:""; position:absolute; left:61%; top:27%; width:19px; height:19px;
   pointer-events:none; opacity:0; background:white;
   clip-path:polygon(50% 0,56% 41%,81% 22%,60% 46%,100% 50%,59% 55%,78% 79%,55% 61%,50% 100%,45% 61%,22% 78%,40% 54%,0 50%,40% 46%,22% 22%,44% 40%);
   animation:arcana-spark .74s ease-out;
 }
 #arcana a.spark svg{animation:arcana-light .8s ease-out}
+#arcana a.arrival::after{animation-delay:var(--arrival)}
+#arcana a.arrival[aria-disabled]::after{width:10px;height:10px;background:#998262}
+#arcana a.arrival[href] svg{animation:arcana-light .8s var(--arrival) ease-out}
 @keyframes arcana-spark {
   0%{opacity:0;transform:scale(.2) rotate(-18deg)}
   18%{opacity:1;transform:scale(1.2)}
@@ -129,5 +132,5 @@
   18%{color:white;filter:drop-shadow(0 0 5px var(--element))}
 }
 @media(prefers-reduced-motion:reduce){
-  #arcana a.spark::after,#arcana a.spark svg{animation:none}
+  #arcana a:is(.spark,.arrival)::after,#arcana a.spark svg,#arcana a.arrival[href] svg{animation:none}
 }

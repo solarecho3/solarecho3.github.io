@@ -1,6 +1,5 @@
 (() => {
-  // Curated tracks only. The RD mix in a shared URL varies by listener.
-  const tracks=[{id:"BYkKhgh2vXg",title:"Hurricane",artist:"Mitch Murder"}];
+  const track="https://soundcloud.com/synthwavu/mitch-murder-hurricane";
   const deck=document.querySelector("#deck");
   const toggle=deck.querySelector(".transport");
   const screen=deck.querySelector(".screen");
@@ -12,114 +11,93 @@
     bar.style.cssText="--h:"+h+"px;--d:"+(-i*.17)+"s";
     meter.append(bar);
   }
-  let inView=true;
-  let player, timer, pending=false, playing=false, index=0;
-  function display(active) {
-    playing=active;
-    const track=tracks[index];
-    deck.classList.toggle("playing",active);
-    toggle.setAttribute("aria-expanded",String(!screen.hidden));
-    toggle.setAttribute("aria-label",(active?"Pause ":"Play ")+track.title+" by "+track.artist);
-    glyph.setAttribute("d",active?"M5 4h5v16H5zM14 4h5v16h-5z":"M6 3L21 12 6 21Z");
-    deck.querySelector(".title").textContent=track.title;
-    deck.querySelector(".artist").textContent=track.artist;
-    deck.querySelector("a").href="https://www.youtube.com/watch?v="+track.id;
-  }
-  function unavailable() {
+  const details=deck.querySelector(".track");
+  deck.querySelector("a").href=track;
+  details.querySelector(".title").textContent="Hurricane";
+  details.querySelector(".artist").textContent="Mitch Murder";
+  let player,loading=false,wanted=false,timer;
+  function display(active){
     clearTimeout(timer);
-    pending=false;
-    status.textContent="Playback unavailable here. Open on YouTube.";
+    toggle.removeAttribute("aria-busy");
+    wanted=active;
+    deck.classList.toggle("playing",active);
+    toggle.setAttribute("aria-label",(active?"Pause":"Play")+" Hurricane by Mitch Murder");
+    glyph.setAttribute("d",active?"M5 4h5v16H5zM14 4h5v16h-5z":"M6 3L21 12 6 21Z");
+  }
+  function expand(open){
+    screen.hidden=!open;
+    details.setAttribute("aria-expanded",String(open));
+  }
+  function fail(){
+    loading=false;
+    player=null;
+    deck.querySelector(".video").replaceChildren();
+    status.textContent="Stream unavailable. Open on SoundCloud.";
+    expand(true);
     display(false);
   }
   function mount(){
-    if(screen.hidden || !pending) return;
-    player=new YT.Player("sound-video",{
-      videoId:tracks[index].id,
-      playerVars:{playsinline:1,origin:location.origin},
-      events:{
-        onReady(e){
-          clearTimeout(timer);
-          status.textContent="";
-          pending=false;
-          if(!screen.hidden) e.target.playVideo();
-        },
-        onStateChange(e){
-          if(e.target!==player) return;
-          if(e.data===1 || e.data===2) {
-            status.textContent="";
-            display(e.data===1);
-            if(playing && (!inView || covered)) e.target.pauseVideo();
-          }
-          if(e.data===0){
-            display(false);
-            if(tracks.length>1){
-              index=(index+1)%tracks.length;
-              display(false);
-              player.loadVideoById(tracks[index].id);
-            }
-          }
-        },
-        onAutoplayBlocked(){status.textContent="Press play in the video.";},
-        onError:unavailable
-      }
-    });
-  }
-  function close(){
-    pending=false;
-    clearTimeout(timer);
-    if(player?.destroy) player.destroy();
-    player=null;
-    screen.hidden=true;
-    deck.querySelector(".video").innerHTML='<div id="sound-video"></div>';
-    status.textContent="";
-    display(false);
-  }
-  function transport(){
-    if(pending) return;
-    if(player?.playVideo){
-      status.textContent="";
-      if(playing) player.pauseVideo();
-      else player.playVideo();
-      return;
+    if(player || loading)return;
+    loading=true;
+    toggle.setAttribute("aria-busy","true");
+    status.textContent="Tuning in…";
+    timer=setTimeout(fail,15000);
+    function connect(){
+      if(!loading)return;
+      const frame=document.createElement("iframe");
+      frame.title="Hurricane by Mitch Murder on SoundCloud";
+      frame.allow="autoplay";
+      frame.src="https://w.soundcloud.com/player/?url="+encodeURIComponent(track)+"&color=%2382cfed&show_comments=false&show_artwork=false&show_related=false&auto_play=false";
+      deck.querySelector(".video").replaceChildren(frame);
+      const widget=SC.Widget(frame),events=SC.Widget.Events;
+      player=widget;
+      widget.bind(events.READY,()=>{
+        if(player!==widget)return;
+        clearTimeout(timer);
+        loading=false;
+        toggle.removeAttribute("aria-busy");
+        status.textContent="";
+        if(wanted)play();
+      });
+      widget.bind(events.PLAY,()=>{
+        if(player!==widget)return;
+        status.textContent="";
+        display(true);
+      });
+      for(const event of [events.PAUSE,events.FINISH])widget.bind(event,()=>{
+        if(player===widget)display(false);
+      });
+      widget.bind(events.ERROR,()=>{if(player===widget)fail()});
     }
-    screen.hidden=false;
-    display(false);
-    if(location.protocol==="file:"){
-      const preview=document.createElement("a");
-      preview.href="http://127.0.0.1:8874/"+location.search;
-      preview.textContent="Open local preview for inline playback";
-      preview.style.color="inherit";
-      status.replaceChildren(preview);
-      return;
-    }
-    pending=true;
-    status.textContent="Tuning in...";
-    timer=setTimeout(unavailable,15000);
-    if(window.YT?.Player) return mount();
-    window.onYouTubeIframeAPIReady=mount;
+    if(window.SC?.Widget)return connect();
     const script=document.createElement("script");
-    script.src="https://www.youtube.com/iframe_api";
-    script.onerror=unavailable;
+    script.src="https://w.soundcloud.com/player/api.js";
+    script.onload=connect;
+    script.onerror=fail;
     document.head.append(script);
   }
-  let covered=false;
-  document.addEventListener("transcend-start",()=>{
-    covered=true;
-    if(playing) player?.pauseVideo();
-  });
-  document.addEventListener("transcend-end",()=>{covered=false});
+  function play(){
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      status.textContent="Press play in SoundCloud.";
+      expand(true);
+      wanted=false;
+    },5500);
+    player.play();
+  }
+  function transport(){
+    wanted=!wanted;
+    if(!player)mount();
+    else if(!loading){
+      if(wanted)play();
+      else {clearTimeout(timer);player.pause()}
+    }
+  }
   toggle.onclick=transport;
-  deck.querySelector(".close").onclick=()=>{close();toggle.focus()};
-  document.addEventListener("soundtrack",()=>{
-    transport();
-  });
-  document.addEventListener("keydown",e=>{
-    if(e.key==="Escape" && !screen.hidden){close();toggle.focus()}
-  });
-  // Do not keep a YouTube video playing out of view.
-  new IntersectionObserver(([entry])=>{
-    inView=screen.hidden || entry.intersectionRatio>=.5;
-    if(!inView && playing) player?.pauseVideo();
-  },{threshold:.5}).observe(screen);
+  details.onclick=()=>{expand(screen.hidden);if(!screen.hidden)mount()};
+  function close(){expand(false);details.focus({preventScroll:true})}
+  deck.querySelector(".close").onclick=close;
+  document.addEventListener("soundtrack",transport);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape" && !screen.hidden)close()});
   display(false);
 })();

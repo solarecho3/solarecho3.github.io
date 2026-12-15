@@ -91,7 +91,7 @@ const cyberneticFigure = (() => {
   // Keep the eye layers, emitters and skull on the same neck pivot.
   const neck=new THREE.Vector3(.016,.242,-.214);
   const headRotation=new THREE.Matrix3();
-  const headPose=new THREE.Quaternion();
+  const headPose=new THREE.Quaternion(), liftHead={value:new THREE.Vector3()};
   const source=new THREE.Vector3(), receiver=new THREE.Vector3();
   const adaptive = window.adaptiveLayers && new URLSearchParams(location.search).get('terrain') !== 'original';
   const scanTime={value:-10};
@@ -217,7 +217,7 @@ const cyberneticFigure = (() => {
   // Keep the original height fields for installations, weather and movers.
   const landscape=adaptive ? adaptiveSurface(window.adaptiveLayers,bytes) : null;
   const model=new THREE.Mesh(landscape?.geometry ?? triangles,material);
-  const actor=makeMagician(window.magicianData,THREE,bytes,{headPose,reach,neck});
+  const actor=makeMagician(window.magicianData,THREE,bytes,{headPose,reach,neck,liftHead});
   model.add(actor.mesh);
   neck.copy(actor.neck);
   actor.eyes.forEach((point,i)=>eyeCenters[i].copy(point));
@@ -938,21 +938,37 @@ const cyberneticFigure = (() => {
   const phase = {value:0};
   const eclipse = {value:0};
   const totality = {value:0};
+  // Project the funnel onto the two disc shaders only. Its open wire
+  // interior still shows the sky and the other side of the funnel.
+  const coneTip={value:new THREE.Vector3()}, coneAxis={value:new THREE.Vector3()};
   function disc(lunar) {
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(.098,.098),new THREE.ShaderMaterial({
-      uniforms:{lunar:{value:lunar},phase,eclipse,totality,animationClock,daylight},
+      uniforms:{coneTip,coneAxis,lunar:{value:lunar},phase,eclipse,totality,animationClock,daylight},
       transparent:true,depthWrite:false,
-      vertexShader:`varying vec2 point;
+      vertexShader:`varying vec2 point, relative;
+        uniform vec3 coneTip;
         void main(){
+          relative=((modelMatrix*vec4(position,1.)).xy-coneTip.xy)/coneTip.z;
           point=(uv-.5)*2.;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
-      fragmentShader:`varying vec2 point;
+      fragmentShader:`varying vec2 point, relative;
+        uniform vec3 coneAxis;
         uniform float phase,eclipse,totality,animationClock,daylight;
         uniform bool lunar;
         void main(){
           float r=length(point);
           float edge=max(.009,fwidth(r));
+          // The orthographic silhouette is the hull of the apex and
+          // an ellipse. In stretched coordinates the ellipse is a circle.
+          vec2 axis=coneAxis.xy;
+          float len=length(axis);
+          vec2 along=len>.0001 ? axis/len : vec2(0.,1.);
+          float depth=max(abs(coneAxis.z),.045);
+          float h=dot(relative,along)/depth, w=dot(relative,vec2(-along.y,along.x));
+          float d=1.3*len/depth;
+          float t=d>1.001 ? clamp(d*h/(d*d-1.),0.,1.) : 1.;
+          if(length(vec2(h-d*t,w))<t+.035) discard;
           float core=1.-smoothstep(.29-edge,.29+edge,r);
           if(lunar){
             vec3 normal=vec3(point/.29,sqrt(max(0.,1.-r*r/.0841)));
@@ -1051,14 +1067,26 @@ const cyberneticFigure = (() => {
     const first=transmission.length+row*3;
     for(let n=0;n<count;n++) transmission.push({row,n,count,start:2.6+(first+n)*beatLength});
   }
-  const restGazeInverse=actor.gaze.clone().invert();
+  const palmInverse=actor.gaze.clone().invert();
+  // Face the centreline of the table and lift the chin 20 degrees
+  // from the previous city-facing pose.
+  const tableGaze=new THREE.Quaternion().setFromEuler(
+    new THREE.Euler(-.08236,-.035,0,'YXZ'));
+  function updateHead(){
+    const follow=reach.value;
+    headPose.copy(tableGaze).slerp(actor.gaze,follow).multiply(palmInverse);
+    liftHead.value.set(-.005,.007,0).multiplyScalar(1-follow);
+    headRotation.setFromMatrix4(headMatrix.makeRotationFromQuaternion(headPose));
+    lamps.quaternion.copy(headPose);
+    lamps.position.copy(neck).applyQuaternion(headPose).negate().add(neck);
+    lamps.position.add(liftHead.value);
+  }
   let attention=0;
   function listen(ctx,w,h,time) {
     const age=encounterAge(5,time,18);
     const ramp=(a,b)=>THREE.MathUtils.smoothstep(age,a,b);
     const lock=ramp(0,2.6)*(1-ramp(14,18));
-    const look=ramp(4.3,7.1)*(1-ramp(13,17));
-    attention=look;
+    attention=ramp(4.1,7.7)*(1-ramp(12.9,16.2));
     const sx=Math.min(w*.89,w/2+model.position.x+model.scale.x*.49);
     const sy=Math.max(h*.13,h/2-model.position.y-model.scale.x*.46);
     model.updateMatrix();
@@ -1067,15 +1095,6 @@ const cyberneticFigure = (() => {
     model.worldToLocal(source);
     // A distant beacon has parallel rays at all three receivers.
     source.sub(dishes[0].origin).normalize();
-    // The sculpt starts looking down at the palm. Unwind that gaze
-    // before turning toward the beacon so the head stays level.
-    const gaze=new THREE.Quaternion().setFromEuler(new THREE.Euler(
-      -THREE.MathUtils.clamp(.27+model.rotation.x,.12,.68),
-      THREE.MathUtils.clamp(.63-model.rotation.y,.32,.83),0,'YXZ'));
-    headPose.identity().slerp(gaze.multiply(restGazeInverse),look);
-    headRotation.setFromMatrix4(headMatrix.makeRotationFromQuaternion(headPose));
-    lamps.quaternion.copy(headPose);
-    lamps.position.copy(neck).applyQuaternion(headPose).negate().add(neck);
     if (!lock) { dishFeed.color.setHex(0xffbf77); return 0; }
     ctx.save();
     ctx.globalCompositeOperation="screen";
@@ -1256,12 +1275,14 @@ const cyberneticFigure = (() => {
       }
       queue.splice(lo,0,p);
     }
+    // Seed the upper watershed only at the throat. Raster cracks and the
+    // irregular cut edge are closed boundaries, not outlets to the lower world.
     for (const p of cell.sites) {
-      const edge = neighbors.slice(0,4).find(d=>!field.has(p.key+d));
-      if (!edge) continue;
+      if (!cell.index) {
+        if (Math.hypot(p.x-.22,p.z-.18)>.023 || p.y>-.156) continue;
+        p.exit={x:p.x,z:p.z,below:fields[1].get(p.key)};
+      } else if (!neighbors.slice(0,4).some(d=>!field.has(p.key+d))) continue;
       visit(p,null);
-      const dx = Math.trunc(edge/512), dz = edge%512;
-      p.exit = {x:p.x+dx*step,z:p.z+dz*step,below:fields[1].get(p.key+edge)};
     }
     const order=[];
     while (queue.length) {
@@ -1272,6 +1293,8 @@ const cyberneticFigure = (() => {
         if (next && next.spill===undefined) visit(next,p);
       }
     }
+    // Isolated samples can retain rain, but cannot generate falling drops.
+    for (const p of cell.sites) if (p.spill===undefined) visit(p,null);
     cell.order=order.reverse();
     cell.streams=weatherLines(model,cell.sites.length*2,0xa6e5ff);
     cell.streams.material.opacity=.49;
@@ -1325,7 +1348,7 @@ const cyberneticFigure = (() => {
             line.setXYZ(n++,p.x,p.y+.0015,p.z);
             line.setXYZ(n++,p.out.x,p.out.y+.0015,p.out.z);
           }
-        } else if (!cell.index && flow>0 && drops.length<128 && Math.random()<flow*2.2) {
+        } else if (p.exit && flow>0 && drops.length<128 && Math.random()<flow*2.2) {
           drops.push({exit:p.exit,y:p.y,speed:.035});
         }
         const i=p.pixel;
@@ -1524,6 +1547,7 @@ const cyberneticFigure = (() => {
   aura.position.y=.92;
   aura.scale.setScalar(4.8);
   funnel.add(aura);
+  funnel.renderOrder=4;
   const lamps=new THREE.Group();
   model.add(lamps);
   const emitter=new THREE.SphereGeometry(.0105,32,20);
@@ -1793,8 +1817,12 @@ const cyberneticFigure = (() => {
       model.rotation.set(.24 + pitch,yaw,0,'XYZ');
       model.position.set(x-w/2,h/2-y+scale,0);
       funnel.scale.setScalar(scale*zoom*(.55+.11*charge)/model.scale.x);
+      coneTip.value.copy(target).applyQuaternion(model.quaternion).multiplyScalar(model.scale.x).add(model.position);
+      coneTip.value.z=funnel.scale.x*model.scale.x;
+      coneAxis.value.set(0,1,0).applyQuaternion(model.quaternion);
       aura.material.opacity=.40+.36*charge;
       reach.value=amount;
+      updateHead();
       lamps.visible=radiant.value=optics[optic]==="sphere";
       eyeContact.value = eyeCharge;
       animationClock.value = animationTime;
@@ -1821,9 +1849,11 @@ const cyberneticFigure = (() => {
 function makeMagician(body,T,decode,state) {
   const raw=new Int16Array(decode(body.pos));
   const contact=new Float32Array(raw.length),rest=new Float32Array(raw.length);
-  const skull=new Float32Array(raw.length/3);
+  // Harmonic weights baked along connected neck surfaces. The jaw
+  // and skull move as one while the outer collar remains planted.
+  const skull=new Uint16Array(decode(body.neckWeights));
   const fit=p=>p.multiplyScalar(.74).add(new T.Vector3(.018,-.026,-.185));
-  const neck=fit(new T.Vector3(-.012,.269,-.069));
+  const neck=fit(new T.Vector3(-.004,.2933,-.115));
   // Both sockets are modeled around the same bridge in facial coordinates.
   const gaze=new T.Quaternion().setFromEuler(new T.Euler(.32,-.70,0,'YXZ'));
   const bridge=new T.Vector3(-.066,.336,.033);
@@ -1833,14 +1863,18 @@ function makeMagician(body,T,decode,state) {
   const pivot=new T.Vector3(-.336,-.067,-.024),axis=new T.Vector3(0,0,1);
   const v=new T.Vector3(),p=new T.Vector3();
   const smooth=T.MathUtils.smoothstep;
+  // Hinge the planted forearm as a unit. The fingertip grazes both the
+  // coarse ground and its subdivided surface at (.175, -.092, -.033).
+  const plantedElbow=new T.Vector3(.391,-.047,.02);
+  const hinge=new T.Vector3(-.74,0,-.673).normalize();
   for(let i=0,j=0;j<raw.length;i++,j+=3){
     v.fromArray(raw,j).multiplyScalar(1/60000);
     const {x,y,z}=v;
-    // The chin overhangs the throat. Measure forward along the sculpt's
-    // resting gaze so the underside of the jaw turns with the cranium.
-    const forward=.848*(z+.069)-.53*(x+.012);
-    const jaw=smooth(forward,.024,.034)*smooth(y,.214,.238);
-    skull[i]=Math.max(smooth(y,.212,.29),jaw)*(1-smooth(Math.abs(x),.117,.15));
+    if(x>.19 && y>-.17 && y<.075) {
+      const forearm=smooth(z+.62*(.391-x),-.025,.107)
+        *smooth(z,-.05,.026)*(1-smooth(y,-.012,.075));
+      v.sub(plantedElbow).applyAxisAngle(hinge,.295*forearm).add(plantedElbow);
+    }
     // Separate the returning forearm from the upper arm by depth at the elbow.
     // In this lateral slice the knee ends at y=-.201 and the elbow starts at -.124.
     const weight=y < -.16 ? 0 : (1-smooth(x,-.323,-.258))*smooth(z+.36*(y+.066),-.068,.055);
@@ -1853,19 +1887,21 @@ function makeMagician(body,T,decode,state) {
     if(x<-.36 && p.y>tip.y)tip.copy(p);
   }
   const geo=new T.BufferGeometry();
-  geo.setIndex(new T.BufferAttribute(new Uint16Array(decode(body.ind)),1));
-  for(const [key,array,n] of [['position',contact,3],['skull',skull,1]])geo.setAttribute(key,new T.BufferAttribute(array,n));
+  geo.setIndex(new T.BufferAttribute(new Uint32Array(decode(body.ind)),1));
+  geo.setAttribute('position',new T.BufferAttribute(contact,3));
+  geo.setAttribute('skull',new T.BufferAttribute(skull,1,true));
   geo.computeVertexNormals();
   geo.setAttribute('extendedNormal',geo.attributes.normal.clone());
   geo.setAttribute('reached',geo.attributes.position);
   geo.setAttribute('position',new T.BufferAttribute(rest,3));
   geo.computeVertexNormals();
   const material=new T.ShaderMaterial({
-    uniforms:{reach:state.reach,neck:{value:state.neck},headPose:{value:state.headPose}},
+    uniforms:{liftHead:state.liftHead,reach:state.reach,neck:{value:state.neck},headPose:{value:state.headPose}},
     vertexShader:`
       uniform float reach;
       uniform vec3 neck;
       uniform vec4 headPose;
+      uniform vec3 liftHead;
       vec3 rotateBy(vec4 q, vec3 v){
         return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);
       }
@@ -1879,6 +1915,7 @@ function makeMagician(body,T,decode,state) {
         vec4 q=normalize(mix(vec4(0.,0.,0.,1.),headPose,skull));
         n=normalMatrix*rotateBy(q,norm);
         p=neck+rotateBy(q,p-neck);
+        p+=liftHead*skull;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
     fragmentShader:`
@@ -1920,7 +1957,11 @@ function adaptiveSurface(layers,decode) {
         masks.push(top ? 1 : 0);
         corners.push(...basis[k]);
         if(top) samples.push(levels.length);
-        levels.push(k<3 ? 0 : heights[i+k-3]/32000,0,0);
+        // Preserve the supporting facet under the planted fingertip
+        // as scans add relief around it. Shared midpoints stay coincident.
+        const dx=(p[a]+p[b])/64000-.184, dz=(p[a+2]+p[b+2])/64000+.03;
+        const relief=THREE.MathUtils.smoothstep(Math.hypot(dx,dz),.019,.039);
+        levels.push(k<3 ? 0 : relief*heights[i+k-3]/32000,0,0);
       }
     }
   }

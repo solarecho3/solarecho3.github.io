@@ -37,7 +37,7 @@ for(const [name,g] of Object.entries(parts)){
  for(const line of g.lines)for(let j=1;j<line.length;j++)points.push(...line[j-1],...line[j])
  const b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(points,3))
  const l=new T.LineSegments(b,new T.LineBasicMaterial({color:g.color,transparent:true,opacity:mesh?.31:wave?.38:.72,depthWrite:false,blending:T.AdditiveBlending}))
- if(wave){l.geometry.translate(.405,0,-.166);l.position.set(-.405,0,.166);waves.add(l)}
+ if(wave){l.geometry.translate(.405,0,-.166);l.position.set(-.36,0,.248);waves.add(l)}
  else dish.add(l)
 }
 let seed=71;function rand(){return (seed=seed*16807%2147483647)/2147483647}
@@ -57,14 +57,27 @@ const sky=cloud(155000,1.08,()=>{
 scene.add(sky)
 const drops=cloud(3500,1.55,i=>[0,0,0,.36+rand()*.62,.58+rand()*.42,1])
 const seeds=Array.from({length:3500},()=>[rand(),rand()*tau,rand(),rand()])
-const pool=cloud(12000,1.25,i=>{const a=rand()*tau,r=1.75*rand()**1.65,v=rand()**3;return [-.405+r*Math.cos(a),rand()*.008,.166+r*Math.sin(a),v*(r<.13?1:.4),v*.76,v]})
+const pool=cloud(12000,1.25,i=>{const a=rand()*tau,r=1.75*rand()**1.65,v=rand()**3;return [-.36+r*Math.cos(a),rand()*.008,.248+r*Math.sin(a),v*(r<.13?1:.4),v*.76,v]})
+// One outgoing displacement field for the filaments, spray and wave crests.
+const clock={value:0}
+for(const surface of [...waves.children,pool]){
+ surface.material.onBeforeCompile=shader=>{
+  shader.uniforms.waveTime=clock
+  shader.uniforms.waveOrigin={value:surface===pool?new T.Vector2(-.36,.248):new T.Vector2()}
+  shader.vertexShader='uniform float waveTime; uniform vec2 waveOrigin;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   float radius=length(position.xz-waveOrigin);
+   transformed.y+=.019*sin(31.*radius-waveTime*4.)*exp(-radius*1.35)*smoothstep(.0,.065,radius);
+  `)
+ }
+}
 const ripples=Array.from({length:6},()=>{
  const points=Array.from({length:161},(_,i)=>new T.Vector3(Math.cos(tau*i/160),0,Math.sin(tau*i/160)))
  const ring=new T.Line(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color:0xb2ecff,transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
- ring.position.set(-.405,.012,.166);env.add(ring);return ring
+ ring.position.set(-.36,.012,.248);env.add(ring);return ring
 })
 const glow=new T.Mesh(new T.PlaneGeometry(.53,.53),new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,vertexShader:'varying vec2 v;void main(){v=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;void main(){gl_FragColor=vec4(1.,.46,.67,1.8*exp(-length(v)*10.));}'}))
-glow.rotation.x=-Math.PI/2;glow.position.set(-.405,.008,.166);env.add(glow)
+glow.rotation.x=-Math.PI/2;glow.position.set(-.36,.008,.248);env.add(glow)
 // The optical path and the cable share one clock. Flight time determines
 // each grain's tint, so earlier grains retain the colour they left with.
 const rx=0xff62dd, tx=0xffad50
@@ -111,7 +124,7 @@ const harness=new T.CatmullRomCurve3(parts['Spinal bus'].lines[0].map(p=>new T.V
 const signals=new T.Group();scene.add(signals)
 const pulse=Array.from({length:32},(_,i)=>lamp(signals,i===0?.094:.035,rx))
 const foc=lamp(signals,.23,rx);foc.position.copy(harness.getPointAt(0))
-const hand=lamp(env,.118,rx);hand.position.set(-.405,.694,.175)
+const hand=lamp(env,.118,rx);hand.position.set(-.36,.687,.224)
 const magenta=new T.Color(rx),blue=new T.Color(0x47bbff)
 const smooth=T.MathUtils.smoothstep
 function charge(t){return smooth(t,3.37,3.69)*(1-smooth(t,5.95,7.25))}
@@ -175,24 +188,29 @@ return {draw(ctx,w,h,time,travel,wide,turn,pitch,study,zoom=1){
  const signal=charge((time-u*lifetime-.32-(splash?2.44:0)+24)%12)
  let r,x,y,z
  if(!splash){
-  const gust=.5*Math.sin(2.2*time-6*u)+.4*Math.sin(3.4*time-9*u+j)
-  const swirl=a+u*(j-.5)*2.4+gust*u*.45
-  r=.005+.032*Math.sqrt(k)+u*u*(.09*j**4+.015)+.008*u*Math.sin(13*u+a)
-  x=r*Math.cos(swirl)+.014*gust*u+.009*Math.sin(5*u+time)
-  z=r*Math.sin(swirl)+.016*u*Math.cos(time*1.5+u*4)
-  y=.68*(1-.24*u-.76*u*u)
+  // A thin sheet travels across the hypothenar pad, turns over the
+  // ulnar edge of the palm, then separates into falling strands.
+  const lane=Math.sin(a)*Math.sqrt(k), edge=.16+.055*j
+  const t=Math.min(1,u/edge), fall=Math.max(0,(u-edge)/(1-edge))
+  const drift=.5*Math.sin(2.2*time-6*u)+.4*Math.sin(3.4*time-9*u+j)
+  x=.013*lane+.002*Math.sin(2*time+a)+fall*(.031*Math.cos(a)+.013*drift)
+  z=-.061+.048*(1-(1-t)**2)-.006*lane+.002*Math.cos(a)+fall*(.013+.03*lane)
+  y=.686-.015*t**4-.671*fall*(.27+.73*fall)+.0015*Math.cos(a)*(1-u)
  }else{
   r=u*(.05+k*.24);x=r*Math.cos(a);z=r*Math.sin(a);y=4*u*(1-u)*.066*j
  }
- attr.setXYZ(i,x-.405,y+.006,z+.166)
- const bright=.43+.57*j
+ attr.setXYZ(i,x-.36,y+.006,z+.248)
+ const bright=(.43+.57*j)*(splash?1:smooth(u,.018*j,.105+.023*j))
  colors.setXYZ(i,bright*(.75+.15*signal),bright*(.91-.25*signal),bright*(1-.025*signal))
  })
  attr.needsUpdate=true;colors.needsUpdate=true
+ clock.value=time
  waves.children.forEach((o,i)=>{o.material.opacity=i===6?.56:.20+.49*Math.pow(.5+.5*Math.cos(4*time-i*tau/6),3);o.scale.setScalar(1+.004*Math.sin(time*3-i))})
  ripples.forEach((ring,i)=>{
  const age=(time*.21+i/6)%1
- ring.scale.setScalar(.014+age*age*1.57)
+ const radius=.014+age*age*1.57
+ ring.scale.setScalar(radius)
+ ring.position.y=.012+.019*Math.sin(31*radius-4*time)*Math.exp(-1.35*radius)*T.MathUtils.smoothstep(radius,0,.065)
  ring.material.opacity=.92*(1-age)**2
  })
 
