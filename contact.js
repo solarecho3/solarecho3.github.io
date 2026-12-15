@@ -475,6 +475,7 @@ rareSky.set(2,{duration:31,draw(w,h,age) {
 // DOM stays in place, retaining its scroll, selection and keyboard focus.
 function createLens() {
   const renderer=new THREE.WebGLRenderer({alpha:false,antialias:false});
+  const portrait=phaseWave(renderer);
   const layer=renderer.domElement;
   layer.style.cssText="position:fixed;inset:0;width:100%;height:100%;z-index:990;touch-action:none;cursor:pointer";
   layer.setAttribute("aria-hidden","true");
@@ -531,7 +532,8 @@ function createLens() {
         vec2 cell=vec2(a*672./tau,log(.02+r)*87.+phase*8.);
         float star=step(.965,hash(floor(cell)))*(1.-smoothstep(.06,.45,length(fract(cell)-.5)));
         dust+=star*spectrum(spiral/tau+t*.3)*.86;
-        vec3 field=(dust*gate+ring*(.28+.9*spectrum(a/tau+t*.22)))*dissolve;
+        float quiet=smoothstep(7.1,9.4,phase)*(1.-smoothstep(22.7,25.,phase));
+        vec3 field=(dust*gate+ring*(.28+.9*spectrum(a/tau+t*.22)))*dissolve*(1.-.79*quiet);
         light+=field+vec3(.006,.012,.026);
         gl_FragColor=vec4(light,1.);
       }`
@@ -577,7 +579,7 @@ function createLens() {
   }
   function render(age) {
     const w=innerWidth,h=innerHeight;
-    const amount=ease((age-3.5)/7)*(1-ease((age-13)/7));
+    const amount=ease((age-3.5)/7)*(1-ease((age-22)/7));
     if(!layer.isConnected) {
       document.dispatchEvent(new Event("transcend-start"));
       document.body.append(layer);
@@ -593,16 +595,20 @@ function createLens() {
       lastWidth=w;lastHeight=h;
     }
     if(lastScroll!==scrollY) {writePage(w,h);lastScroll=scrollY}
-    const rect=canvas.getBoundingClientRect();
-    paint.fillStyle="#030509";
-    paint.fillRect(0,0,w,h);
-    paint.drawImage(canvas,rect.left,rect.top,rect.width,rect.height);
-    paint.drawImage(plate,0,0);
-    texture.needsUpdate=true;
+    // At full depth the shader shows only the field and its backdrop.
+    if(amount<1 || !texture.version) {
+      const rect=canvas.getBoundingClientRect();
+      paint.fillStyle="#030509";
+      paint.fillRect(0,0,w,h);
+      paint.drawImage(canvas,rect.left,rect.top,rect.width,rect.height);
+      paint.drawImage(plate,0,0);
+      texture.needsUpdate=true;
+    }
     uniforms.depth.value=amount;
     uniforms.phase.value=age;
-    layer.style.opacity=String(ease((age-3.5)/3)*(1-ease((age-17)/3)));
+    layer.style.opacity=String(ease((age-3.5)/3)*(1-ease((age-26)/3)));
     renderer.render(scene,camera);
+    portrait(age,w,h);
   }
   layer.onclick=cancelTranscendence;
   return {render,hide(){
@@ -615,12 +621,12 @@ let lensView;
 function cancelTranscendence(){
   triggeredAt.delete(6);
   const age=deepEvent(6,motionTime);
-  suppressVisionUntil=age>=0 ? motionTime+23-age : -1;
+  suppressVisionUntil=age>=0 ? motionTime+32-age : -1;
   lensView?.hide();
   queue();
 }
 function projectVision(age){
-  if(age<=3.5 || age>=20 || !window.THREE || !cyberneticFigure){
+  if(age<=3.5 || age>=29 || !window.THREE || !cyberneticFigure){
     lensView?.hide();
     return;
   }
@@ -650,9 +656,9 @@ function draw(){
   const hue = phase === "career" ? 162 : phase === "media" ? 245 + exhibit * 5 : phase === "journal" ? 193 : 210;
   const moving = cover && !reducedMotion.matches;
   const pose = moving ? motionAt(motionTime) : [0, 0, 0, 0, 0, .6, 0];
-  const epoch = moving ? encounterAge(6,motionTime,23) : -1;
+  const epoch = moving ? encounterAge(6,motionTime,32) : -1;
   if (epoch>=0) {
-    const hold=ease(epoch/2.6)*(1-ease((epoch-20.4)/2.6));
+    const hold=ease(epoch/2.6)*(1-ease((epoch-29.4)/2.6));
     const contact=motionAt(4.7);
     for (let i=0;i<6;i++) pose[i]+=(contact[i]-pose[i])*hold;
   }
@@ -696,7 +702,7 @@ function draw(){
   if (cyberneticFigure) {
     const reach = 1 - ease(gap / .85);
     const transmit = ease((beat - 4.02) / .68) * (1 - ease((beat - 5.1) / .7));
-    const eyeCharge = Math.max(ease(epoch/2.6)*(1-ease((epoch-20.4)/2.6)),ease((beat - 1.7) / 1.5) * (1 - ease((beat - 5.6) / 1.8)));
+    const eyeCharge = Math.max(ease(epoch/2.6)*(1-ease((epoch-29.4)/2.6)),ease((beat - 1.7) / 1.5) * (1 - ease((beat - 5.6) / 1.8)));
     const animationTime = cover && !reducedMotion.matches ? motionTime : -1;
     touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit,shoulder,elbow,head,pitch,eyeCharge,animationTime,pulseTime);
   } else {
@@ -840,7 +846,7 @@ if (cover) {
         event.target.closest("input,textarea,select,[contenteditable]")) return;
     if (event.key.toLowerCase()==="d") menu.hidden=!menu.hidden;
     else if (event.key==="Escape" && !menu.hidden) menu.hidden=true;
-    else if (event.key==="Escape" && encounterAge(6,motionTime,23)>=0) cancelTranscendence();
+    else if (event.key==="Escape" && encounterAge(6,motionTime,32)>=0) cancelTranscendence();
     else if (/^[1-8]$/.test(event.key)) trigger(Number(event.key)-1);
     else return;
     event.preventDefault();

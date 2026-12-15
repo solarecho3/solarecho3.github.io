@@ -1523,10 +1523,10 @@ const cyberneticFigure = (() => {
     ctx.restore();
   }
   function transcend(time) {
-    const age=encounterAge(6,time,23);
+    const age=encounterAge(6,time,32);
     const smooth=THREE.MathUtils.smoothstep;
     epoch.value=age;
-    unfold.value=smooth(age,2.6,10)*(1-smooth(age,13,20.4));
+    unfold.value=smooth(age,2.6,10)*(1-smooth(age,22,29.4));
     pointScale.value=model.scale.x/850;
     if (unfold.value>0 && !veil) veil=makeVeil();
     if (veil) veil.visible=unfold.value>0;
