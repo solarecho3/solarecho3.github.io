@@ -48,41 +48,45 @@
 .element .quantity,.element .measurement{text-transform:none;letter-spacing:0}
 .element .measurement{color:var(--element)}
 .element img{margin-top:9px;max-height:32vh;object-fit:contain}
-#survey{position:absolute;z-index:4;right:3%;top:15%;width:158px;font:11px/1.45 var(--interface-font);letter-spacing:.045em;color:#99bbc5;background:#03090ee8;border:1px solid #37505a}
-#survey summary{cursor:pointer;padding:9px;list-style:none}
-#survey summary::-webkit-details-marker{display:none}
-#survey summary:focus-visible{outline:1px solid #89deff}
-.survey-head,#channels{display:flex;justify-content:space-between}
-.survey-head{color:#89eaff;text-transform:none}
-#survey #returns{display:block;position:static;width:100%;height:auto;margin:6px 0;pointer-events:none}
-#channels{color:#71828b;border-block:1px solid #263945;padding:4px 0;margin-bottom:7px}
-#channels .lit{color:#efcb94}
-.receiving #channels .lit{color:#a2f6ff;text-shadow:0 0 7px #54cdff}
-.survey-row{display:block;white-space:pre;font-size:10px}
-#coverage::after{content:'+';float:right;color:#e8c497}
-#survey[open] #coverage::after{content:'−'}
-#survey .method{position:absolute;top:100%;right:-1px;width:min(296px,76vw);max-height:47dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:#39505c transparent;overscroll-behavior:contain;background:#050b12fa;border:1px solid #37505a;padding:12px;color:#c2d1da;letter-spacing:0;text-transform:none;line-height:1.55}
-.method p{margin:8px 0 0}
-#mutual{color:#edce97}
-@media(max-width:1000px),(max-height:620px){
-  #survey:not([open]) #returns,#survey:not([open]) .survey-row{display:none}
-  #survey:not([open]) #channels{margin:4px 0 0;padding:3px 0 0;border-bottom:0}
-  #survey{top:clamp(132px,19dvh,180px);width:132px}
-  #survey summary{padding:6px}
+#arcana a i{text-transform:none}
+#survey{
+  position:fixed;left:var(--spine-width);top:0;z-index:4;pointer-events:none;
+  width:128px;box-sizing:border-box;padding:7px 8px;
+  font:10px/13px var(--interface-font);letter-spacing:.035em;
+  color:#b1d6dc;background:linear-gradient(105deg,#04101ad9,#04101a72);
+  border-block:1px solid #487785a6;
 }
-@media(max-width:530px){#survey{top:clamp(155px,21vh,196px)}}
-@media(max-height:580px){#survey{top:80px}#survey[open]{top:8px}}
-#survey table{border-collapse:collapse;width:100%;font:inherit;margin:8px 0}
-#survey th,#survey td{font:inherit;padding:2px;text-align:right}
-#survey th{border-bottom:1px solid #37505a;color:#9baab7}
-#survey th:first-child,#survey td:first-child{text-align:left}
-#survey tr:nth-child(even){background:#101924}
-#survey[open] .method{box-sizing:border-box}
-@media(max-width:1000px),(max-height:620px){
-  #survey:not([open]) .survey-head::after{content:"+";color:#efcb94}
+#survey .survey-head{display:flex;justify-content:space-between}
+#survey .survey-head:first-child{color:#87edff}
+#survey #mode{color:#edc387}
+#survey canvas{position:static;display:block;width:100%;height:auto;margin:2px 0}
+#survey #atlas-map{border-top:1px solid #44748966;padding-top:3px}
+#survey .survey-head:last-child{text-transform:uppercase;font-size:9px;color:#90b4bd}
+@media(max-width:700px),(max-height:530px){
+  #survey{width:106px;padding:4px 6px;font-size:9px;line-height:11px}
 }
 
-#survey #atlas-map{display:block;position:static;width:100%;height:auto;margin:4px 0 8px}
-#arcana a i{text-transform:none}
-@media(max-height:750px){#survey[open] .method{max-height:36dvh}}
-@media(max-height:480px){#survey[open] .method{top:0;right:100%;max-height:80dvh;width:min(296px,55vw)}}
+/* A separate column, attached to the outside of the case. */
+.atlas .chamber .spine{overflow:visible;z-index:12}
+#browse-figures{position:absolute;inset:0;color:#bba881;border:none;background:none;padding:0;cursor:pointer}
+#browse-figures span{position:absolute;top:20%;left:50%;font:20px/1 Arial;transform:translate(-50%,-50%)}
+#browse-figures[aria-expanded=true] span{transform:translate(-50%,-50%) rotate(180deg)}
+#arcana{left:100%;right:auto;width:54px;background:#03070bf5;z-index:1}
+.figure-cue{left:calc(100% + 27px)}
+#browse-figures[aria-expanded=false] ~ :is(#arcana,.figure-cue){visibility:hidden}
+#arcana.scrolling a[aria-disabled]:hover{color:color-mix(in srgb,var(--element) 64%,#484345)}
+#arcana a svg:first-child{width:20px;height:20px}
+@media(prefers-reduced-motion:no-preference){
+  #browse-figures[aria-expanded=true] + #arcana{animation:reveal-rail .16s ease-out}
+  @keyframes reveal-rail{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+}
+
+/* Keep text and the first social icon from peeking through the open rail. */
+.atlas .spine:has(#browse-figures[aria-expanded=true]) ~ .stage .chapter{visibility:hidden}
+@media(min-width:540px){
+  .atlas:has(#browse-figures[aria-expanded=true]) #listening-dock,
+  .atlas:has(#browse-figures[aria-expanded=true]) #motion-toggle{translate:54px 0}
+}
+@media(max-width:539px){
+  .atlas:has(#browse-figures[aria-expanded=true]) #contact-links{visibility:hidden}
+}

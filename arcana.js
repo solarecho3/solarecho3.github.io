@@ -107,8 +107,39 @@
   document.body.append(preview);
   const hide = () => preview.hidden = true;
   const spine = rail.parentElement;
-  const author = spine.querySelector("small");
-  const title = spine.querySelector("h1");
+  const toggle = document.getElementById("browse-figures");
+  let pinned = false;
+  function expand(open) {
+    toggle.setAttribute("aria-expanded", String(open));
+    rail.inert = !open;
+    if (!open) {
+      pinned = false;
+      pointer = null;
+      hide();
+    }
+  }
+  spine.addEventListener("pointerenter", e => {
+    if (e.pointerType === "mouse") expand(true);
+  });
+  spine.addEventListener("pointerleave", () => {
+    if (!pinned && !drag && !rail.matches(":focus-visible, :has(:focus-visible)")) expand(false);
+  });
+  toggle.onclick = () => {
+    pinned = !pinned;
+    expand(pinned);
+  };
+  document.addEventListener("pointerdown",e => {
+    if (!spine.contains(e.target)) expand(false);
+  });
+  document.addEventListener("keydown",e => {
+    if (e.key === "Escape" && !rail.inert) {
+      if (spine.contains(document.activeElement)) toggle.focus({preventScroll:true});
+      expand(false);
+    }
+  });
+  spine.addEventListener("focusout",e => {
+    if (e.relatedTarget && !spine.contains(e.relatedTarget)) expand(false);
+  });
   const track = document.createElement("div");
   rail.append(track);
   const [up, down] = ["up","down"].map(direction => {
@@ -120,6 +151,25 @@
   });
   const mounted = new Map();
   let step, active = 0, drag, frame, moved = false;
+  let pointer, hoverTimer;
+  const previews = new WeakMap();
+  function trackPointer(e) {
+    pointer = e.pointerType === "mouse" ? [e.clientX,e.clientY] : null;
+  }
+  rail.addEventListener("pointerenter",trackPointer);
+  rail.addEventListener("pointermove",trackPointer);
+  rail.addEventListener("pointerleave",()=>{pointer=null; hide();});
+  function restoreHover() {
+    if (frame || drag) return;
+    rail.classList.remove("scrolling");
+    if (!pointer) return;
+    const link = document.elementFromPoint(...pointer)?.closest("#arcana a");
+    previews.get(link)?.();
+  }
+  function afterScroll() {
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(restoreHover, 105);
+  }
 
   function makeLink(i) {
     const [number, name, path, art, page] = items[i];
@@ -147,11 +197,14 @@
     function show() {
       if (drag || frame) return;
       preview.replaceChildren(figurePlate(i));
-      preview.style.left = spine.getBoundingClientRect().right + "px";
+      preview.style.left = rail.getBoundingClientRect().right + "px";
       preview.hidden = false;
       preview.style.top = Math.max(0,Math.min(link.getBoundingClientRect().top, innerHeight-preview.offsetHeight-6))+"px";
     }
-    link.onpointerenter = e => { if (e.pointerType === "mouse") show(); };
+    previews.set(link,show);
+    link.onpointerenter = e => {
+      if (e.pointerType === "mouse" && !rail.classList.contains("scrolling")) show();
+    };
     link.onfocus = () => {
       choose(i);
       if (link.matches(":focus-visible")) show();
@@ -160,6 +213,7 @@
     link.onclick = e => {
       hide();
       if (!page || (moved && e.detail)) e.preventDefault();
+      else expand(false);
     };
     return link;
   }
@@ -168,7 +222,7 @@
     mounted.forEach((link,j) => link.tabIndex = j === i ? 0 : -1);
   }
   function render() {
-    const first = Math.floor(rail.scrollTop / step);
+    const first = Math.max(0,Math.floor(rail.scrollTop / step));
     const end = Math.ceil((rail.scrollTop + rail.clientHeight) / step);
     up.hidden = rail.scrollTop <= 1;
     down.hidden = rail.scrollTop + rail.clientHeight >= rail.scrollHeight - 1;
@@ -190,12 +244,11 @@
   }
   function layout() {
     hide();
-    const origin = spine.getBoundingClientRect().top;
-    const start = getComputedStyle(author).visibility === "hidden" ? 12 :
-      Math.ceil(author.getBoundingClientRect().bottom - origin) + 14;
-    const gap = Math.max(1, Math.floor(title.getBoundingClientRect().top - origin) - start - 14);
-    step = Math.min(55, Math.max(38, Math.floor(gap / 2)));
-    const height = Math.min(items.length * step, gap < step ? gap : Math.floor(gap / step) * step);
+    const gap = Math.max(1,spine.clientHeight - 28);
+    const fit = Math.floor(gap / items.length);
+    step = matchMedia("(pointer: fine)").matches && fit >= 40 ? Math.min(fit,44) : 44;
+    const height = Math.min(items.length * step, gap);
+    const start = Math.floor((spine.clientHeight-height)/2);
     rail.style.setProperty("--step", step + "px");
     rail.style.top = start + "px";
     rail.style.height = height + "px";
@@ -203,21 +256,17 @@
     up.style.top = start - 9 + "px";
     down.style.top = start + height + 6 + "px";
     render();
+    if (pointer) afterScroll();
   }
   const observer = new ResizeObserver(layout);
-  [spine, author, title].forEach(el => observer.observe(el));
+  observer.observe(spine);
   window.addEventListener("resize", layout);
-  let settle;
   rail.addEventListener("scroll", () => {
+    rail.classList.add("scrolling");
+    afterScroll();
     hide();
     render();
-    clearTimeout(settle);
-    settle = setTimeout(snap, 140);
   });
-  function snap() {
-    if (!drag && !frame && rail.clientHeight >= step)
-      rail.scrollTop = Math.round(rail.scrollTop / step) * step;
-  }
   rail.onkeydown = e => {
     if (e.key === "Escape") return hide();
     const target = {ArrowDown:active+1, ArrowUp:active-1, Home:0, End:items.length-1}[e.key];
@@ -236,7 +285,15 @@
     cancelAnimationFrame(frame);
     frame = 0;
   }
-  rail.addEventListener("wheel", stop, {passive:true});
+  rail.addEventListener("wheel", e => {
+    if (e.ctrlKey || !e.deltaY || rail.scrollHeight <= rail.clientHeight) return;
+    e.preventDefault();
+    stop();
+    pointer = [e.clientX,e.clientY];
+    const delta = e.deltaMode ? e.deltaY * 16 : e.deltaY;
+    rail.scrollTop += Math.sign(delta) * Math.min(step, Math.abs(delta));
+    afterScroll();
+  }, {passive:false});
   rail.onpointerdown = e => {
     stop();
     moved = false;
@@ -270,8 +327,7 @@
     let {v,time} = drag;
     drag = null;
     rail.classList.remove("dragging");
-    clearTimeout(settle);
-    settle = setTimeout(snap, 140);
+    afterScroll();
     if (!moved || e.type !== "pointerup" || e.timeStamp-time > 85 ||
         matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let last = performance.now(), pos = rail.scrollTop;
@@ -283,8 +339,10 @@
       v *= Math.exp(-dt/175);
       frame = Math.abs(v) > .025 && pos > 0 && pos < rail.scrollHeight-rail.clientHeight ?
         requestAnimationFrame(glide) : 0;
+      if (!frame) afterScroll();
     }
     frame = requestAnimationFrame(glide);
   }
+  expand(false);
   layout();
 })();

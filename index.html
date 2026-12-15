@@ -130,15 +130,13 @@
         <div class="rail"><a target="_blank" rel="noopener">Open on YouTube</a><button type="button" class="close" aria-label="Close player">&times;</button></div>
       </div>
     </div></div>
-  <main><section class="chamber" id="top"><aside class="spine"><small>Adam Smith</small><h1>Hyperhuman</h1><span class="figure-title">I · The Magician</span><nav id="arcana" aria-label="Figures"></nav><small>Solarecho3</small></aside><div class="stage"><details id="survey" hidden><summary aria-label="Terrain survey and sensor model"><span class="survey-head"><b>H(X)</b><span id="uncertainty">1.000 bit</span></span><canvas id="returns" width="320" height="158" aria-label="Last satellite footprint, estimated elevation class"></canvas><span id="channels"></span><span class="survey-row" id="pass"></span><span class="survey-row" id="coverage"></span></summary><div class="method">
-        <div class="survey-head"><span>TABLE</span><span>LOWER</span></div>
-        <canvas id="atlas-map" width="512" height="168" aria-label="Cumulative observations of both terrain layers"></canvas>
-        <div id="mutual"></div>
-        <table><thead><tr><th>Sensor</th><th>Samples</th><th>Error</th></tr></thead><tbody id="sensor-stats"></tbody></table>
-        <p>Amber marks ground above each layer’s median. Cyan marks lower ground. Brighter points and finer terrain lines mean stronger evidence.</p>
-        <p>H averages uncertainty across both layers, starting at one bit per site. I measures how much raw readings reveal about actual terrain classes.</p>
-        <p>Simulated error varies with light and cloud (OPT), moisture (RAD), sunlight and snow (TIR), or range (RF). The table counts wrong readings as a percentage.</p>
-      </div></details><canvas id="human" aria-label="An anatomical wireframe reaching into a luminous singularity"></canvas><div class="chapter">interests: the intersection of cognitive augmentation, computational sensing, and human perception, namely Human Augmentation</div><button type="button" id="motion-toggle" aria-label="Pause wireframe motion" hidden></button><nav class="scene-nav"><a href="#career">Career</a><a href="#media">Media</a><a href="#journal">Journal</a></nav><span class="sign">SOLARECHO3</span></div></section><section id="career" class="manual">
+  <main><section class="chamber" id="top"><aside class="spine"><small>Adam Smith</small><h1>Hyperhuman</h1><span class="figure-title">I · The Magician</span><button type="button" id="browse-figures" aria-label="Browse figures" aria-expanded="false" aria-controls="arcana"><span aria-hidden="true">›</span></button><nav id="arcana" aria-label="Figures"></nav><small>Solarecho3</small></aside><div class="stage"><div id="survey" hidden>
+        <div class="survey-head"><b>H(X)</b><span id="uncertainty">1.000 bit</span></div>
+        <canvas id="returns" width="320" height="158" aria-label="Estimated terrain"></canvas>
+        <div class="survey-head"><span id="mode"></span><span id="pass"></span></div>
+        <canvas id="atlas-map" width="512" height="168" aria-label="Coverage of both terrain layers"></canvas>
+        <div class="survey-head"><span>Coverage</span><span id="coverage"></span></div>
+      </div><canvas id="human" aria-label="An anatomical wireframe reaching into a luminous singularity"></canvas><div class="chapter">interests: the intersection of cognitive augmentation, computational sensing, and human perception, namely Human Augmentation</div><button type="button" id="motion-toggle" aria-label="Pause wireframe motion" hidden></button><nav class="scene-nav"><a href="#career">Career</a><a href="#media">Media</a><a href="#journal">Journal</a></nav><span class="sign">SOLARECHO3</span></div></section><section id="career" class="manual">
       <header class="folio">
           <div><h2>Career</h2><p class="career-lede">Soldier, CTO, Experimentalist</p></div>
         </header>

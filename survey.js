@@ -6,38 +6,17 @@ window.createSurvey = (layers, texture) => {
   const canvas = panel.querySelector("canvas");
   const ctx = canvas.getContext("2d");
   const modes = ["OPT","RAD","TIR","RF"];
-  const lamps = modes.map((label,i) => {
-    const lamp = document.createElement("span");
-    lamp.title = ["Optical","Radar","Thermal infrared","Radio"][i];
-    lamp.textContent = label;
-    panel.querySelector("#channels").append(lamp);
-    return lamp;
-  });
-  const stats = lamps.map(lamp => {
-    const row = panel.querySelector("#sensor-stats").insertRow();
-    row.insertCell().textContent = lamp.title;
-    return {n:0, errors:0, samples:row.insertCell(), rate:row.insertCell()};
-  });
   const sites = layers.map(({sites}) => {
     const mid = Math.floor(sites.length/2);
     const median = (sites[mid].y+sites[Math.floor((sites.length-1)/2)].y)/2;
     return sites.map(point => ({point,high:Number(point.y>median),odds:0,seen:false}));
   });
   const total = sites[0].length + sites[1].length;
-  const counts = [0,0,0,0];
   const pixels = texture.image.data;
-  let entropy = total, seen = 0, returns = 0, mode;
+  let entropy = total, seen = 0, mode;
   const prob = odds => 1/(1+Math.exp(-odds));
   const term = p => p > 0 ? -p*Math.log2(p) : 0;
   const bits = p => term(p)+term(1-p);
-  function information() {
-    const n = counts.reduce((a,b)=>a+b);
-    return counts.reduce((sum,c,i) => {
-      if (!c) return sum;
-      const row = c+counts[i^1], column = c+counts[i^2];
-      return sum + c/n*Math.log2(c*n/(row*column));
-    },0);
-  }
   // A common map scale for each footprint within its own terrain layer.
   const map = document.getElementById("atlas-map").getContext("2d");
   sites.forEach((layer,index)=>{
@@ -54,14 +33,9 @@ window.createSurvey = (layers, texture) => {
     }
   });
   function publish() {
-    for (const channel of stats) {
-      channel.samples.textContent = channel.n;
-      channel.rate.textContent = channel.n ? (100*channel.errors/channel.n).toFixed(1)+"%" : "—";
-    }
     const value = (entropy/total).toFixed(3)+" bit";
     document.querySelectorAll("#uncertainty,.figure-study [data-figure='1'] .measurement").forEach(node=>node.textContent=value);
-    panel.querySelector("#coverage").textContent = "COVERAGE   "+(100*seen/total).toFixed(1)+"%";
-    panel.querySelector("#mutual").textContent = "I(X;Y)   "+(returns ? information().toFixed(3)+" bit" : "—");
+    panel.querySelector("#coverage").textContent = (100*seen/total).toFixed(1)+"%";
   }
   // Local oblique projection. No true heights leak into the estimated map.
   function plot(patch,progress=1) {
@@ -96,24 +70,62 @@ window.createSurvey = (layers, texture) => {
     }
     ctx.globalAlpha=1;
   }
-  let scan, startTime;
-  panel.hidden=false;
-  panel.querySelector("#pass").textContent="AWAITING RETURN";
-  plot([]);
+  let scan, startTime, source;
+  const status = panel.querySelector("#pass");
+  const position = new THREE.Vector3();
+  const smooth = THREE.MathUtils.smoothstep;
   publish();
   return {
-    update(time) {
-      if (!scan || time < 0) return;
-      const progress = Math.min(1,(time-startTime)/.85);
-      plot(scan,progress);
-      if (progress === 1) scan = null;
+    // Only the return is visible. The card stays in the margin while its
+    // leader follows the satellite in the current rendered camera frame.
+    draw(context,time,w,h,satellites,camera) {
+      const age = time-startTime;
+      if (source == null || age < 0 || age >= 2.25 || window.scrollY > 2) {
+        if (!panel.hidden) panel.hidden = true;
+        return;
+      }
+      if (scan) {
+        const progress = Math.min(1,age/.62);
+        plot(scan,progress);
+        if (progress === 1) {
+          scan = null;
+          status.textContent = "RESOLVED";
+        }
+      }
+      satellites[source].trace.getWorldPosition(position).project(camera);
+      const sx = (1+position.x)*w/2, sy = (1-position.y)*h/2;
+      panel.hidden = false;
+      const width = panel.offsetWidth, height = panel.offsetHeight;
+      const inset = Math.min(28,w*.03);
+      const left = source === 0;
+      const x = left ? inset : w-inset-width;
+      const y = Math.round(w<560 && h>620 ? Math.max(137,h*.18) :
+        Math.min(h-height-12, Math.max(85,h*.25)));
+      const alpha = smooth(age,0,.22)*(1-smooth(age,1.55,2.25));
+      panel.style.opacity = alpha;
+      panel.style.transform = "translate("+Math.round(x)+"px,"+y+"px)";
+      const below = sy > y+height && sx >= x-10 && sx <= x+width+10;
+      const edge = below ? Math.max(x+5,Math.min(x+width-5,sx)) : left ? x+width : x;
+      const elbow = edge+(left?1:-1)*Math.min(24,w*.04);
+      const end = y+height*(below?1:.72);
+      context.save();
+      context.globalAlpha *= alpha;
+      context.strokeStyle = "#86ceda88";
+      context.lineWidth = .75;
+      context.beginPath();
+      context.moveTo(edge,end);
+      if (!below) context.lineTo(elbow,end);
+      context.lineTo(sx,sy);
+      context.stroke();
+      context.strokeStyle = "#f2c688";
+      context.beginPath();
+      context.arc(sx,sy,4,0,Math.PI*2);
+      context.stroke();
+      context.restore();
     },
     acquire(index,pass) {
       // The three passes arrive in order 1, 0, 2. Rotate filters between passes.
       mode=(pass*3+[1,0,2][index])%4;
-      lamps.forEach((lamp,i)=>lamp.classList.toggle("lit",mode===i));
-      panel.querySelector("#pass").textContent="S0"+(index+1)+"  /  ACQUIRING";
-      panel.classList.add("receiving");
     },
     receive(index,target,light,range,time) {
       const layer = Number(index===2), cloud = layers[layer].cloud;
@@ -131,9 +143,6 @@ window.createSurvey = (layers, texture) => {
         ][mode];
         const error = Math.min(.47,noise+.075*radius*radius);
         const reading = site.high ^ Number(Math.random()<error);
-        counts[site.high*2+reading]++;
-        stats[mode].n++;
-        if (reading !== site.high) stats[mode].errors++;
         if (!site.seen) { site.seen=true; seen++; }
         const prior = prob(site.odds);
         site.odds += (2*reading-1)*Math.log((1-error)/error);
@@ -151,9 +160,9 @@ window.createSurvey = (layers, texture) => {
         patch.push({site,u,v});
       }
       texture.needsUpdate=true;
-      returns++;
-      panel.classList.remove("receiving");
-      panel.querySelector("#pass").textContent="S0"+(index+1)+" / "+(layer?"LOWER":"TABLE")+" · "+patch.length;
+      source = index;
+      panel.querySelector("#mode").textContent = modes[mode];
+      status.textContent = "RESOLVING";
       scan = patch.sort((a,b)=>a.v-a.u-b.v+b.u);
       startTime = time;
       publish();

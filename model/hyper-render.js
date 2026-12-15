@@ -1729,7 +1729,6 @@ const cyberneticFigure = (() => {
       updateSky(animationTime);
       moveInhabitants(animationTime);
       orbitSatellites(animationTime);
-      survey?.update(animationTime);
       trackSatellites(listen(ctx,w,h,animationTime));
       flyLaunch(animationTime,w,h);
       updateWeather(animationTime);
@@ -1738,6 +1737,7 @@ const cyberneticFigure = (() => {
       renderer.render(scene,camera);
       ctx.drawImage(renderer.domElement,0,0,w,h);
       if (!lamps.visible) drawEyeGlow(ctx,w,h);
+      survey?.draw(ctx,animationTime,w,h,satellites,camera);
       const contact=target.clone().applyMatrix4(model.matrixWorld);
       return [w/2+contact.x,h/2-contact.y];
     }
