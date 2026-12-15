@@ -182,6 +182,7 @@ const encounterSeed = Math.floor(Math.random()*100000);
 const encounterInterval = 60;
 function deepEvent(kind,time) {
   const slot = Math.floor(time/encounterInterval);
+  if (slot>0 && slot%40===0) return kind===6 ? time%encounterInterval : -1;
   if (slot<1 || (slot-1+encounterSeed)%6!==kind) return -1;
   return time%encounterInterval;
 }
@@ -488,9 +489,16 @@ function draw(){
   const centerX = w * (wide ? .47 - .24*travel : .50 - .04*travel);
   const centerY = h * (.54 - .025 * travel);
   const hue = phase === "career" ? 162 : phase === "media" ? 245 + exhibit * 5 : phase === "journal" ? 193 : 210;
-  const [shoulder, elbow, head, turn, gap, charge, beat] = cover && !reducedMotion.matches
-    ? motionAt(motionTime) : [0, 0, 0, 0, 0, .6, 0];
-  const pulseTime = beat - 4.7;
+  const moving = cover && !reducedMotion.matches;
+  const pose = moving ? motionAt(motionTime) : [0, 0, 0, 0, 0, .6, 0];
+  const epoch = moving ? encounterAge(6,motionTime,23) : -1;
+  if (epoch>=0) {
+    const hold=ease(epoch/2.6)*(1-ease((epoch-20.4)/2.6));
+    const contact=motionAt(4.7);
+    for (let i=0;i<6;i++) pose[i]+=(contact[i]-pose[i])*hold;
+  }
+  const [shoulder, elbow, head, turn, gap, charge, beat] = pose;
+  const pulseTime = epoch>=0 ? epoch-2.6 : beat - 4.7;
   const angle = yaw + turn;
   const cos = Math.cos(angle), sin = Math.sin(angle);
   const project=point=>{
@@ -529,7 +537,7 @@ function draw(){
   if (cyberneticFigure) {
     const reach = 1 - ease(gap / .85);
     const transmit = ease((beat - 4.02) / .68) * (1 - ease((beat - 5.1) / .7));
-    const eyeCharge = ease((beat - 1.7) / 1.5) * (1 - ease((beat - 5.6) / 1.8));
+    const eyeCharge = Math.max(ease(epoch/2.6)*(1-ease((epoch-20.4)/2.6)),ease((beat - 1.7) / 1.5) * (1 - ease((beat - 5.6) / 1.8)));
     const animationTime = cover && !reducedMotion.matches ? motionTime : -1;
     touch = cyberneticFigure.draw(ctx,w,h,centerX,centerY + .8*scale,scale,angle,reach,transmit,shoulder,elbow,head,pitch,eyeCharge,animationTime,pulseTime);
   } else {
@@ -651,7 +659,7 @@ if (cover) {
     }
     queue();
   }
-  const labels=["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space"];
+  const labels=["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence"];
   labels.forEach((label,i)=>{
     const button=document.createElement("button");
     button.type="button";
@@ -665,7 +673,7 @@ if (cover) {
         event.target.closest("input,textarea,select,[contenteditable]")) return;
     if (event.key.toLowerCase()==="d") menu.hidden=!menu.hidden;
     else if (event.key==="Escape" && !menu.hidden) menu.hidden=true;
-    else if (/^[1-6]$/.test(event.key)) trigger(Number(event.key)-1);
+    else if (/^[1-7]$/.test(event.key)) trigger(Number(event.key)-1);
     else return;
     event.preventDefault();
   });

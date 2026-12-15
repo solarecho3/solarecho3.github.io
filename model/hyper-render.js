@@ -90,8 +90,9 @@ const cyberneticFigure = (() => {
   const headRotation=new THREE.Matrix3();
   const headPose=new THREE.Quaternion();
   const source=new THREE.Vector3(), receiver=new THREE.Vector3();
+  const unfold={value:0}, epoch={value:-1}, pointScale={value:1};
   const material = new THREE.ShaderMaterial({
-    extensions:{derivatives:true},uniforms:{...opticalUniforms,neck:{value:neck},headRotation:{value:headRotation},waterMap:{value:waterMap},daylight,twilight,reach,animationClock},side:THREE.DoubleSide,
+    extensions:{derivatives:true},uniforms:{...opticalUniforms,unfold,epoch,neck:{value:neck},headRotation:{value:headRotation},waterMap:{value:waterMap},daylight,twilight,reach,animationClock},side:THREE.DoubleSide,
     vertexShader:`attribute vec3 reached, pigment, corner;
       attribute float socket, terrain;
       uniform float reach;
@@ -114,6 +115,7 @@ const cyberneticFigure = (() => {
     fragmentShader:`varying vec3 tint, edge;
       varying float socketMask, terrainMask;
       varying vec3 modelPoint;
+      uniform float unfold,epoch;
       uniform sampler2D waterMap;
       uniform float eyeContact, animationClock, spinePulse, daylight, twilight;
       ${opticalSpace}
@@ -186,6 +188,15 @@ const cyberneticFigure = (() => {
             float spill=1.-smoothstep(lip,lip+.012,radius);
             surface+=radiance()*spill*spill*(.25+ink*.55)*(.72+eyeContact*.58);
           }
+        }
+        if (unfold>0.) {
+          float wave=length(modelPoint-vec3(.015,.085,-.16));
+          vec3 prism=.53+.47*cos(6.28318*(wave*3.-epoch*.14+vec3(0.,.67,.33)));
+          if (terrainMask<.5) {
+            surface=mix(surface,prism*(.05+ink),min(1.,unfold*2.));
+            surface*=1.-smoothstep(.24,.99,unfold);
+            if (unfold>.48 && fract(dot(floor(gl_FragCoord.xy),vec2(.75488,.56984)))<smoothstep(.48,.94,unfold)) discard;
+          } else surface=mix(surface,prism*(.025+.42*ink),unfold*.85);
         }
         gl_FragColor=vec4(surface,1.);
       }`
@@ -1379,6 +1390,90 @@ const cyberneticFigure = (() => {
   }
   const [a,b,c]=hyperModel.target;
   const target=new THREE.Vector3(a,c,-b);
+  // Sample the existing triangle edges only when the encounter first runs.
+  // Every particle has a home in both the resting and reaching poses.
+  let veil;
+  function makeVeil() {
+    const base=[],raised=[];
+    for (let i=0;i<terrain.length;i++) {
+      if (terrain[i]) continue;
+      const j=i%3===2 ? i-2 : i+1;
+      for (const [attr,out] of [[triangles.attributes.position,base],[triangles.attributes.reached,raised]]) {
+        for (let k=0;k<3;k++) out.push(.68*attr.array[i*3+k]+.32*attr.array[j*3+k]);
+      }
+    }
+    const cloud=new THREE.BufferGeometry();
+    cloud.setAttribute("position",new THREE.Float32BufferAttribute(base,3));
+    cloud.setAttribute("raised",new THREE.Float32BufferAttribute(raised,3));
+    const dust=new THREE.Points(cloud,new THREE.ShaderMaterial({
+      uniforms:{reach,unfold,epoch,pointScale},transparent:true,depthWrite:false,
+      blending:THREE.AdditiveBlending,
+      vertexShader:`
+        attribute vec3 raised;
+        uniform float unfold,reach,epoch,pointScale;
+        varying vec3 light;
+        void main(){
+          vec3 p=mix(position,raised,reach);
+          float seed=fract(sin(dot(position,vec3(643.2,971.7,359.3)))*4375.4);
+          float release=smoothstep(seed*.28,.65+.35*seed,unfold);
+          vec3 q=p-vec3(.015,.085,-.16);
+          float r=length(q.xy);
+          float a=atan(q.y,q.x);
+          float phase=epoch*.52;
+          float ribbon=sin(a*5.+r*16.-phase);
+          float theta=a+release*(phase*.48+7.2*r+.42*ribbon);
+          float radius=r*(1.-release*.19)+release*(.052*ribbon+.066*seed);
+          vec3 orbit=vec3(cos(theta)*radius,sin(theta)*radius,q.z*.54+.09*sin(3.*theta+phase));
+          p+=release*(orbit-q);
+          float hue=theta*.35+r*1.9-epoch*.095+seed*.065;
+          light=(.54+.46*cos(6.28318*(hue+vec3(0.,.67,.33))))*unfold*(.32+.81*pow(seed,5.));
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+          gl_PointSize=clamp(pointScale*(1.1+2.1*seed*seed),1.,4.);
+        }`,
+      fragmentShader:`varying vec3 light;
+        void main(){
+          float glow=1.-smoothstep(.04,.5,length(gl_PointCoord-.5));
+          gl_FragColor=vec4(light,glow);
+        }`
+    }));
+    dust.frustumCulled=false;
+    dust.renderOrder=4;
+    model.add(dust);
+    return dust;
+  }
+  // Interleaved caustics around the heart of the particle spiral.
+  function corona(ctx,w,h) {
+    if (!unfold.value) return;
+    const t=epoch.value;
+    ctx.save();
+    ctx.translate(w/2+model.position.x,h/2-model.position.y-.15*model.scale.x);
+    ctx.globalCompositeOperation="screen";
+    ctx.globalAlpha=unfold.value**2*.27;
+    ctx.lineWidth=.75;
+    for (let j=0;j<27;j++) {
+      const v=j/26;
+      ctx.strokeStyle='hsl('+((t*32+v*310)%360)+',94%,64%)';
+      ctx.beginPath();
+      for (let k=0;k<=300;k++){
+        const a=k*turn/300;
+        const wave=.054*Math.cos(7*a+t*.7+v*5)+.023*Math.sin(14*a-t*.6);
+        const r=model.scale.x*unfold.value*(.11+v*.26+wave);
+        ctx.lineTo(r*Math.cos(a+t*.09),r*Math.sin(a+t*.09)*.82);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function transcend(time) {
+    const age=encounterAge(6,time,23);
+    const smooth=THREE.MathUtils.smoothstep;
+    epoch.value=age;
+    unfold.value=smooth(age,2.6,10)*(1-smooth(age,13,20.4));
+    pointScale.value=model.scale.x/850;
+    if (unfold.value>0 && !veil) veil=makeVeil();
+    if (veil) veil.visible=unfold.value>0;
+  }
   const lamps=new THREE.Group();
   model.add(lamps);
   const emitter=new THREE.SphereGeometry(.0105,32,20);
@@ -1466,7 +1561,7 @@ const cyberneticFigure = (() => {
       ctx.save();
       ctx.translate(x,y);
       ctx.scale(w,h);
-      ctx.globalAlpha=power;
+      ctx.globalAlpha*=power;
       const g=ctx.createRadialGradient(0,0,0,0,0,1);
       g.addColorStop(0,tint);
       g.addColorStop(.32,tint+"86");
@@ -1637,7 +1732,9 @@ const cyberneticFigure = (() => {
       model.rotation.set(.24 + pitch,yaw,0,'YXZ');
       model.position.set(x-w/2,h/2-y+scale,0);
       reach.value=amount;
-      lamps.visible=radiant.value=optics[optic]==="sphere";
+      transcend(animationTime);
+      corona(ctx,w,h);
+      lamps.visible=radiant.value=optics[optic]==="sphere" && unfold.value<.84;
       eyeContact.value = eyeCharge;
       animationClock.value = animationTime;
       spinePulse.value = pulseTime;
@@ -1651,7 +1748,12 @@ const cyberneticFigure = (() => {
       drawDrops(animationTime);
       renderer.render(scene,camera);
       ctx.drawImage(renderer.domElement,0,0,w,h);
-      if (!lamps.visible) drawEyeGlow(ctx,w,h);
+      if (optics[optic]!=="sphere" && unfold.value<.84) {
+        ctx.save();
+        ctx.globalAlpha=1-unfold.value;
+        drawEyeGlow(ctx,w,h);
+        ctx.restore();
+      }
       const contact=target.clone().applyMatrix4(model.matrixWorld);
       return [w/2+contact.x,h/2-contact.y];
     }
