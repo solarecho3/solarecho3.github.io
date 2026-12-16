@@ -65,7 +65,7 @@
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=limb2"],
-    1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=bearing1"],
+    1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=pearl1"],
     2: ["model/priestess-data.js?v=cup2","model/priestess.js?v=glint1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=observer2"]
   };
@@ -301,7 +301,7 @@
   beacon.className="card-beacon";
   beacon.setAttribute("role","status");
   spine.append(beacon);
-  let request=0, pending=null, loadDelay;
+  let request=0, pending=null, fadeTimer;
   function signal(i) {
     pending=i;
     spine.classList.toggle("receiving",i!==null);
@@ -311,10 +311,9 @@
   switchCard(current,false);
   async function switchCard(i,navigate) {
     const token=++request;
-    clearTimeout(loadDelay);
-    if (pending!==null) signal(null);
+    clearTimeout(fadeTimer);
     rail.setAttribute("aria-busy","true");
-    loadDelay=setTimeout(()=>signal(i),160);
+    signal(i);
     try {
       await loadScene(i);
       if (token!==request) return;
@@ -337,11 +336,12 @@
       if (token===request && navigate) location.assign(items[i][4]);
     } finally {
       if(token===request) {
-        clearTimeout(loadDelay);
+        beacon.textContent="";
         rail.removeAttribute("aria-busy");
-        if (pending!==null) requestAnimationFrame(()=>requestAnimationFrame(()=>{
-          if (token===request) signal(null);
-        }));
+        // Finish a visible glint even on a cache hit. Never hold up the scene.
+        requestAnimationFrame(()=>{
+          if (token===request) fadeTimer=setTimeout(()=>signal(null),850);
+        });
       }
     }
   }

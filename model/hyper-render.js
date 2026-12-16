@@ -143,22 +143,35 @@ const cyberneticFigure = (() => {
         vec3 pixels=edge/width;
         float nearest=min(pixels.x,min(pixels.y,pixels.z));
         // Keep the antialiased edge visible at phone pixel densities.
-        float ink=1.-smoothstep(.08,1.12,nearest);
+        float ink=1.-smoothstep(.08,mix(1.12,1.02,terrainMask),nearest);
         float density=max(width.x,max(width.y,width.z));
         ink*=1./(1.+density*1.5);
         #ifdef ADAPTIVE
         if (terrainMask<.5) {
-          gl_FragColor=vec4(mix(vec3(.008,.016,.037),tint,ink*.56),1.);
+          float facet=dot(tint,vec3(.21,.72,.07));
+          vec3 stone=mix(vec3(.17,.12,.36),vec3(.42,.43,.71),facet);
+          gl_FragColor=vec4(mix(vec3(.008,.016,.037),stone,ink*.65),1.);
           return;
         }
         #endif
         vec3 surface = mix(vec3(.009,.026,.044),tint,ink);
         if (terrainMask > .5) {
+          // The chamber's lilac threads, pearl highlights and rare rose catches.
+          // Measure relief separately on each table, in model space.
+          float h=modelPoint.y;
+          float relief=h<-.22 ? smoothstep(-.383,-.268,h) : smoothstep(-.15,.018,h);
+          vec3 lilac=vec3(.46,.31,1.), pearl=vec3(.63,.76,1.), rose=vec3(1.,.34,.34);
+          float strand=dot(modelPoint.xz,vec2(83.,-57.))+h*36.;
+          float catchLight=pow(.5+.5*cos(strand),8.);
+          vec3 terrainTint=mix(lilac,pearl,.19+.68*relief);
+          terrainTint=mix(terrainTint,rose,catchLight*smoothstep(.46,.95,relief)*.73);
+          terrainTint*=.33+.52*relief+.15*catchLight;
+          surface=mix(vec3(.009,.014,.034),terrainTint,ink);
           float ridge = smoothstep(-.112,.01,modelPoint.y) + (1.-step(-.22,modelPoint.y))*smoothstep(-.36,-.28,modelPoint.y);
           vec3 night = surface*vec3(.4,.52,.71) + ink*ridge*vec3(.13,.22,.37);
           surface = mix(night,surface,daylight);
-          vec3 dusk = twilight>0. ? vec3(1.,.55,.2) : vec3(.76,.38,1.);
-          surface = mix(surface,dusk*ink,abs(twilight)*(.22+.51*ridge));
+          vec3 dusk = twilight>0. ? vec3(.91,.48,.58) : vec3(.66,.42,.94);
+          surface = mix(surface,dusk*ink,abs(twilight)*(.14+.32*ridge));
           vec2 grid = modelPoint.xz/.009 + vec2(64.5,32.5);
           grid.y += modelPoint.y < -.22 ? 128. : 0.;
           vec4 cover = texture2D(waterMap,grid/vec2(128.,256.));
@@ -174,7 +187,7 @@ const cyberneticFigure = (() => {
           float detailInk=mid*min(1.,detail)/(1.+density*6.)
                          +fine*max(0.,detail-1.)*.62*(1.-smoothstep(.045,.17,density));
           vec3 returnTint=mix(vec3(.54,.89,1.),vec3(1.,.83,.48),belief.r);
-          surface+=mix(tint,returnTint,.24*certainty)*detailInk*(1.-ink)*(.34+.23*daylight);
+          surface+=mix(terrainTint,returnTint,.24*certainty)*detailInk*(1.-ink)*(.34+.23*daylight);
           #else
           if (certainty > .05) {
             vec3 sub = abs(fract(edge*4.+.5)-.5)/(4.*width);
@@ -1012,10 +1025,10 @@ const cyberneticFigure = (() => {
   }
   const sun = disc(false), moon = disc(true);
   // The array sits on the high side of the sinkhole, on the table's far right.
-  const dishRim = dialInk(0xc4ecff,.92);
+  const dishRim = dialInk(0xbac5ee,.78);
   const dishStand = dishRim.clone();
-  const dishFrame = dialInk(0x72b5ce,.76);
-  const dishFeed = dialInk(0xffbf77,.95);
+  const dishFrame = dialInk(0x889acc,.64);
+  const dishFeed = dialInk(0xffbf77,.82);
   const reflector = new THREE.MeshBasicMaterial({
     color:0x051323,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1
   });
@@ -1031,7 +1044,7 @@ const cyberneticFigure = (() => {
     const bowl = new THREE.Group();
     bowl.position.y = 1.13;
     mount.add(bowl);
-    // Local +Z points at the source. z = rÃ‚Â²/(4f) puts the receiver at the focus.
+    // Local +Z points at the source. z = rÃƒâ€šÃ‚Â²/(4f) puts the receiver at the focus.
     const focus = .75;
     const surface = (r,a)=>[r*Math.cos(a),r*Math.sin(a),r*r/(4*focus)];
     const profile = Array.from({length:7},(_,i)=>new THREE.Vector2(i/6,surface(i/6,0)[2]));
@@ -1185,7 +1198,7 @@ const cyberneticFigure = (() => {
   }
   const headMatrix=new THREE.Matrix4();
   function trackSatellites(lock) {
-    dishRim.opacity = .78+.14*daylight.value;
+    dishRim.opacity = .64+.14*daylight.value;
     for (const {bowl,origin,ribMaterial,satellite} of dishes) {
       aim.subVectors(satellite.trace.position,origin).normalize();
       if (lock) aim.lerp(source,lock).normalize();
@@ -1193,7 +1206,7 @@ const cyberneticFigure = (() => {
       // The orthographic camera looks down -Z in world space.
       const facing = aim.applyQuaternion(model.quaternion).z;
       const front = THREE.MathUtils.smoothstep(facing,-.25,.45);
-      ribMaterial.opacity = THREE.MathUtils.lerp(.28+.09*daylight.value,dishFrame.opacity,front);
+      ribMaterial.opacity = THREE.MathUtils.lerp(.23+.08*daylight.value,dishFrame.opacity,front);
     }
   }
   function moonAngle(clock) {

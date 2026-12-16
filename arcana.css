@@ -144,10 +144,10 @@
 .receiving > .card-beacon::before,.receiving > .card-beacon::after {
   content:""; position:absolute; top:50%; left:-.5px; width:2px; height:20%;
   background:linear-gradient(transparent,#82dcff88,#fff3cb,#82dcff88,transparent);
-  animation:fold-light 1.65s ease-in-out infinite alternate;
+  animation:fold-light .95s ease-in-out infinite alternate;
 }
 .receiving > .card-beacon::after {
-  width:15px; height:24px; left:-7px; background:#fff9dc;
+  width:19px; height:28px; left:-9px; background:#fff9dc;
   clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);
 }
 #arcana a.receiving[href] svg {animation:card-pulse .85s ease-in-out infinite alternate}
