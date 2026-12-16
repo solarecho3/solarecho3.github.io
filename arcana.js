@@ -64,7 +64,7 @@
   // Fetch each scene only on first use. Keep the outgoing scene alive
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
-    0: ["model/fool-data.js","model/fool.js?v=atmosphere1"],
+    0: ["model/fool-data.js","model/fool.js?v=apex1"],
     1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=pearl1"],
     2: ["model/priestess-data.js?v=cup2","model/priestess.js?v=glint1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=observer2"]

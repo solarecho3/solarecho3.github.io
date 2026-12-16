@@ -169,10 +169,9 @@ renderer.autoClear=false
 function paint(){
  skyCam.aspect=cam.right===cam.left?1:(cam.right-cam.left)/(cam.top-cam.bottom)
  // Keep the distant limb against the outer rays as the stage changes aspect.
- skyCam.fov=2*Math.atan(.45*Math.max(1,.585/skyCam.aspect))*180/Math.PI
+ skyCam.fov=2*Math.atan(skyHalfHeight(skyCam.aspect))*180/Math.PI
  skyCam.updateProjectionMatrix()
  skyCam.quaternion.copy(cam.quaternion)
- moon.position.set(-4.49,1.05,-8.7).applyAxisAngle(up,group.rotation.y)
  renderer.clear()
  if(group.visible)renderer.render(skyScene,skyCam)
  renderer.clearDepth()
@@ -333,6 +332,22 @@ const atmosphere=new T.Mesh(globe,new T.ShaderMaterial({
 atmosphere.scale.setScalar(1.035)
 moon.add(atmosphere)
 const up=new T.Vector3(0,1,0);skyScene.add(moon)
+moon.position.set(-4.49,1.05,-8.7).applyAxisAngle(up,group.rotation.y)
+function skyHalfHeight(aspect){return .45*Math.max(1,.585/aspect)}
+const openingPlanet=new T.Vector3(),rightAxis=new T.Vector3(1,0,0)
+function openingOffset(ratio,heading,height,narrow){
+ // At rest only: center the orthographic fan over the perspective silhouette.
+ // Keep this independent of user yaw and pitch so orbit still has parallax.
+ const legacy=-.049*narrow
+ if(ratio>=1)return legacy
+ const planet=openingPlanet.copy(moon.position)
+   .applyAxisAngle(up,-group.rotation.y-heading).applyAxisAngle(rightAxis,-.149)
+ const depth=-planet.z,r=globe.parameters.radius
+ const limbCenter=planet.x*depth/(depth*depth-r*r)
+ const starX=apex[0]*Math.cos(heading)-apex[2]*Math.sin(heading)
+ const aligned=starX-height*limbCenter/(2*skyHalfHeight(ratio))
+ return T.MathUtils.lerp(aligned,legacy,T.MathUtils.smoothstep(ratio,.88,1))
+}
 // A step builds from the fixed rock to the lifted heel, then breaks into points.
 const stepTime={value:0}, path=[], edges=[], seeds=[], facets=[]
 let state=314
@@ -425,10 +440,12 @@ return {draw(ctx,w,h,time,travel,wide,turn,pitch,study,zoom=1){
  wire.visible=mode===3
  // In portrait, bring the distant limb clear of the rail and keep the apex above it.
  const narrow=1-T.MathUtils.smoothstep(w/h,.53,.82)
- const yaw=group.rotation.y+.439+.033*narrow+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-travel)
+ const heading=.439+.033*narrow
+ const yaw=group.rotation.y+heading+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-travel)
  const tilt=T.MathUtils.clamp(-.149+pitch*(1-travel),-1.55,1.55)
- const ratio=w/h,H=Math.max(2.23,1.22/ratio)/zoom/(1-travel*(wide?.45:.12))
- const offset=(wide?.255:.03)*travel*ratio*H-.049*narrow*(1-travel)/zoom
+ const ratio=w/h,openingHeight=Math.max(2.23,1.22/ratio)
+ const H=openingHeight/zoom/(1-travel*(wide?.45:.12))
+ const offset=(wide?.255:.03)*travel*ratio*H+openingOffset(ratio,heading,openingHeight,narrow)*(1-travel)/zoom
  Object.assign(cam,{left:-H*ratio/2+offset,right:H*ratio/2+offset,top:H/2,bottom:-H/2})
  cam.updateProjectionMatrix()
  cam.position.setFromSphericalCoords(5,Math.PI/2-tilt,yaw)
