@@ -169,7 +169,7 @@ renderer.autoClear=false
 function paint(){
  skyCam.aspect=cam.right===cam.left?1:(cam.right-cam.left)/(cam.top-cam.bottom)
  // Keep the distant limb against the outer rays as the stage changes aspect.
- skyCam.fov=2*Math.atan(.45*Math.max(1,.547/skyCam.aspect))*180/Math.PI
+ skyCam.fov=2*Math.atan(.45*Math.max(1,.585/skyCam.aspect))*180/Math.PI
  skyCam.updateProjectionMatrix()
  skyCam.quaternion.copy(cam.quaternion)
  moon.position.set(-4.49,1.05,-8.7).applyAxisAngle(up,group.rotation.y)
@@ -358,10 +358,12 @@ return {draw(ctx,w,h,time,travel,wide,turn,pitch,study,zoom=1){
  group.visible=mode!==2
  skin.uniforms.jade.value=+(mode===1)
  wire.visible=mode===3
- const yaw=group.rotation.y+.445+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-travel)
- const tilt=T.MathUtils.clamp(-.145+pitch*(1-travel),-1.55,1.55)
+ // In portrait, bring the distant limb clear of the rail and keep the apex above it.
+ const narrow=1-T.MathUtils.smoothstep(w/h,.53,.82)
+ const yaw=group.rotation.y+.439+.033*narrow+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-travel)
+ const tilt=T.MathUtils.clamp(-.149+pitch*(1-travel),-1.55,1.55)
  const ratio=w/h,H=Math.max(2.23,1.22/ratio)/zoom/(1-travel*(wide?.45:.12))
- const offset=(wide?.255:.03)*travel*ratio*H
+ const offset=(wide?.255:.03)*travel*ratio*H-.049*narrow*(1-travel)/zoom
  Object.assign(cam,{left:-H*ratio/2+offset,right:H*ratio/2+offset,top:H/2,bottom:-H/2})
  cam.updateProjectionMatrix()
  cam.position.setFromSphericalCoords(5,Math.PI/2-tilt,yaw)
