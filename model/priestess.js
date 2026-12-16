@@ -5,20 +5,103 @@ const geo=new T.BufferGeometry(),decode=s=>Uint8Array.from(atob(s),c=>c.charCode
 geo.setAttribute('position',new T.BufferAttribute(Float32Array.from(new Int16Array(decode(foolData.pos)),(v,i)=>v/55000+(i%3===1?.5:0)),3))
 geo.setIndex(new T.BufferAttribute(new Uint32Array(decode(foolData.ind)),1))
 geo.computeVertexNormals()
+geo.setAttribute('eye',new T.BufferAttribute(new Uint8Array(decode(foolData.eye)),1))
+geo.setAttribute('st',new T.BufferAttribute(new Uint16Array(decode(foolData.st)),2,true))
+geo.setAttribute('occ',new T.BufferAttribute(new Uint8Array(decode(foolData.occ)),1,true))
 const inv=new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion(...foolData.rot).invert()))
+// Pose the surface in object space, retaining rest coordinates for all etched details.
+const breath={value:0},offering={value:0}
+const poseGLSL=`
+uniform float breath,offering;
+vec3 turnAbout(vec3 v,vec3 axis,float theta){
+ return v*cos(theta)+cross(axis,v)*sin(theta)+axis*dot(axis,v)*(1.-cos(theta));
+}
+vec3 pose(vec3 v,inout vec3 norm){
+ float s=sign(v.x);
+ float trunk=smoothstep(.493,.802,v.y);
+ float arm=smoothstep(.098,.145,abs(v.x))*smoothstep(.452,.51,v.y)*(1.-smoothstep(.74,.82,v.y));
+ float rib=trunk*(1.-smoothstep(.74,.83,v.y))*(1.-arm);
+ vec3 pivot=vec3(.15*s,.556,-.112-.013*s);
+ vec3 axis=normalize(vec3(-.116,0.,.087*s));
+ float bend=arm*(1.-smoothstep(.56,.633,v.y))*(.045*breath+.29*offering);
+ v=pivot+turnAbout(v-pivot,axis,bend);
+ norm=turnAbout(norm,axis,bend);
+ v.y+=breath*(.007*trunk+.003*arm)+.006*arm*offering;
+ v.z+=rib*.006*breath;
+ v.x+=rib*v.x*.019*breath;
+ return v;
+}`
 const skin=new T.ShaderMaterial({
-extensions:{derivatives:true},uniforms:{inversePose:{value:inv},base:{value:new T.Vector3(...foolData.origin)},size:{value:foolData.scale},jade:{value:0},clarity:{value:0}},
+extensions:{derivatives:true},uniforms:{breath,offering,inversePose:{value:inv},base:{value:new T.Vector3(...foolData.origin)},size:{value:foolData.scale},clay:{value:0},jade:{value:0},clarity:{value:0}},
 vertexShader:`
-varying vec3 n,p; uniform mat3 inversePose; uniform vec3 base; uniform float size;
-void main(){n=normalMatrix*normal;p=inversePose*(position-base)/size;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+varying vec3 rest; varying vec2 coord; varying float isEye,shadow; varying vec3 n,p; uniform mat3 inversePose; uniform vec3 base; uniform float size;
+${poseGLSL}
+attribute float occ;attribute vec2 st;attribute float eye;void main(){rest=position;shadow=occ;coord=st;isEye=eye;vec3 nn=normal;vec3 posed=pose(position,nn);n=normalMatrix*nn;p=inversePose*(position-base)/size;gl_Position=projectionMatrix*modelViewMatrix*vec4(posed,1.);}`,
 fragmentShader:`
-varying vec3 n,p; uniform float jade,clarity;
+varying vec3 rest; varying vec2 coord; varying float isEye,shadow; varying vec3 n,p;  uniform float jade,clarity,clay;
 float ink(vec2 uv,float stroke){
  vec2 w=max(fwidth(uv),vec2(.0001));
  vec2 d=abs(fract(uv+.5)-.5)/w;
  return (1.-smoothstep(0.,stroke,min(d.x,d.y)))*(1.-smoothstep(.35,1.25,max(w.x,w.y)));
 }
 float rnd(vec2 v){return fract(sin(dot(v,vec2(43.7,715.9)))*7207.314);}
+float trace(float d,float width){
+ float aa=max(.00014,fwidth(d)*.66);
+ return (1.-smoothstep(width-aa,width+aa,abs(d)))*min(1.,width*2./aa);
+}
+// Cylindrical coordinates relative to the bone, with a keyed joint at each end.
+vec3 shell(vec3 pt,vec3 a,vec3 b,float radius,float divisions){
+ vec3 axis=normalize(b-a),across=normalize(cross(axis,vec3(0.,0.,1.)));
+ vec3 delta=pt-a;
+ float h=dot(delta,axis),len=length(b-a);
+ vec2 r=vec2(dot(delta,across),dot(delta,cross(across,axis)));
+ float weight=smoothstep(.28*radius,.6*radius,length(r))*(1.-smoothstep(radius,radius*1.38,length(r)))*smoothstep(-.018,.014,h)*(1.-smoothstep(len-.009,len+.022,h));
+ float angle=atan(r.x,r.y+.000001);
+ float u=angle*divisions/6.2831853;
+ float w=6.2831853*radius/divisions;
+ float q=h/len;
+ float cut=h-.008*cos(angle*2.)-.004*abs(sin(angle*3.));
+ float track=(fract(u+.5+.12*smoothstep(.25,.34,q)-.12*smoothstep(.68,.75,q))-.5)*w;
+ float joint=min(abs(cut-.021),abs(cut-len+.025));
+ float groove=min(joint,abs(track));
+ float mask=trace(groove,.00135);
+ float edgeLine=trace(groove-.00165,.00045);
+ float rail=trace(abs(track)-.005,.00046)*smoothstep(.02,.038,joint);
+ float hatch=trace((fract(u*9.)-.5)*w/9.,.00065)*trace(joint-.006,.00165);
+ float led=trace(length(vec2(track,joint-.011)),.00155);
+ float pin=trace(length(vec2(track,joint-.011))-.003,.00046);
+ return weight*vec3(mask,edgeLine+.46*rail+.75*hatch+.9*pin,led);
+}
+vec3 chassis(vec3 pt){
+ float s=sign(pt.x);
+ vec3 p=vec3(abs(pt.x),pt.y,pt.z+.013*s);
+ vec3 elbow=vec3(.150,.556,-.112);
+ vec3 detail=shell(p,vec3(.128,.792,-.102),elbow,.048,6.);
+ detail+=shell(p,elbow,vec3(.237,.514,.004),.036,5.);
+ detail+=shell(pt,vec3(-.025,.310,.159),vec3(-.043,.071,.17),.046,6.);
+ detail+=shell(pt,vec3(.043,.304,.166),vec3(.108,.155,.182),.047,6.);
+ // Split thigh armour with a paired, swept knee joint.
+ float thigh=smoothstep(.30,.363,pt.y)*(1.-smoothstep(.465,.51,pt.y))*smoothstep(-.118,-.032,pt.z);
+ float sweep=pt.z+.042*cos(24.*pt.y)+.05*pt.x;
+ float seam=min(abs(sweep-.065),abs(sweep-.171));
+ float arc=pt.y-.43+.036*sin(pt.z*10.+pt.x*5.);
+ float shellEdge=min(seam,abs(arc));
+ detail+=thigh*vec3(trace(shellEdge,.0015),.75*trace(shellEdge-.002,.00062)+.42*trace(seam-.006,.0005),trace(length(vec2(arc,seam-.01)),.00165));
+ // Chevron seams follow the rib cage and terminate at the spinal bus.
+ float x=abs(pt.x),y=pt.y;
+ float body=(1.-smoothstep(.086,.123,x)) * smoothstep(.483,.558,y)*(1.-smoothstep(.779,.843,y));
+ float line=x-.017-.032*smoothstep(.612,.76,y);
+ float band=y-.040*smoothstep(.01,.104,x);
+ float rib=abs(fract((band-.52)/.062+.5)-.5)*.062;
+ float gap=min(abs(line),max(rib,-line));
+ float socket=length(vec2(line,rib-.01));
+ detail+=body*vec3(trace(gap,.0016),trace(gap-.002,.00052)+.52*trace(line+.006,.00044)+trace(socket-.003,.00065),trace(socket,.00135));
+ float back=body*(1.-smoothstep(-.148,-.118,pt.z));
+ float vertebra=abs(fract(y/.016)-.5)*.016;
+ detail+=back*vec3(trace(x-.009,.002),trace(x-.007,.00065),trace(max(x-.002,vertebra-.0008),.0012));
+ return min(detail,vec3(1.));
+}
+
 void main(){
  vec3 N=normalize(n);
  float edge=pow(1.-abs(N.z),2.);
@@ -27,6 +110,15 @@ void main(){
  vec3 c=vec3(.008,.018,.037)+vec3(.061,.065,.14)*key+vec3(.21,.25,.69)*pow(key,6.)+vec3(.62,.86,1.)*pow(key,42.);
  c+=vec3(.23,.39,.65)*pow(rim,18.);
  c+=edge*mix(vec3(.43,.56,1.),vec3(1.,.45,.51),smoothstep(-.35,.45,N.x));
+ // Broad studio lighting reveals the original sculpt in both finishes.
+ float keyClay=max(dot(N,normalize(vec3(.78,1.,.74))),0.);
+ float bounce=max(dot(N,normalize(vec3(-.68,.35,.65))),0.);
+ float back=max(dot(N,normalize(vec3(-.48,.60,-.72))),0.);
+ float light=.16+.54*keyClay+.07*bounce+.4*back+.085*N.y;
+ vec3 stone=vec3(1.,.966,.925)*light;
+ vec3 porcelain=vec3(.73,.78,.98)*light*light*1.24+vec3(.016,.024,.05);
+ float head=smoothstep(-.53,-.21,p.y);
+ c=mix(.63*c+.37*porcelain,.21*c+porcelain,head);
  float face=smoothstep(-.48,-.212,p.y);
  vec3 cyan=mix(vec3(.59,.72,1.),vec3(.65,1.,.49),jade);
  if(jade>.5)c=vec3(.008,.026,.011)+cyan*(.35*edge+.10*pow(key,6.)+.16*pow(rim,16.));
@@ -44,23 +136,35 @@ void main(){
   float plate=smoothstep(.17,.3,x+.19*max(0.,-p.z))+smoothstep(.215,.31,p.y)+1.-smoothstep(-.01,.19,p.z);
   float mask=face*mix(.095*min(1.,plate),.72,jade)*(.52+edge+.35*key);
   c+=cyan*(grid+circuit)*mask;
-  // The emissive region follows both eyelids on the actual face.
-  float u=(x-.097)/.053;
-  float r=max(0.,1.-u*u);
-  float v=p.y-.131-.002*u;
-  v/=max(.015,clarity);
-  float upper=.026*pow(r,.84),lower=-.012*pow(r,.71);
-  float lid=min(min(upper-v,v-lower),.053-abs(.053*u));
-  float softness=clamp(fwidth(lid)*.65,.0015,.008);
-  float iris=smoothstep(-softness-.001,softness+.004,lid);
-  float falloff=exp(-145.*max(0.,-lid));
-  c+=clarity*smoothstep(.18,.222,p.z)*((cyan*.52+vec3(.33))*iris+cyan*.27*falloff+vec3(.24)*iris*exp(-2.*u*u));
  }
+ vec3 local=vec3(p.x,.93358*p.y-.35837*p.z,.35837*p.y+.93358*p.z);
+ if(rest.y<.85){
+  vec3 panel=chassis(rest);
+  c*=1.-.66*panel.x;
+  c+=vec3(.29,.51,.91)*panel.y*(.44+.5*key)+vec3(.29,.85,1.)*panel.z*(.85+.48*clarity);
+ }
+ c=mix(c,stone,clay);
+ c*=1.-.91*shadow;
+
+ float u=(abs(local.x)-.081)/.050;
+ float v=local.y+.041+.002*sign(local.x)+.002*u;
+ float lids=min(v-(.119+.005*u*u),.157-.036*u*u-v);
+ float sclera=smoothstep(-.003,.005,lids)*smoothstep(.217,.249,local.z);
+ float core=exp(-1.7*u*u-1500.*(v-.139)*(v-.139));
+ c=mix(c,vec3(.45,.53,.74)*(.58+.42*core)+clarity*cyan*(.78+.44*core),sclera*(1.-clay));
+ c+=clarity*cyan*.25*core*smoothstep(.22,.25,local.z)*(1.-clay);
  gl_FragColor=vec4(c,1.);
 }`})
 const man=new T.Mesh(geo,skin);scene.add(man)
 const wire=new T.Mesh(geo,new T.MeshBasicMaterial({wireframe:true,transparent:true,opacity:.23,color:0x55cdff}))
+wire.material.onBeforeCompile=shader=>{
+ Object.assign(shader.uniforms,{breath,offering})
+ shader.vertexShader=poseGLSL+'\n'+shader.vertexShader.replace('#include <begin_vertex>','vec3 nn=normal;vec3 transformed=pose(position,nn);')
+}
 wire.visible=false;scene.add(wire)
+
+
+
 
 // The two banks curve into the floor. A second pair completes the rear colonnade.
 const room=new T.Group();scene.add(room)
@@ -133,13 +237,15 @@ for(let j=0;j<18;j++){
 base.end()
 
 // The plinth retreats below the thighs, leaving clearance behind both heels.
-const top=.3245,backZ=-.242,halfWidth=.168
-const frontZ=y=>-.087+.079*y/top
-const plinth=new T.BoxGeometry(2*halfWidth,top,1)
+const top=.374,backZ=-.213,halfWidth=.134
+const frontZ=y=>-.033+.047*y/top
+const seatHeight=(y,z)=>y*(1-.036/top*T.MathUtils.smoothstep(z,-.115,.014))
+const plinth=new T.BoxGeometry(2*halfWidth,top,1,1,1,24)
 const vertices=plinth.attributes.position
 for(let i=0;i<vertices.count;i++){
  const y=vertices.getY(i)+top/2
- vertices.setXYZ(i,vertices.getX(i),y,vertices.getZ(i)>0?frontZ(y):backZ)
+ const z=T.MathUtils.lerp(backZ,frontZ(y),vertices.getZ(i)+.5)
+ vertices.setXYZ(i,vertices.getX(i),seatHeight(y,z),z)
 }
 plinth.computeVertexNormals()
 const seat=new T.Mesh(plinth,new T.MeshStandardMaterial({color:0x17142d,metalness:.64,roughness:.43}))
@@ -150,9 +256,12 @@ for(let i=0;i<=50;i++){
  seatLines.link([-halfWidth,y,backZ-.0006],[halfWidth,y,backZ-.0006],lilac,.084)
  for(let k of [-1,1]){
   const x=(halfWidth+.0006)*k
-  seatLines.link([x,y,backZ],[x,y,front],pearl,i%10?.057:.42)
+  for(let j=0;j<24;j++){
+   const a=T.MathUtils.lerp(backZ,front,j/24),b=T.MathUtils.lerp(backZ,front,(j+1)/24)
+   seatLines.link([x,seatHeight(y,a),a],[x,seatHeight(y,b),b],pearl,i%10?.057:.42)
+  }
  }
- seatLines.link([-halfWidth,y,front],[halfWidth,y,front],lilac,i%8?.044:.36)
+ seatLines.link([-halfWidth,seatHeight(y,front),front],[halfWidth,seatHeight(y,front),front],lilac,i%8?.044:.36)
 }
 seatLines.end()
 scene.add(new T.HemisphereLight(0xb3cfff,0x3c256a,1.6))
@@ -467,16 +576,15 @@ cores.frustumCulled=false
 cores.renderOrder=1
 discharge.add(cores)
 mist.renderOrder=spill.renderOrder=2
-
 const anchor=new T.Vector3()
-return {draw(ctx,w,h,time,travel=0,wide=true,turn=0,pitch=0,study=0,zoom=1){
+return {setClay(on){skin.uniforms.clay.value=+on},draw(ctx,w,h,time,travel=0,wide=true,turn=0,pitch=0,study=0,zoom=1){
  if(cv.width!==ctx.canvas.width||cv.height!==ctx.canvas.height)renderer.setSize(ctx.canvas.width,ctx.canvas.height,false)
  const mode=travel>.01?0:study
  const ratio=w/h,H=Math.max(2.82,1.58/ratio)/zoom/(1-travel*(wide?.42:.11))
  const distance=3.2,az=turn*(1-travel),el=T.MathUtils.clamp(-.255+pitch*(1-travel),-1.54,1.54)
  cam.position.setFromSphericalCoords(distance,Math.PI/2-el,az)
- const focus=1.035-.155*T.MathUtils.smoothstep(zoom,1,3)
- cam.position.y+=focus;cam.lookAt(0,focus,0)
+ const focus=1.035-.13*T.MathUtils.smoothstep(zoom,1,3) - (study===1 ? .395*(1-T.MathUtils.smoothstep(zoom,3.6,7)) : 0)
+ cam.position.z-=.089*T.MathUtils.smoothstep(zoom,2,5);cam.position.y+=focus;cam.lookAt(0,focus,-.089*T.MathUtils.smoothstep(zoom,2,5))
  cam.fov=2*Math.atan(H/(2*distance))*180/Math.PI
  cam.aspect=ratio
  cam.setViewOffset(w,h,(wide?.25:.03)*travel*w,0,w,h)
@@ -494,6 +602,9 @@ return {draw(ctx,w,h,time,travel=0,wide=true,turn=0,pitch=0,study=0,zoom=1){
  common.pulse.value=T.MathUtils.smoothstep(t,10.8,14.35)
  echo.visible=t>10.8&&t<14.35
  const flash=T.MathUtils.smoothstep(t,10.28,10.92)*(1-T.MathUtils.smoothstep(t,11.58,13.95))
+ // Three breaths per cycle. The palms anticipate the bright orbital transition.
+ breath.value=.5+.5*cos((t-10.8)*Math.PI/3)
+ offering.value=T.MathUtils.smoothstep(t,7.55,10.92)*(1-T.MathUtils.smoothstep(t,11.65,15.85))
  const [mean,spread]=posterior(t)
  mu.value=mean;sigma.value=spread;skin.uniforms.clarity.value=flash
  for(const {shape,angle,tier} of banks){
@@ -502,13 +613,15 @@ return {draw(ctx,w,h,time,travel=0,wide=true,turn=0,pitch=0,study=0,zoom=1){
  }
 
  room.visible=mode!==1;wire.visible=mode===3;skin.uniforms.jade.value=+(mode===2)
- halo.position.set(0,orbitalY,0);halo.quaternion.copy(cam.quaternion)
+ halo.position.set(0,orbitalY,0);halo.quaternion.copy(cam.quaternion);halo.translateZ(-.48)
  skyCam.aspect=ratio;skyCam.quaternion.copy(cam.quaternion);skyCam.updateProjectionMatrix()
  renderer.clear()
  if(room.visible)renderer.render(dustSky,skyCam)
  renderer.clearDepth()
  renderer.render(scene,cam);ctx.drawImage(cv,0,0,w,h)
- anchor.set(.32,.48,.08).project(cam)
+ const bend=.045*breath.value+.29*offering.value
+ anchor.set(.122,-.028,.173).applyAxisAngle(new T.Vector3(-.116,0,.087).normalize(),bend)
+ anchor.add(new T.Vector3(.15,.556+.003*breath.value+.006*offering.value,-.125)).project(cam)
  return {x:(anchor.x+1)*w/2,y:(1-anchor.y)*h/2,scale:h/H/9}
 }}
 })(window.arcanaBody)
