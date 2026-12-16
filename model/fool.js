@@ -168,10 +168,11 @@ skyScene.add(stars)
 renderer.autoClear=false
 function paint(){
  skyCam.aspect=cam.right===cam.left?1:(cam.right-cam.left)/(cam.top-cam.bottom)
- skyCam.fov=2*Math.atan(.56/Math.max(1,skyCam.aspect))*180/Math.PI
+ // Keep the distant limb against the outer rays as the stage changes aspect.
+ skyCam.fov=2*Math.atan(.45*Math.max(1,.547/skyCam.aspect))*180/Math.PI
  skyCam.updateProjectionMatrix()
  skyCam.quaternion.copy(cam.quaternion)
- moon.position.set(-Math.min(4.55,skyCam.aspect*4.82),1.05,-8.7).applyAxisAngle(up,group.rotation.y)
+ moon.position.set(-4.49,1.05,-8.7).applyAxisAngle(up,group.rotation.y)
  renderer.clear()
  if(group.visible)renderer.render(skyScene,skyCam)
  renderer.clearDepth()
@@ -357,8 +358,8 @@ return {draw(ctx,w,h,time,travel,wide,turn,pitch,study,zoom=1){
  group.visible=mode!==2
  skin.uniforms.jade.value=+(mode===1)
  wire.visible=mode===3
- const yaw=1.16+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-travel)
- const tilt=T.MathUtils.clamp(.06-T.MathUtils.degToRad(15)+pitch*(1-travel),-1.55,1.55)
+ const yaw=group.rotation.y+.445+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-travel)
+ const tilt=T.MathUtils.clamp(-.145+pitch*(1-travel),-1.55,1.55)
  const ratio=w/h,H=Math.max(2.23,1.22/ratio)/zoom/(1-travel*(wide?.45:.12))
  const offset=(wide?.255:.03)*travel*ratio*H
  Object.assign(cam,{left:-H*ratio/2+offset,right:H*ratio/2+offset,top:H/2,bottom:-H/2})
