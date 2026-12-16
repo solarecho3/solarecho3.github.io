@@ -288,16 +288,50 @@ const moon=new T.Mesh(globe,new T.ShaderMaterial({
    float shear=noise3(p)-.5;
    float eddy=noise3(p*3.1+shear*2.7)-.5;
    float wisps=noise3(p*8.+eddy*3.)-.5;
-   float u=lat+.056*shear+.022*eddy+.007*wisps;
-   float belts=.5+.24*sin(19.*u+1.4*sin(8.*u))+.13*sin(46.*u)+.08*sin(105.*u)+.05*sin(189.*u);
-   vec3 gas=mix(vec3(.016,.045,.20),vec3(.095,.32,.67),belts+.12*wisps);
-   float sun=dot(N,normalize(vec3(-.035,.8,.59)));
-   float day=smoothstep(-.1,.35,sun)*(.48+.52*max(sun,0.));
+   // Wind shear folds smaller cloud filaments into the broad belts.
+   float curl=noise3(p*13.+axis*(eddy*8.+wisps*4.))-.5;
+   float u=lat+.063*shear+.027*eddy+.011*wisps+.004*curl;
+   float belts=.47+.19*sin(19.*u+1.4*sin(8.*u))+.13*sin(46.*u)+.08*sin(105.*u);
+   float filament=sin(182.*u+eddy*3.)*.05+curl*.13+wisps*.10;
+   vec3 gas=mix(vec3(.018,.045,.17),vec3(.107,.31,.61),belts+filament);
+   // Overhead, slightly behind the globe, leaving a curved terminator.
+   float sun=dot(N,normalize(vec3(-.49,1.,.035)));
+   float day=smoothstep(-.09,.23,sun)*(.49+.51*max(sun,0.));
    float limb=pow(1.-abs(dot(N,normalize(viewRay))),3.);
-   vec3 color=vec3(.003,.006,.022)+gas*(.078+.89*day);
-   color+=vec3(.065,.27,.55)*limb*(.13+.68*day);
+   vec3 color=vec3(.002,.004,.012)+gas*(.021+vec3(1.08,1.21,1.31)*day);
+   color+=vec3(.065,.27,.55)*limb*(.066+.51*day);
    gl_FragColor=vec4(color,1.);
  }`}))
+// Thin optical shell. The tangent altitude controls the column of gas
+// along each sightline, with a much shorter path over the visible disk.
+const atmosphere=new T.Mesh(globe,new T.ShaderMaterial({
+ transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+ vertexShader:`
+ varying vec3 ray,center;
+ void main(){
+   center=modelMatrix[3].xyz-cameraPosition;
+   ray=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`
+ varying vec3 ray,center;
+ void main(){
+   vec3 sight=normalize(ray);
+   vec3 tangent=sight*dot(center,sight)-center;
+   float altitude=length(tangent)/2.36-1.;
+   vec3 sunDir=normalize(vec3(-.49,1.,.035));
+   float light=smoothstep(-.19,.54,dot(normalize(tangent),sunDir));
+   // Single Rayleigh scattering: normalized inverse fourth powers at
+   // 650, 530 and 450 nm, with the unpolarized phase function.
+   float mu=dot(sight,sunDir);
+   float phase=.75*(1.+mu*mu);
+   float column=exp(-max(altitude,0.)*159.+min(altitude,0.)*105.);
+   vec3 scatter=1.-exp(-vec3(.23,.52,1.)*column*1.48);
+   gl_FragColor=vec4(scatter*phase*(.065+.96*light),1.);
+ }`
+}))
+atmosphere.scale.setScalar(1.035)
+moon.add(atmosphere)
 const up=new T.Vector3(0,1,0);skyScene.add(moon)
 // A step builds from the fixed rock to the lifted heel, then breaks into points.
 const stepTime={value:0}, path=[], edges=[], seeds=[], facets=[]
