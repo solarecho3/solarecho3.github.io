@@ -1,5 +1,5 @@
 window.priestessScene=(function(foolData){
-const T=THREE, scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.01,50)
+const T=THREE, scene=new T.Scene(),cam=new T.PerspectiveCamera(45,1,.025,50)
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true}),cv=renderer.domElement
 const geo=new T.BufferGeometry(),decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer
 geo.setAttribute('position',new T.BufferAttribute(Float32Array.from(new Int16Array(decode(foolData.pos)),(v,i)=>v/55000+(i%3===1?.5:0)),3))
@@ -82,37 +82,46 @@ function strokes(group=room){
  return {link,end}
 }
 const pearl=[.63,.76,1],lilac=[.46,.31,1],rose=[1,.34,.34]
+// Splayed piers and receding outer galleries. Reflect the lower flutes in the floor.
 const banks=[]
-for(const side of [-1,1])for(const back of [1,-1]){
- const arch=strokes()
- function track(u,y){
-  const bend=.36*(1-Math.sqrt(Math.max(0,1-pow(Math.max(0,1-y/.42),2))))
-  return [side*(1.27+.17*cos(u*tau)-bend),y,back*(.45+.56*sin(u*tau))]
- }
- for(let i=0;i<164;i++){
-  const u=i/164,tint=i%14===0?rose:i%4?pearl:lilac
-  const brightness=.047+.20*rand()**5
-  let a=track(u,0)
-  for(let j=1;j<=23;j++){
-   const b=track(u,j<=20?.42*(j/20)**2:.42+(j-20)*.94)
-   arch.link(a,b,tint,brightness);a=b
+for(let tier=0;tier<3;tier++){
+ const count=[8,16,28][tier],radius=[2.35,5.3,10][tier]
+ const gallery=tier?strokes():null
+ for(let i=0;i<count;i++){
+  const angle=(i+.5)*tau/count,arch=gallery||strokes()
+  const width=[.36,.47,.59][tier],power=[1,.46,.19][tier]
+  function track(u,y){
+   const bend=.72*(1-Math.sqrt(Math.max(0,1-Math.max(0,1-y/.95)**2)))
+   const r=radius+.34*cos(u*tau)-bend,x=width*sin(u*tau)
+   return [r*sin(angle)+x*cos(angle),y,r*cos(angle)-x*sin(angle)]
   }
-  for(let j=0;j<28;j++){
-   const y=.025+rand()**1.6*2.27,a=track(u,y)
-   arch.link(a,track(u+.001+rand()*.012,y),j%9?pearl:rose,rand()**4*.46)
-   if(j%6===0)arch.link(a,track(u,y+rand()*.05),lilac,rand()*.37)
+  const n=[156,68,39][tier]
+  for(let j=0;j<n;j++){
+   const u=j/n,tint=j%19===0?rose:j%4?pearl:lilac
+   const lum=power*(.035+.19*rand()**6+.17*(j%39===0))
+   let a=track(u,0)
+   for(let k=1;k<=12;k++){
+    const y=k<=9?.95*(k/9)**2:(k-9)*3,b=track(u,y)
+    arch.link(a,b,tint,lum/(1+a[1]*.33),lum/(1+y*.33));a=b
+   }
+   const foot=track(u,0)
+   arch.link(foot,[foot[0],-rand()*.82,foot[2]],tint,lum*.55,0)
+   for(let k=0;k<18;k++){
+    const y=.012+rand()**2*4.2,a=track(u,y)
+    arch.link(a,track(u+.002+rand()*.032,y),k%6?pearl:rose,power*rand()**5*.7)
+    if(k%5===0)arch.link(a,track(u,y+rand()*.15),lilac,power*rand()*.32)
+   }
   }
+  if(!tier||i===count-1)banks.push({shape:arch.end(),angle,tier})
  }
- const shape=arch.end();banks.push({shape,side,back})
 }
 const base=strokes()
-for(let i=0;i<2200;i++){
- const x=rand()*3.9-1.95,z=rand()*5-2.5
- base.link([x,0,z],[x,0,z+rand()*.89],i%8?lilac:rose,.57*rand()**3,0)
-}
-for(let i=0;i<300;i++){
- const x=rand()*3-1.5,z=rand()*3-1.5
- base.link([x,0,z],[x+.003,0,z],pearl,rand()*.84)
+for(let i=0;i<8200;i++){
+ const x=rand()*15-7.5,z=rand()*16-8
+ const tint=i%8?lilac:i%3?rose:pearl
+ base.link([x,0,z],[x,0,z+rand()*1.7],tint,.25*rand()**3,0)
+ if(i%2===0)base.link([x,0,z],[x+rand()*.9,0,z],tint,.14*rand()**3,0)
+ base.link([x,0,z],[x+.004,0,z],tint,rand()*.72)
 }
 for(let j=0;j<18;j++){
  const r=.44+j*.014+(j>11?.47:0)
@@ -122,6 +131,7 @@ for(let j=0;j<18;j++){
  }
 }
 base.end()
+
 // The plinth retreats below the thighs, leaving clearance behind both heels.
 const top=.3245,backZ=-.242,halfWidth=.168
 const frontZ=y=>-.087+.079*y/top
@@ -150,10 +160,24 @@ const veil=strokes()
 for(let i=0;i<406;i++){
  const a=-(.13+rand()*.74)*Math.PI
  const x=.71*cos(a),z=.63*sin(a)-.16
- const power=.09+.21*rand()**4
- veil.link([x,0,z],[x,1.5+.22*rand(),z],i%9?lilac:pearl,.032,power)
+ const power=.036+.10*rand()**4
+ veil.link([x,0,z],[x,1.6+.75*rand(),z],i%9?lilac:pearl,.032,power)
 }
 const curtain=veil.end()
+// Hydrogenic real m=l states with n=l+1 (no radial nodes).
+// In scaled units the volume-weighted radial density is r^(2l+2) exp(-r).
+// Shared quantiles carry each mote continuously between probability clouds.
+function inverse(limit,density){
+ const n=2048,cdf=[0],lookup=[]
+ for(let j=1;j<=n;j++)cdf.push(cdf[j-1]+density((j-.5)*limit/n))
+ let j=1
+ for(let i=0;i<n;i++){
+  const v=(i+.5)/n*cdf[n]
+  while(cdf[j]<v)j++
+  lookup.push((j-1+(v-cdf[j-1])/(cdf[j]-cdf[j-1]))*limit/n)
+ }
+ return q=>lookup[Math.floor(q*n)]
+}
 // Posterior over an unobserved scalar location with independent Gaussian readings.
 const readings=[-.28,.22,.085,-.02,.032,.003,-.012,.007]
 function posterior(t){
@@ -165,32 +189,135 @@ function posterior(t){
  const release=T.MathUtils.smoothstep(t,14.4,18)
  return [weighted/precision*(1-release),T.MathUtils.lerp(1/Math.sqrt(precision),.447,release)]
 }
-const now={value:0},sigma={value:.44},mu={value:0}
-const pts=[],params=[]
-for(let i=0;i<65536;i++){
- const a=rand()*tau,b=rand()*tau,r=.57+.118*cos(b)
- const gauss=()=>Math.sqrt(-2*Math.log(.00001+rand()))*cos(tau*rand())
- pts.push(r*cos(a),.05*sin(b)+.022*sin(3*a),r*sin(a))
- params.push(gauss(),gauss(),gauss())
+const now={value:0},sigma={value:.44},mu={value:0},orbitalY=1.78
+const steps=80,count=600*steps,quantiles=Float32Array.from({length:3*count},rand)
+const states=[]
+for(let l=0;l<=4;l++){
+ const radius=inverse(42,r=>r**(2*l+2)*Math.exp(-r))
+ const polar=inverse(Math.PI,a=>sin(a)**(2*l+1))
+ const sector=inverse(Math.PI,a=>sin(a)**2)
+ const xyz=new Float32Array(count*3)
+ for(let j=0;j<xyz.length;j+=3*steps){
+  const r=radius(quantiles[j])*(.36+.048*l)/(2*l+3)
+  const theta=polar(quantiles[j+1]),u=quantiles[j+2]*2*l
+  const phi=l?(Math.floor(u)*Math.PI+sector(u%1)-Math.PI/2)/l:tau*quantiles[j+2]
+  xyz[j]=r*sin(theta)*cos(phi);xyz[j+1]=r*sin(theta)*sin(phi);xyz[j+2]=r*cos(theta)
+ }
+ states.push(new T.BufferAttribute(xyz,3))
 }
-const dust=new T.BufferGeometry();attr(dust,'position',pts);attr(dust,'noise',params)
-const cloud=new T.Points(dust,new T.ShaderMaterial({
- transparent:true,depthWrite:false,blending:T.AdditiveBlending,
- uniforms:{time:now,sigma,mu,pixel:{value:Math.min(devicePixelRatio,2)}},
- vertexShader:`attribute vec3 noise;uniform float time,sigma,mu,pixel;varying vec3 hue;
+// K flow lifted into 3D. Trace across the gradient of log |psi|² with
+// a smaller uphill component. Each streamline lies in a tilted slice.
+const segments=[]
+for(let i=0;i<count;i+=steps){
+ const phase=rand(),speed=.32+.23*rand(),tint=rand()
+ const a=tau*rand(),z=(rand()-.5)*.95,b=Math.sqrt(1-z*z)
+ const axis=new T.Vector3(b*cos(a),b*sin(a),z).normalize()
+ if(i%240)axis.set(.48*axis.x,.48*axis.y,z>0?1:-1).normalize()
+ for(let j=0;j<steps;j++){
+  const k=i+j
+  quantiles.set([phase,speed,tint],3*k)
+  if(j)segments.push(k-1,k)
+ }
+ for(let l=0;l<states.length;l++){
+  const xyz=states[l].array,seedPoint=new T.Vector3().fromArray(xyz,3*i)
+  const scale=(.36+.048*l)/(2*l+3)
+  const g=new T.Vector3(),mid=new T.Vector3(),v=new T.Vector3()
+  function field(p,out){
+   const radial=-1/(scale*Math.max(.0001,p.length()))
+   const q=Math.max(.0001,p.x*p.x+p.y*p.y)
+   const slope=l?Math.tan(l*Math.atan2(p.y,p.x)):0
+   g.copy(p).multiplyScalar(radial)
+   g.x+=2*l*(p.x+p.y*slope)/q
+   g.y+=2*l*(p.y-p.x*slope)/q
+   g.addScaledVector(axis,-g.dot(axis))
+   out.crossVectors(g,axis).multiplyScalar(4).add(g).normalize()
+  }
+  const step=.0075+.002*l
+  for(const sign of [-1,1]){
+   const p=seedPoint.clone()
+   for(let j=40;j>=0&&j<steps;j+=sign){
+    p.toArray(xyz,3*(i+j))
+    field(p,v)
+    mid.copy(p).addScaledVector(v,sign*step*.5)
+    field(mid,v)
+    p.addScaledVector(v,sign*step)
+   }
+  }
+ }
+}
+
+const dust=new T.BufferGeometry()
+attr(dust,'noise',quantiles)
+const paths=new T.BufferGeometry()
+paths.setAttribute('noise',dust.attributes.noise)
+paths.setIndex(segments)
+const along=Float32Array.from({length:count},(_,i)=>(i%steps)/(steps-1))
+dust.setAttribute('along',new T.BufferAttribute(along,1))
+paths.setAttribute('along',dust.attributes.along)
+const common={time:now,sigma,mu,pixel:{value:Math.min(devicePixelRatio,2)},blend:{value:0},pulse:{value:0},height:{value:orbitalY}}
+const moteShader=`
+ attribute float along; attribute vec3 nextState,noise;
+ uniform float time,pixel,blend,pulse,height;
+ varying vec4 hue;
+ mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
  void main(){
- float a=.145*time+noise.x*.085*sin(time+noise.z);
- vec3 p=position;
- p.xz=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xz;
- p+=vec3(mu,1.46,0.)+sigma*vec3(noise.x*.82,noise.y*.62,noise.z*.82);
- p.y+=p.z*(-.39)+.012*sin(6.*time+noise.x);
- float bright=.55+.45*sin(noise.z*145.+time*(1.+abs(noise.x)));
- hue=mix(vec3(.32,.31,.95),vec3(.73,.85,1.),bright)*(.62+1.12*bright)*smoothstep(1.01,1.33,p.y);
- gl_PointSize=pixel*(.96+bright*bright*.94);
- gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
- fragmentShader:`varying vec3 hue;void main(){gl_FragColor=vec4(hue,.48*(1.-smoothstep(.09,.5,length(gl_PointCoord-.5))));}`
+ vec3 p=mix(position,nextState,blend);
+ float phase=fract(along+noise.x-time*noise.y);
+ float fade=smoothstep(0.,.12,along)*(1.-smoothstep(.85,1.,along));
+ p.xy=rot(.17+.09*time)*p.xy;
+ p.xz=rot(.29*sin(time*.32))*p.xz;
+ p.yz=rot(-.22+.105*cos(time*.24))*p.yz;
+ float bright=pow(phase,6.);
+ vec3 color=mix(vec3(.34,.25,.88),vec3(.74,.86,1.),bright);
+ if(noise.z>.935)color=vec3(1.,.49,.48);
+ float alpha=fade*
+ #ifdef TRACE
+ (.019+.29*bright)*
+ #else
+ (.06+.94*pow(phase,23.))*
+ #endif
+ (1.-smoothstep(.75,1.17,length(p)));
+ #ifdef FLOOR_ECHO
+ float r=length(p.xy);
+ p=vec3(p.x,.01+.06*abs(p.z),p.y)*(1.+pulse*3.);
+ alpha*=.56*smoothstep(.16,.48,r)*sin(pulse*3.14159265);
+ #else
+ p.y+=height;
+ alpha*=smoothstep(1.025,1.22,p.y);
+ #endif
+ hue=vec4(color,alpha);
+ gl_PointSize=pixel*(1.14+pow(phase,18.)*1.63);
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`
+function motes(defines){
+ const Obj=defines.TRACE?T.LineSegments:T.Points
+ const obj=new Obj(defines.TRACE?paths:dust,new T.ShaderMaterial({
+  defines,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  uniforms:common,vertexShader:moteShader,
+  fragmentShader:defines.TRACE?`varying vec4 hue;void main(){gl_FragColor=hue;}`:`varying vec4 hue;void main(){gl_FragColor=vec4(hue.rgb,hue.a*(1.-smoothstep(.09,.5,length(gl_PointCoord-.5))));}`
+ }))
+ obj.frustumCulled=false;room.add(obj);return obj
+}
+const cloud=motes({}),echo=motes({FLOOR_ECHO:1})
+motes({TRACE:1})
+const reflection=new T.Mesh(new T.PlaneGeometry(24,24),new T.ShaderMaterial({
+ uniforms:common,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,
+ vertexShader:`varying vec2 floorPos;void main(){
+ floorPos=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`varying vec2 floorPos; uniform float pulse;
+ void main(){
+ vec2 p=floorPos;
+ float r=length(p);
+ float streak=.48+.32*sin(294.*p.x+sin(p.y*12.))+.2*sin(p.x*123.);
+ float column=exp(-abs(p.x)*2.8)*(.42+.58*streak);
+ float wave=exp(-16.*pow(abs(r-pulse*3.),2.))*sin(pulse*3.14159);
+ vec3 tint=mix(vec3(.32,.24,.66),vec3(.73,.63,1.),column);
+ gl_FragColor=vec4(tint,(.05+.24*column+.17*wave)*exp(-r*.29));
+ }`
 }))
-cloud.frustumCulled=false;room.add(cloud)
+reflection.rotation.x=-Math.PI/2;room.add(reflection)
+
+
 // Cross-sections of the evolving density run out below the open hands.
 const field=new T.PlaneGeometry(2.2,1.48,137,74)
 field.rotateX(-Math.PI/2)
@@ -201,13 +328,13 @@ const graph=new T.Mesh(field,new T.ShaderMaterial({
  vec3 p=position;
  float x=abs(p.x),z=p.z;
  float r=length(vec2(x-.58-mu,z-.12));
- float w=.038+sigma*.37;
+ float w=.055+sigma*.37;
  float crest=exp(-r*r/(w*w*2.));
  float fringe=sin(49.*r-3.*time+sin(z*16.));
  float side=exp(-pow(abs(x-.74+.08*sin(z*8.)),2.)*35.);
  p.y=.004+(.084+.38*exp(-sigma*8.))*crest+.08*side*(1.+fringe)*(.6+.4*sin(21.*z+time));
  float mask=smoothstep(.23,.45,x)*(1.-smoothstep(.86,1.1,x))*(1.-smoothstep(.48,.73,abs(z)));
- hue=vec4(mix(vec3(.57,.24,.77),vec3(1.,.58,.47),smoothstep(.025,.20,p.y)),mask*(.067+.41*smoothstep(.01,.32,p.y)));
+ hue=vec4(mix(vec3(.57,.24,.77),vec3(1.,.58,.47),smoothstep(.025,.20,p.y)),mask*(.042+.25*smoothstep(.01,.32,p.y)));
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`,fragmentShader:`varying vec4 hue;void main(){gl_FragColor=hue;}`
 }))
@@ -224,7 +351,7 @@ const threads=new T.Points(silk,new T.ShaderMaterial({
  void main(){
  vec3 p=position;
  float u=fract(p.y-time*(.047+.061*fract(p.x*53.)));
- p.y=u*(1.46-.39*p.z);
+ p.y=u*1.65;
  float back=smoothstep(-.26,.14,-(modelViewMatrix*vec4(p.x,0.,p.z,0.)).z);
  light=back*(.26+.74*u)*(.17+.82*pow(.5+.5*sin(time*3.+position.y*682.),5.));
  gl_PointSize=pixel*(1.+light*1.42);
@@ -244,8 +371,8 @@ const halo=new T.Mesh(new T.PlaneGeometry(2.88,2.88),new T.ShaderMaterial({
  uniforms:cloud.material.uniforms,blending:T.AdditiveBlending,transparent:true,depthWrite:false,
  vertexShader:`varying vec2 coord;void main(){coord=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`varying vec2 coord;uniform float sigma;void main(){
- float v=exp(-dot(coord*vec2(1.,2.7),coord*vec2(1.,2.7))*14.);
- gl_FragColor=vec4(.36,.28,.96,v*(.32-.34*sigma));}`
+ float v=exp(-dot(coord*vec2(1.,1.),coord*vec2(1.,1.))*14.);
+ gl_FragColor=vec4(.36,.28,.96,v*(.19-.18*sigma));}`
 }))
 room.add(halo)
 
@@ -253,24 +380,36 @@ const anchor=new T.Vector3()
 return {draw(ctx,w,h,time,travel=0,wide=true,turn=0,pitch=0,study=0,zoom=1){
  if(cv.width!==ctx.canvas.width||cv.height!==ctx.canvas.height)renderer.setSize(ctx.canvas.width,ctx.canvas.height,false)
  const mode=travel>.01?0:study
- const ratio=w/h,H=Math.max(2.22,1.32/ratio)/zoom/(1-travel*(wide?.42:.11))
- const offset=(wide?.25:.03)*travel*ratio*H
- Object.assign(cam,{left:-H*ratio/2+offset,right:H*ratio/2+offset,top:H/2,bottom:-H/2})
- const az=turn*(1-travel),el=T.MathUtils.clamp(.095+pitch*(1-travel),-1.54,1.54)
- cam.position.setFromSphericalCoords(6,Math.PI/2-el,az)
- const aspect=T.MathUtils.smoothstep(ratio,.53,1.36)
- for(const {shape} of banks)shape.scale.x=.54+.46*aspect
- cloud.scale.x=threads.scale.x=.79+.21*aspect
- graph.scale.x=.78+.22*aspect
- for(const {shape,side,back} of banks)shape.material.opacity=1-.98*T.MathUtils.smoothstep((cam.position.x*side*1.27+cam.position.z*back*.45)/6,.7,1.14)
- curtain.material.opacity=T.MathUtils.smoothstep(cam.position.z,-3,2)
- cam.position.y+=.878;cam.lookAt(0,.878,0);cam.updateProjectionMatrix()
+ const ratio=w/h,H=Math.max(2.82,1.58/ratio)/zoom/(1-travel*(wide?.42:.11))
+ const distance=3.2,az=turn*(1-travel),el=T.MathUtils.clamp(-.255+pitch*(1-travel),-1.54,1.54)
+ cam.position.setFromSphericalCoords(distance,Math.PI/2-el,az)
+ const focus=1.035-.155*T.MathUtils.smoothstep(zoom,1,3)
+ cam.position.y+=focus;cam.lookAt(0,focus,0)
+ cam.fov=2*Math.atan(H/(2*distance))*180/Math.PI
+ cam.aspect=ratio
+ cam.setViewOffset(w,h,(wide?.25:.03)*travel*w,0,w,h)
+ curtain.material.opacity=T.MathUtils.smoothstep(cam.position.z,-1,1)
  now.value=time
- const [mean,spread]=posterior(time%18)
- mu.value=mean;sigma.value=spread
- skin.uniforms.clarity.value=1-T.MathUtils.smoothstep(spread,.064,.142)
+ const t=time%18,stage=t/3.6,index=Math.floor(stage)
+ if(dust.attributes.position!==states[index]){
+  dust.setAttribute('position',states[index])
+  dust.setAttribute('nextState',states[(index+1)%5])
+  paths.setAttribute('position',states[index])
+  paths.setAttribute('nextState',states[(index+1)%5])
+ }
+ common.blend.value=T.MathUtils.smoothstep(stage-index,.54,1)
+ common.pulse.value=T.MathUtils.smoothstep(t,10.8,14.35)
+ echo.visible=t>10.8&&t<14.35
+ const flash=T.MathUtils.smoothstep(t,10.28,10.92)*(1-T.MathUtils.smoothstep(t,11.58,13.95))
+ const [mean,spread]=posterior(t)
+ mu.value=mean;sigma.value=spread;skin.uniforms.clarity.value=flash
+ for(const {shape,angle,tier} of banks){
+  const near=tier?0:T.MathUtils.smoothstep(cos(angle-az)*cos(el),.64,.91)
+  shape.material.opacity=(1-near)*(.78+.48*flash)
+ }
+
  room.visible=mode!==1;wire.visible=mode===3;skin.uniforms.jade.value=+(mode===2)
- halo.position.set(mean,1.46,0);halo.quaternion.copy(cam.quaternion)
+ halo.position.set(0,orbitalY,0);halo.quaternion.copy(cam.quaternion)
  skyCam.aspect=ratio;skyCam.quaternion.copy(cam.quaternion);skyCam.updateProjectionMatrix()
  renderer.clear()
  if(room.visible)renderer.render(dustSky,skyCam)

@@ -66,7 +66,7 @@
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=tilt15"],
     1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=bearing1"],
-    2: ["model/priestess-data.js","model/priestess.js"],
+    2: ["model/priestess-data.js","model/priestess.js?v=orbitals1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=observer2"]
   };
   const loads=new Map();
@@ -106,7 +106,7 @@
     document.body.dataset.figure=String(i);
     document.querySelector(".figure-title").textContent=number+" · "+name;
     document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
-    document.querySelector("#human").setAttribute("aria-label",i===2 ? "The High Priestess beneath a resolving halo" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
+    document.querySelector("#human").setAttribute("aria-label",i===2 ? "The High Priestess beneath a swirling orbital cloud" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
       "The Star receiving a signal and pouring light into a pool" :
       "The Magician reaching toward a singularity above a terrain table");
   }
