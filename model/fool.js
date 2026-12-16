@@ -260,13 +260,44 @@ for(let i=0;i<12;i++){
 }
 lines(spokes,0xffc688,.65)
 const globe=new T.SphereGeometry(2.36,90,60)
+// Sample the atmosphere on the sphere so the bands stay continuous at the poles and seam.
 const moon=new T.Mesh(globe,new T.ShaderMaterial({
- vertexShader:`varying vec3 n;void main(){n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec3 n;void main(){
-  float l=max(0.,dot(normalize(n),normalize(vec3(.56,.82,.29))));
-  gl_FragColor=vec4(vec3(.004,.008,.035)+vec3(.018,.068,.31)*l+vec3(.035,.054,.09)*pow(l,5.),1.);
- }`,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}))
-moon.add(new T.Mesh(globe,new T.MeshBasicMaterial({color:0x368cff,wireframe:true,transparent:true,opacity:.048})))
+ vertexShader:`varying vec3 n,viewRay;
+ void main(){n=normal;viewRay=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`
+ varying vec3 n,viewRay;
+ float hash(vec3 p){
+   p=fract(p*.1031);
+   p+=dot(p,p.yzx+33.33);
+   return fract((p.x+p.y)*p.z);
+ }
+ float noise3(vec3 p){
+   vec3 i=floor(p),f=fract(p);
+   f=f*f*(3.-2.*f);
+   vec3 e=vec3(1,0,0);
+   return mix(mix(mix(hash(i),hash(i+e.xyy),f.x),
+                  mix(hash(i+e.yxy),hash(i+e.xxy),f.x),f.y),
+              mix(mix(hash(i+e.yyx),hash(i+e.xyx),f.x),
+                  mix(hash(i+e.yxx),hash(i+1.),f.x),f.y),f.z);
+ }
+ void main(){
+   vec3 N=normalize(n);
+   vec3 axis=normalize(vec3(.09,1.,-.22));
+   float lat=dot(N,axis);
+   vec3 p=N*5.+axis*lat*9.;
+   float shear=noise3(p)-.5;
+   float eddy=noise3(p*3.1+shear*2.7)-.5;
+   float wisps=noise3(p*8.+eddy*3.)-.5;
+   float u=lat+.056*shear+.022*eddy+.007*wisps;
+   float belts=.5+.24*sin(19.*u+1.4*sin(8.*u))+.13*sin(46.*u)+.08*sin(105.*u)+.05*sin(189.*u);
+   vec3 gas=mix(vec3(.016,.045,.20),vec3(.095,.32,.67),belts+.12*wisps);
+   float sun=dot(N,normalize(vec3(-.035,.8,.59)));
+   float day=smoothstep(-.1,.35,sun)*(.48+.52*max(sun,0.));
+   float limb=pow(1.-abs(dot(N,normalize(viewRay))),3.);
+   vec3 color=vec3(.003,.006,.022)+gas*(.078+.89*day);
+   color+=vec3(.065,.27,.55)*limb*(.13+.68*day);
+   gl_FragColor=vec4(color,1.);
+ }`}))
 const up=new T.Vector3(0,1,0);skyScene.add(moon)
 // A step builds from the fixed rock to the lifted heel, then breaks into points.
 const stepTime={value:0}, path=[], edges=[], seeds=[], facets=[]
