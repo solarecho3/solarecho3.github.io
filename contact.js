@@ -210,7 +210,34 @@ function encounterAge(kind,time,duration) {
   const age = manual>=0 && manual<duration ? manual : deepEvent(kind,time);
   return age<duration ? age : -1;
 }
-function drawRareSky(width,height,time) {
+// Freeze a tangent plane at each apparition's first view. Reproject its
+// moving anchors and local axes with the same rotation and focal length as stars.
+const skyFrames=new Map();
+function skyFrame(key,start,view,mirror=false) {
+  let frame=skyFrames.get(key);
+  if (!frame || Math.abs(frame.start-start)>.001) {
+    frame={start,w:view.w,h:view.h,f:view.f,inverse:view.rotation.clone().invert()};
+    skyFrames.set(key,frame);
+  }
+  const {w,h,f}=frame;
+  const rotation=view.rotation.clone().multiply(frame.inverse);
+  function project(x,y) {
+    const ray=new THREE.Vector3(((mirror?w-x:x)-w/2)/f,(h/2-y)/f,-1)
+      .applyQuaternion(rotation).normalize();
+    if (-ray.z<.36) return null;
+    const scale=view.f/-ray.z;
+    const px=view.w/2+ray.x*scale,py=view.h/2-ray.y*scale;
+    return view.lens ? view.lens.project(px,py) : [px,py];
+  }
+  function place(x,y) {
+    const p=project(x,y),u=project(x+1,y),v=project(x,y+1);
+    if (!p || !u || !v) return false;
+    ctx.transform(u[0]-p[0],u[1]-p[1],v[0]-p[0],v[1]-p[1],p[0],p[1]);
+    return true;
+  }
+  return {w,h,project,place};
+}
+function drawRareSky(view,time) {
   let visible = false;
   for (const [kind,event] of rareSky) {
     const started = triggeredAt.get(kind);
@@ -219,11 +246,8 @@ function drawRareSky(width,height,time) {
     if (age<0 || age>=event.duration) continue;
     ctx.save();
     const slot = Math.floor((time-age)/encounterInterval);
-    if ((slot+encounterSeed)%2) {
-      ctx.translate(width,0);
-      ctx.scale(-1,1);
-    }
-    event.draw(width,height,age);
+    const sky=skyFrame(kind,time-age,view,(slot+encounterSeed)%2!==0);
+    event.draw(sky.w,sky.h,age,sky);
     ctx.restore();
     visible = true;
   }
@@ -267,9 +291,9 @@ function drawAccretionDisk(radius, time) {
   ctx.stroke();
 }
 // Two tails: a straight ion filament and a wider plume of drifting dust.
-rareSky.set(0,{duration:18,draw(w,h,age) {
+rareSky.set(0,{duration:18,draw(w,h,age,sky) {
   const u=age/18, span=Math.min(w*.24,h*.29);
-  ctx.translate(w*(.02+.78*u),h*(.29-.17*u+.026*Math.sin(u*Math.PI)));
+  if (!sky.place(w*(.02+.78*u),h*(.29-.17*u+.026*Math.sin(u*Math.PI)))) return;
   ctx.rotate(-.23);
   const opacity=ease(age/3)*ease((18-age)/4);
   ctx.globalAlpha=opacity;
@@ -326,7 +350,7 @@ function drawDistantDisk(kind, x, y, r, tilt, time) {
   }
 }
 // Keep a pass continuous while the viewer scrolls, and vary the sequence on each visit.
-rareSky.set(1,{duration:12,draw(w,h,age) {
+rareSky.set(1,{duration:12,draw(w,h,age,sky) {
   const span=Math.min(w,h);
   for(let i=0;i<36;i++) {
     const t=(age-10.4*((i*.618)%1))/(.74+.54*(i%4)/3);
@@ -335,17 +359,19 @@ rareSky.set(1,{duration:12,draw(w,h,age) {
     const angle=1.04+.37*Math.sin(i*4.5);
     const dx=span*.25*Math.cos(angle), dy=span*.25*Math.sin(angle);
     const tipX=x+t*dx, tipY=y+t*dy;
-    const trail=ctx.createLinearGradient(tipX-dx*.29,tipY-dy*.29,tipX,tipY);
+    const head=sky.project(tipX,tipY),tail=sky.project(tipX-dx*.29,tipY-dy*.29);
+    if (!head || !tail) continue;
+    const trail=ctx.createLinearGradient(...tail,...head);
     trail.addColorStop(0,'#8ac1ff00');
     trail.addColorStop(1,i%4 ? '#c2e4ff' : '#ffd398');
     ctx.globalAlpha=.93*Math.sin(Math.PI*t);
-    line([[tipX-dx*.29,tipY-dy*.29],[tipX,tipY]],trail);
+    line([tail,head],trail);
   }
 }});
 
 const skySeed = Math.floor(Math.random()*4096);
-function drawCelestialPass(width, height, time) {
-  if (drawRareSky(width,height,time)) return;
+function drawCelestialPass(view,time) {
+  if (drawRareSky(view,time)) return;
   const seconds = time % 28;
   const cycle = Math.floor(time / 28);
   const fast = seconds < 11;
@@ -366,6 +392,8 @@ function drawCelestialPass(width, height, time) {
   const progress = (seconds - launch) / duration;
   if (progress <= 0 || progress >= 1) return;
 
+  const sky=skyFrame("pass",time-seconds+launch,view);
+  const {w:width,h:height}=sky;
   const offset = .025 + sample(6)*.12;
   const distance = (fast ? .29 : .13) + sample(7)*.13;
   const startY = belowHorizon ? .55 + sample(8)*.24 : .145 + sample(8)*.175;
@@ -375,6 +403,8 @@ function drawCelestialPass(width, height, time) {
   const y = height * (startY + slope*progress + curve);
 
   ctx.save();
+  if (!sky.place(x,y)) { ctx.restore(); return; }
+  ctx.translate(-x,-y);
   ctx.globalAlpha = ease(progress / .19) * ease((1 - progress) / .22);
   if (fast) {
     const comet = kind === "comet";
@@ -408,8 +438,8 @@ function contactLens(x,y,radius,strength) {
   }
   return {project};
 }
-rareSky.set(2,{duration:31,draw(w,h,age) {
-  ctx.translate(w*.21,h*.224);
+rareSky.set(2,{duration:31,draw(w,h,age,sky) {
+  if (!sky.place(w*.21,h*.224)) return;
   const flash=ease(age/1.6)*Math.exp(-Math.max(0,age-1.6)*.92);
   const expansion=Math.sqrt(Math.max(0,age-1.45)/30);
   const radius=Math.min(w,h)*.079*expansion;
@@ -632,7 +662,9 @@ function draw(){
     ctx.fillStyle=i%8?'#47515a':'#939482';
     ctx.fillRect(x,y,1,1);
   }
-  if (cover && !reducedMotion.matches) drawCelestialPass(w, h, motionTime);
+  if (cover && !reducedMotion.matches) drawCelestialPass({
+    w,h,f:focal,lens,rotation:new THREE.Quaternion().setFromEuler(new THREE.Euler(.24+tilt,angle,0,"XYZ"))
+  },motionTime);
   const bloomY = centerY - 1.9 * scale;
   const bloom = ctx.createRadialGradient(centerX, bloomY, 0, centerX, bloomY, Math.max(1, scale * 6));
   bloom.addColorStop(0, `hsla(${hue},84%,42%,.17)`);
