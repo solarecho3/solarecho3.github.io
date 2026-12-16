@@ -1,0 +1,14 @@
+II / The High Priestess
+
+Female Hand by yanix
+https://sketchfab.com/3d-models/female-hand-0144539af191427fb6b8185a17bac675
+CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+Simplified, mirrored, fitted, rigged and posed with cupped fingers.
+
+Female Foot by yuzutarou
+https://sketchfab.com/3d-models/female-foot-3a96b8bd9a204bcda2eb013c5c85a3a1
+CC BY-NC 4.0  https://creativecommons.org/licenses/by-nc/4.0/
+Simplified, mirrored, resized, fitted and rigged for the seated pose.
+
+ICT FaceKit, USC Institute for Creative Technologies (MIT)
+See ICT-LICENSE.txt in this directory.

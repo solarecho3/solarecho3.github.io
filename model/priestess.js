@@ -5,6 +5,9 @@ const geo=new T.BufferGeometry(),decode=s=>Uint8Array.from(atob(s),c=>c.charCode
 geo.setAttribute('position',new T.BufferAttribute(Float32Array.from(new Int16Array(decode(foolData.pos)),(v,i)=>v/55000+(i%3===1?.5:0)),3))
 geo.setIndex(new T.BufferAttribute(new Uint32Array(decode(foolData.ind)),1))
 geo.computeVertexNormals()
+// Keep the eye pulse registered to the lids through the sculpt revision.
+const sculptRest=Float32Array.from(new Int16Array(decode(foolData.original)),(x,i)=>x/55000+(i%3===1?.5:0))
+geo.setAttribute('sculptRest',new T.BufferAttribute(sculptRest,3))
 geo.setAttribute('eye',new T.BufferAttribute(new Uint8Array(decode(foolData.eye)),1))
 geo.setAttribute('st',new T.BufferAttribute(new Uint16Array(decode(foolData.st)),2,true))
 geo.setAttribute('occ',new T.BufferAttribute(new Uint8Array(decode(foolData.occ)),1,true))
@@ -36,7 +39,7 @@ extensions:{derivatives:true},uniforms:{breath,offering,inversePose:{value:inv},
 vertexShader:`
 varying vec3 rest; varying vec2 coord; varying float isEye,shadow; varying vec3 n,p; uniform mat3 inversePose; uniform vec3 base; uniform float size;
 ${poseGLSL}
-attribute float occ;attribute vec2 st;attribute float eye;void main(){rest=position;shadow=occ;coord=st;isEye=eye;vec3 nn=normal;vec3 posed=pose(position,nn);n=normalMatrix*nn;p=inversePose*(position-base)/size;gl_Position=projectionMatrix*modelViewMatrix*vec4(posed,1.);}`,
+attribute vec3 sculptRest;attribute float occ;attribute vec2 st;attribute float eye;void main(){rest=position;shadow=occ;coord=st;isEye=eye;vec3 nn=normal;vec3 posed=pose(position,nn);n=normalMatrix*nn;p=inversePose*(sculptRest-base)/size;gl_Position=projectionMatrix*modelViewMatrix*vec4(posed,1.);}`,
 fragmentShader:`
 varying vec3 rest; varying vec2 coord; varying float isEye,shadow; varying vec3 n,p;  uniform float jade,clarity,clay;
 float ink(vec2 uv,float stroke){
