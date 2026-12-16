@@ -134,3 +134,32 @@
 @media(prefers-reduced-motion:reduce){
   #arcana a:is(.spark,.arrival)::after,#arcana a.spark svg,#arcana a.arrival[href] svg{animation:none}
 }
+
+/* A moving glint on the existing case rule. Its position is not a percentage. */
+.spine .card-beacon {
+  position:absolute; top:0; bottom:0; left:100%; width:0;
+  font-size:0; pointer-events:none; z-index:3;
+}
+.spine.receiving #browse-figures[aria-expanded=true] ~ .card-beacon { margin-left:calc(var(--fold) - 2px) }
+.receiving > .card-beacon::before,.receiving > .card-beacon::after {
+  content:""; position:absolute; top:50%; left:-.5px; width:2px; height:20%;
+  background:linear-gradient(transparent,#82dcff88,#fff3cb,#82dcff88,transparent);
+  animation:fold-light 1.65s ease-in-out infinite alternate;
+}
+.receiving > .card-beacon::after {
+  width:15px; height:24px; left:-7px; background:#fff9dc;
+  clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);
+}
+#arcana a.receiving[href] svg {animation:card-pulse .85s ease-in-out infinite alternate}
+@keyframes fold-light {
+  from {top:12%;transform:translateY(-50%)}
+  to {top:88%;transform:translateY(-50%)}
+}
+@keyframes card-pulse {
+  from {opacity:.65}
+  to {color:#fff9dc;filter:drop-shadow(0 0 4px var(--element))}
+}
+@media(prefers-reduced-motion:reduce) {
+  .receiving > .card-beacon::before,.receiving > .card-beacon::after {animation:none;transform:translateY(-50%)}
+  #arcana a.receiving[href] svg {animation:none;color:#fff9dc}
+}

@@ -66,7 +66,7 @@
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=limb2"],
     1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=bearing1"],
-    2: ["model/priestess-data.js?v=cup2","model/priestess.js?v=cup2"],
+    2: ["model/priestess-data.js?v=cup2","model/priestess.js?v=glint1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=observer2"]
   };
   const loads=new Map();
@@ -81,7 +81,7 @@
     }))));
     return loads.get(i);
   }
-  loadScene(current).catch(console.error);
+
   function figurePlate(i) {
     const [number,name,,art,page] = items[i];
     const [family,domain,,equation,quantity] = physics[i];
@@ -296,10 +296,25 @@
     };
     return link;
   }
-  let request=0;
+  // Only the latest selection owns the fold light, even on history traversal.
+  const beacon=document.createElement("span");
+  beacon.className="card-beacon";
+  beacon.setAttribute("role","status");
+  spine.append(beacon);
+  let request=0, pending=null, loadDelay;
+  function signal(i) {
+    pending=i;
+    spine.classList.toggle("receiving",i!==null);
+    beacon.textContent=i===null ? "" : "Loading "+items[i][1];
+    mounted.forEach((link,k)=>link.classList.toggle("receiving",k===i));
+  }
+  switchCard(current,false);
   async function switchCard(i,navigate) {
     const token=++request;
+    clearTimeout(loadDelay);
+    if (pending!==null) signal(null);
     rail.setAttribute("aria-busy","true");
+    loadDelay=setTimeout(()=>signal(i),160);
     try {
       await loadScene(i);
       if (token!==request) return;
@@ -321,7 +336,13 @@
       console.error(error);
       if (token===request && navigate) location.assign(items[i][4]);
     } finally {
-      if(token===request) rail.removeAttribute("aria-busy");
+      if(token===request) {
+        clearTimeout(loadDelay);
+        rail.removeAttribute("aria-busy");
+        if (pending!==null) requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          if (token===request) signal(null);
+        }));
+      }
     }
   }
   window.addEventListener("popstate",()=>{
@@ -348,6 +369,7 @@
     for (let i = Math.max(0,first-1); i < Math.min(items.length,end+1); i++) {
       if (!mounted.has(i)) {
         const link = makeLink(i);
+        link.classList.toggle("receiving",i===pending);
         mounted.set(i,link);
         track.append(link);
       }

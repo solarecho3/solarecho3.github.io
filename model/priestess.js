@@ -110,9 +110,9 @@ void main(){
  float edge=pow(1.-abs(N.z),2.);
  float rim=max(0.,dot(N,normalize(vec3(.74,.54,-.1))));
  float key=max(0.,dot(N,normalize(vec3(-.6,.75,.18))));
- vec3 c=vec3(.008,.018,.037)+vec3(.061,.065,.14)*key+vec3(.21,.25,.69)*pow(key,6.)+vec3(.62,.86,1.)*pow(key,42.);
+ vec3 c=vec3(.008,.018,.037)+vec3(.035,.10,.20)*key+vec3(.09,.29,.66)*pow(key,6.)+vec3(.62,.86,1.)*pow(key,42.);
  c+=vec3(.23,.39,.65)*pow(rim,18.);
- c+=edge*mix(vec3(.43,.56,1.),vec3(1.,.45,.51),smoothstep(-.35,.45,N.x));
+ c+=edge*mix(vec3(.1,.65,1.),vec3(1.3,.48,.13),smoothstep(-.35,.45,N.x));
  // Broad studio lighting reveals the original sculpt in both finishes.
  float keyClay=max(dot(N,normalize(vec3(.78,1.,.74))),0.);
  float bounce=max(dot(N,normalize(vec3(-.68,.35,.65))),0.);
@@ -121,7 +121,8 @@ void main(){
  vec3 stone=vec3(1.,.966,.925)*light;
  vec3 porcelain=vec3(.73,.78,.98)*light*light*1.24+vec3(.016,.024,.05);
  float head=smoothstep(-.53,-.21,p.y);
- c=mix(.63*c+.37*porcelain,.21*c+porcelain,head);
+ // Preserve a cool chamber bounce across the face and throat.
+ c=mix(.97*c+.055*porcelain,.78*c+.43*porcelain,head);
  float face=smoothstep(-.48,-.212,p.y);
  vec3 cyan=mix(vec3(.59,.72,1.),vec3(.65,1.,.49),jade);
  if(jade>.5)c=vec3(.008,.026,.011)+cyan*(.35*edge+.10*pow(key,6.)+.16*pow(rim,16.));
@@ -154,8 +155,12 @@ void main(){
  float lids=min(v-(.119+.005*u*u),.157-.036*u*u-v);
  float sclera=smoothstep(-.003,.005,lids)*smoothstep(.217,.249,local.z);
  float core=exp(-1.7*u*u-1500.*(v-.139)*(v-.139));
- c=mix(c,vec3(.45,.53,.74)*(.58+.42*core)+clarity*cyan*(.78+.44*core),sclera*(1.-clay));
- c+=clarity*cyan*.25*core*smoothstep(.22,.25,local.z)*(1.-clay);
+ // Light the sculpt itself, keeping the spill behind the brow and nose.
+ vec3 emission=mix(vec3(.09,.64,1.),vec3(.80,.49,1.),clarity);
+ float spill=exp(-.84*u*u-615.*(v-.139)*(v-.139))*smoothstep(.20,.25,local.z);
+ vec3 iris=emission*(.67+.66*clarity)+vec3(.30+.53*clarity)*core;
+ c=mix(c,iris,sclera*(1.-clay));
+ c+=emission*(.31+.93*clarity)*spill*(1.-clay);
  gl_FragColor=vec4(c,1.);
 }`})
 const man=new T.Mesh(geo,skin);scene.add(man)
@@ -317,7 +322,7 @@ for(let l=0;l<=4;l++){
  }
  states.push(new T.BufferAttribute(xyz,3))
 }
-// K flow lifted into 3D. Trace across the gradient of log |psi|² with
+// K flow lifted into 3D. Trace across the gradient of log |psi|Â² with
 // a smaller uphill component. Each streamline lies in a tilted slice.
 const segments=[]
 for(let i=0;i<count;i+=steps){
@@ -604,7 +609,7 @@ return {setClay(on){skin.uniforms.clay.value=+on},draw(ctx,w,h,time,travel=0,wid
  common.blend.value=T.MathUtils.smoothstep(stage-index,.54,1)
  common.pulse.value=T.MathUtils.smoothstep(t,10.8,14.35)
  echo.visible=t>10.8&&t<14.35
- const flash=T.MathUtils.smoothstep(t,10.28,10.92)*(1-T.MathUtils.smoothstep(t,11.58,13.95))
+ const flash=T.MathUtils.smoothstep(t,10.28,10.8)*(1-T.MathUtils.smoothstep(t,11.58,13.95))
  // Three breaths per cycle. The palms anticipate the bright orbital transition.
  breath.value=.5+.5*cos((t-10.8)*Math.PI/3)
  offering.value=T.MathUtils.smoothstep(t,7.55,10.92)*(1-T.MathUtils.smoothstep(t,11.65,15.85))
