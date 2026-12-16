@@ -1,4 +1,5 @@
 (() => {
+  // Manual play order. Add one public SoundCloud track per row.
   const tracks=[
     {title:"Seven Forty Seven",artist:"Boards of Canada",url:"https://soundcloud.com/boardsofcanada/seven-forty-seven"},
     {title:"Hurricane",artist:"Mitch Murder",url:"https://soundcloud.com/synthwavu/mitch-murder-hurricane"}
@@ -20,13 +21,50 @@
   const artistNode=details.querySelector(".artist");
   const previous=deck.querySelector(".previous");
   const next=deck.querySelector(".next");
-  let index=0,player,loading=false,wanted=false,timer,generation=0;
+  let index=0,player,loading=false,wanted=false,timer,generation=0,api,finished=false;
+  const list=document.createElement("div");
+  list.className="queue";
+  list.setAttribute("role","group");
+  list.setAttribute("aria-label","Soundtrack playlist");
+  screen.insertBefore(list,screen.querySelector(".rail"));
+  const rows=tracks.map((track,i)=>{
+    const b=document.createElement("button");
+    b.type="button";
+    for(const text of [String(i+1).padStart(2,"0"),track.title,track.artist]){
+      const span=document.createElement("span");
+      span.textContent=text;
+      b.append(span);
+    }
+    b.onclick=()=>{
+      if(i===index)transport();
+      else select(i,true);
+    };
+    list.append(b);
+    return b;
+  });
+  function widgetAPI(){
+    if(window.SC?.Widget)return Promise.resolve();
+    if(!api)api=new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      script.src="https://w.soundcloud.com/player/api.js";
+      script.onload=()=>window.SC?.Widget ? resolve() : reject();
+      script.onerror=reject;
+      document.head.append(script);
+    });
+    return api;
+  }
   function current(){return tracks[index]}
   function label(){
     const track=current();
     titleNode.textContent=track.title;
     artistNode.textContent=track.artist;
     open.href=track.url;
+    details.title=track.title+" — "+track.artist;
+    rows.forEach((row,i)=>{
+      if(i===index)row.setAttribute("aria-current","true");
+      else row.removeAttribute("aria-current");
+      row.setAttribute("aria-label",(i===index && wanted?"Pause ":"Play ")+tracks[i].title+" by "+tracks[i].artist);
+    });
     toggle.setAttribute("aria-label",(wanted?"Pause":"Play")+" "+track.title+" by "+track.artist);
   }
   function bounds(){
@@ -34,12 +72,12 @@
     next.disabled=index>=tracks.length-1;
   }
   function paint(active){
-    wanted=active;
     deck.classList.toggle("playing",active);
     label();
-    glyph.setAttribute("d",active?"M5 4h5v16H5zM14 4h5v16h-5z":"M6 3L21 12 6 21Z");
+    glyph.setAttribute("d",wanted?"M5 4h5v16H5zM14 4h5v16h-5z":"M6 3L21 12 6 21Z");
   }
   function display(active){
+    wanted=active;
     clearTimeout(timer);
     toggle.removeAttribute("aria-busy");
     paint(active);
@@ -49,6 +87,7 @@
     details.setAttribute("aria-expanded",String(openPanel));
   }
   function fail(){
+    generation++;
     loading=false;
     player=null;
     deck.querySelector(".video").replaceChildren();
@@ -56,10 +95,14 @@
     expand(true);
     display(false);
   }
-  function src(autoplay){
-    return "https://w.soundcloud.com/player/?url="+encodeURIComponent(current().url)+"&color=%2382cfed&show_comments=false&show_artwork=false&show_related=false&auto_play="+(autoplay?"true":"false");
+  function src(){
+    return "https://w.soundcloud.com/player/?url="+encodeURIComponent(current().url)+"&color=%2382cfed&show_comments=false&show_artwork=false&show_related=false&auto_play=false";
   }
   function load(autoplay){
+    wanted=autoplay;
+    finished=false;
+    paint(false);
+    deck.querySelector(".video").replaceChildren();
     const ticket=++generation;
     player=null;
     loading=true;
@@ -74,8 +117,8 @@
       const frame=document.createElement("iframe");
       const track=current();
       frame.title=track.title+" on SoundCloud";
-      frame.allow="autoplay";
-      frame.src=src(autoplay);
+      frame.allow="autoplay; encrypted-media";
+      frame.src=src();
       deck.querySelector(".video").replaceChildren(frame);
       const widget=SC.Widget(frame),events=SC.Widget.Events;
       player=widget;
@@ -85,11 +128,12 @@
         loading=false;
         toggle.removeAttribute("aria-busy");
         status.textContent="";
-        if(autoplay || wanted) play();
+        if(wanted) play();
       });
       widget.bind(events.PLAY,()=>{
         if(ticket!==generation || player!==widget)return;
         status.textContent="";
+        finished=false;
         display(true);
       });
       // A stray pause event arrives while the track is still playing. Trust the widget's own paused flag.
@@ -99,44 +143,51 @@
       });
       widget.bind(events.FINISH,()=>{
         if(ticket!==generation || player!==widget)return;
-        if(index<tracks.length-1){index+=1;wanted=true;load(true)}
-        else display(false);
+        if(index<tracks.length-1)select(index+1,true);
+        else {finished=true;display(false)}
       });
       widget.bind(events.ERROR,()=>{if(ticket===generation && player===widget)fail()});
     }
-    if(window.SC?.Widget)return connect();
-    const script=document.createElement("script");
-    script.src="https://w.soundcloud.com/player/api.js";
-    script.onload=connect;
-    script.onerror=()=>{if(ticket===generation)fail()};
-    document.head.append(script);
+    widgetAPI().then(connect).catch(()=>{
+      api=null;
+      if(ticket===generation)fail();
+    });
   }
   function play(){
-    if(!player)return;
+    const widget=player;
     clearTimeout(timer);
+    toggle.setAttribute("aria-busy","true");
+    status.textContent="Tuning in…";
     timer=setTimeout(()=>{
+      if(widget!==player || !wanted)return;
       status.textContent="Press play in SoundCloud.";
       expand(true);
       display(false);
-    },5500);
-    player.play();
+    },12000);
+    widget.play();
   }
   function transport(){
+    if(!wanted && finished){select(0,true);return}
     wanted=!wanted;
-    paint(wanted);
-    if(!player && !loading)load(wanted);
-    else if(loading)return;
-    else if(wanted)play();
-    else {clearTimeout(timer);player.pause()}
+    paint(false);
+    if(loading)return;
+    if(!player){load(wanted);return}
+    if(wanted)play();
+    else {
+      display(false);
+      status.textContent="";
+      player.pause();
+    }
   }
-  function step(direction){
-    const target=index+direction;
+  function select(target,autoplay){
     if(target<0 || target>=tracks.length)return;
     index=target;
+    finished=false;
     bounds();
     label();
-    if(player || loading || !screen.hidden)load(wanted);
+    if(autoplay || player || loading || !screen.hidden)load(autoplay);
   }
+  function step(direction){select(index+direction,wanted)}
   toggle.onclick=transport;
   previous.onclick=()=>step(-1);
   next.onclick=()=>step(1);

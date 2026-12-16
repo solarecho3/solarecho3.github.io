@@ -85,11 +85,39 @@
 #deck .track > span:first-child {min-width:0;overflow:hidden}
 #deck .title, #deck .artist {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #deck .meter {flex:none}
-@media(max-width:405px){#deck .meter{display:none}}
+@media(max-width:495px){#deck .meter{display:none}}
+/* The title opens the full track list when both skip buttons cannot fit. */
+@media(max-width:440px){#deck .step{display:none}}
 @media(max-width:375px){
   #deck .track {gap:5px;padding:0 3px 0 0;font-size:9px}
   #deck .artist {font-size:8px}
   #deck .transport svg {width:30px;padding:7px}
-  #deck .step {width:24px}
-  #deck .step svg {width:13px;height:13px}
+  #deck .title {white-space:normal;line-height:1.12;max-height:21px}
+}
+
+#deck .screen {
+  max-height:calc(100dvh - 132px);
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+#deck .queue {max-height:168px;overflow:auto;scrollbar-width:thin}
+#deck .queue button {
+  width:100%;display:grid;grid-template-columns:20px minmax(0,1fr) auto;
+  align-items:center;gap:8px;text-align:left;min-height:44px;
+  padding:6px 10px;border:0;border-bottom:1px solid #243346;
+}
+#deck .queue span:first-child {color:#829ba7}
+#deck .queue span:last-child {color:#ba9bc9;font-size:9px}
+#deck .queue button[aria-current] {background:#0e2131;box-shadow:inset 2px 0 #8beaff}
+#deck .queue button:is(:hover,:focus-visible) {background:#17283d}
+#deck .rail {position:sticky;bottom:0;background:#030913}
+#deck .track {width:168px;max-width:168px;flex-basis:168px}
+@media(max-width:739px){
+  #deck .screen {position:fixed;left:calc(var(--spine-width) + 8px);bottom:calc(3% + 60px);width:min(360px,calc(100vw - var(--spine-width) - 20px))}
+}
+@media(max-width:520px){
+  #deck .screen {bottom:calc(3% + 110px)}
+}
+@media(max-height:440px) and (min-width:740px){
+  #deck .screen {left:auto;right:0;bottom:55px;max-height:calc(94dvh - 60px)}
 }
