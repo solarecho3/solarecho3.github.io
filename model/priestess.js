@@ -376,6 +376,98 @@ const halo=new T.Mesh(new T.PlaneGeometry(2.88,2.88),new T.ShaderMaterial({
 }))
 room.add(halo)
 
+// A distant discharge, fixed to a gallery for its entire lifetime.
+const source=new T.Vector3(),age={value:0}
+const still=matchMedia('(prefers-reduced-motion: reduce)')
+const discharge=new T.Group()
+room.add(discharge)
+let nextLight=4.5,started=-10,side=Math.random()<.5?1:-1
+function lightGallery(t,az,ratio){
+ if(t>=nextLight){
+  started=t
+  nextLight=t+10+Math.random()*16
+  const arc=Math.min(.94,ratio*.49+.09)*(.74+.22*Math.random())
+  const step=tau/16
+  const target=az+Math.PI+side*arc
+  const a=T.MathUtils.lerp(target,(Math.floor(target/step)+.5)*step,.32)
+  source.set(5.3*sin(a),.76+Math.random()*1.28,5.3*cos(a))
+  side=Math.random()<.78?-side:side
+ }
+ age.value=t-started
+ discharge.visible=!still.matches&&age.value>=0&&age.value<3.4
+ if(!discharge.visible)return
+ mist.position.copy(source);mist.quaternion.copy(cam.quaternion)
+ spill.position.set(source.x,.006,source.z)
+ spill.rotation.order='YXZ'
+ spill.rotation.y=Math.atan2(source.x,source.z)
+}
+const lightUniforms={source:{value:source},age}
+const envelope=`
+ uniform float age;
+ float energy(float t){
+  return smoothstep(0.,.23,t)*exp(-max(0.,t-.23)*2.25)*(1.-smoothstep(2.4,3.4,t));
+ }`
+const scatter=new T.ShaderMaterial({
+ uniforms:lightUniforms,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+ vertexShader:envelope+`
+ uniform vec3 source;
+ varying float strength;
+ void main(){
+  vec3 d=position-source;
+  float r=length(d*vec3(1.,.68,1.));
+  float facets=.48+.52*pow(abs(sin(position.x*39.+position.z*73.)),8.);
+  strength=facets*length(color)*energy(age-.095*r)*exp(-r*.84);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+ }`,
+ fragmentShader:`varying float strength;
+ void main(){gl_FragColor=vec4(.055,.49,1.,strength*5.8);}`
+})
+for(const {shape,tier} of banks){
+ if(tier===1){
+  const glints=new T.LineSegments(shape.geometry,scatter)
+  glints.renderOrder=2;discharge.add(glints)
+ }
+}
+function diffusion(floor){
+ const plane=new T.Mesh(new T.PlaneGeometry(7,7),new T.ShaderMaterial({
+  uniforms:lightUniforms,transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,
+  vertexShader:`varying vec2 p;
+  void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:envelope+`
+  varying vec2 p;
+  void main(){
+   float r=length(p*vec2(1.,.78));
+   float a=energy(age)*(.65*exp(-r*r*.53)+.4*exp(-r*r*3.));
+   vec3 c=vec3(.025,.25,1.);
+   ${floor?`a=energy((age-.14)*.74)*exp(-p.x*p.x*1.76-p.y*p.y*.26)*(.16+.09*sin(p.x*112.+sin(p.y*7.)));`:''}
+   gl_FragColor=vec4(c,a*(1.-smoothstep(2.45,3.48,length(p))));
+  }`
+ }))
+ discharge.add(plane);return plane
+}
+const mist=diffusion(false),spill=diffusion(true)
+spill.rotation.x=-Math.PI/2
+// Draw a depth-only pass after the transparent galleries. Only the discharge
+// sees these solid cores, so the unlit chamber retains its fine line work.
+const cores=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial({
+ transparent:true,colorWrite:false,depthWrite:true,side:T.DoubleSide
+}),48)
+const pier=new T.Object3D()
+for(let i=0;i<48;i++){
+ const a=(Math.floor(i/3)+.5)*tau/16
+ const rib=i%3
+ const x=[0,.393,-.418][rib],r=[3.96,4.08,3.86][rib]
+ pier.position.set(r*sin(a)+x*cos(a),3.4,r*cos(a)-x*sin(a))
+ pier.rotation.y=a
+ pier.scale.set([.53,.11,.045][rib],6.8,[.48,.28,.32][rib])
+ pier.updateMatrix()
+ cores.setMatrixAt(i,pier.matrix)
+}
+cores.frustumCulled=false
+cores.renderOrder=1
+discharge.add(cores)
+mist.renderOrder=spill.renderOrder=2
+
 const anchor=new T.Vector3()
 return {draw(ctx,w,h,time,travel=0,wide=true,turn=0,pitch=0,study=0,zoom=1){
  if(cv.width!==ctx.canvas.width||cv.height!==ctx.canvas.height)renderer.setSize(ctx.canvas.width,ctx.canvas.height,false)
@@ -389,6 +481,7 @@ return {draw(ctx,w,h,time,travel=0,wide=true,turn=0,pitch=0,study=0,zoom=1){
  cam.aspect=ratio
  cam.setViewOffset(w,h,(wide?.25:.03)*travel*w,0,w,h)
  curtain.material.opacity=T.MathUtils.smoothstep(cam.position.z,-1,1)
+ lightGallery(time,az,ratio)
  now.value=time
  const t=time%18,stage=t/3.6,index=Math.floor(stage)
  if(dust.attributes.position!==states[index]){

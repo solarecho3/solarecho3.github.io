@@ -66,7 +66,7 @@
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=tilt15"],
     1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=bearing1"],
-    2: ["model/priestess-data.js","model/priestess.js?v=orbitals1"],
+    2: ["model/priestess-data.js","model/priestess.js?v=gallery2"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=observer2"]
   };
   const loads=new Map();
