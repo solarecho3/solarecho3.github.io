@@ -71,8 +71,7 @@
 /* The interests line hides while the rail is open. The study card stays visible beside the rail. */
 .atlas .spine:has(#browse-figures[aria-expanded=true]) ~ .stage .chapter{visibility:hidden}
 @media(min-width:540px){
-  .atlas:has(#browse-figures[aria-expanded=true]) #listening-dock,
-  .atlas:has(#browse-figures[aria-expanded=true]) #motion-toggle{translate:58px 0}
+  .atlas:has(#browse-figures[aria-expanded=true]) #listening-dock{translate:58px 0}
 }
 @media(max-width:539px){
   .atlas:has(#browse-figures[aria-expanded=true]) #contact-links{visibility:hidden}

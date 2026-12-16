@@ -96,7 +96,7 @@
   </script>
 <link rel="stylesheet" href="manual.css">
 <link rel="stylesheet" href="encounters.css">
-<link rel="stylesheet" href="deck.css?v=orbit14"><link rel="stylesheet" href="arcana.css?v=tap1"></head>
+<link rel="stylesheet" href="deck.css?v=sensors4"><link rel="stylesheet" href="arcana.css?v=tap2"></head>
 <body class="atlas" data-figure="1">
   <template id="figure-plate">
     <article class="element">
@@ -124,23 +124,31 @@
       <button type="button" class="transport">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path/></svg>
       </button>
+      <button type="button" class="step previous" aria-label="Previous track">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 4l-8 8 8 8V4zM6 4h3v16H6V4z"/></svg>
+      </button>
       <button type="button" class="track" aria-controls="screen" aria-expanded="false">
         <span><span class="title"></span><span class="artist"></span></span>
         <span class="meter" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="step next" aria-label="Next track">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4l8 8-8 8V4zm10 0h3v16h-3V4z"/></svg>
       </button>
       <div class="screen" id="screen" hidden>
         <div class="video"></div>
         <div class="status" role="status"></div>
         <div class="rail"><a target="_blank" rel="noopener">Open on SoundCloud</a><button type="button" class="close" aria-label="Close player">&times;</button></div>
       </div>
-    </div></div>
+    </div>
+    <button type="button" id="motion-toggle" aria-label="Pause wireframe motion" hidden></button>
+</div>
   <main><section class="chamber" id="top"><aside class="spine"><small>Adam Smith</small><h1>Hyperhuman</h1><span class="figure-title">I · The Magician</span><button type="button" id="browse-figures" aria-label="Browse figures" aria-expanded="false" aria-controls="arcana"><span aria-hidden="true">›</span></button><nav id="arcana" hidden aria-label="Figures"></nav><small>Solarecho3</small></aside><div class="stage"><div id="survey" hidden>
         <div class="survey-head"><b>H(X)</b><span id="uncertainty">1.000 bit</span></div>
         <canvas id="returns" width="320" height="158" aria-label="Estimated terrain"></canvas>
         <div class="survey-head"><span id="mode"></span><span id="pass"></span></div>
         <canvas id="atlas-map" width="512" height="168" aria-label="Coverage of both terrain layers"></canvas>
         <div class="survey-head"><span>Coverage</span><span id="coverage"></span></div>
-      </div><canvas id="human" aria-label="An anatomical wireframe reaching into a luminous singularity"></canvas><div class="chapter">interests: the intersection of cognitive augmentation, computational sensing, and human perception, namely Human Augmentation</div><button type="button" id="motion-toggle" aria-label="Pause wireframe motion" hidden></button><nav class="scene-nav"><a href="#career">Career</a><a href="#media">Media</a><a href="#journal">Journal</a></nav><span class="sign">SOLARECHO3</span></div></section><section id="career" class="manual">
+      </div><canvas id="human" aria-label="An anatomical wireframe reaching into a luminous singularity"></canvas><div class="chapter">interests: the intersection of cognitive augmentation, computational sensing, and human perception, namely Human Augmentation</div><nav class="scene-nav"><a href="#career">Career</a><a href="#media">Media</a><a href="#journal">Journal</a></nav><span class="sign">SOLARECHO3</span></div></section><section id="career" class="manual">
       <header class="folio">
           <div><h2>Career</h2><p class="career-lede">Soldier, CTO, Aspiring Engineer</p></div>
         </header>
@@ -449,5 +457,5 @@
 <script src="anatomy.js"></script>
 <script src="ideologies/three.min.js"></script>
 <script src="arcana.js?v=tap1"></script>
-<script src="phase/field.js"></script><script src="phase-wave.js"></script><script src="contact.js?v=arcanaII"></script><script src="instruments.js"></script><script src="encounters.js"></script><script src="deck.js?v=orbit14"></script></body>
+<script src="phase/field.js"></script><script src="phase-wave.js"></script><script src="contact.js?v=arcanaII"></script><script src="instruments.js"></script><script src="encounters.js"></script><script src="deck.js?v=sensors4"></script></body>
 </html>
