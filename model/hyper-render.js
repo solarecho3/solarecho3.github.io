@@ -1848,7 +1848,13 @@ function makeMagician(body,T,decode,state) {
   // Continuous axial weights taper the twist into the collar. The jaw
   // and skull move as one while the outer collar remains planted.
   const skull=new Uint16Array(decode(body.neckWeights));
-  const fit=p=>p.multiplyScalar(.74).add(new T.Vector3(.018,-.026,-.185));
+  // Scale about the planted fingertip so the table contact stays fixed.
+  // The raised tip, neck and eye anchors all use the same capture transform.
+  const size=.65;
+  const planted=new T.Vector3(.175,-.092,-.033);
+  const origin=new T.Vector3(.018,-.026,-.185).sub(planted)
+    .multiplyScalar(size/.74).add(planted);
+  const fit=p=>p.multiplyScalar(size).add(origin);
   const neck=fit(new T.Vector3(.002,.326,-.067));
   const gaze=new T.Quaternion().setFromEuler(new T.Euler(.21,-.68,0,'YXZ'));
   const eyes=[-1,1].map(side=>fit(new T.Vector3(.002+.0293*side,.403,.032)));
@@ -1863,14 +1869,20 @@ function makeMagician(body,T,decode,state) {
   for(let i=0,j=0;j<raw.length;i++,j+=3){
     v.fromArray(raw,j).multiplyScalar(1/60000);
     const {x,y,z}=v;
+    // Separate the returning forearm from the upper arm by depth at the elbow.
+    // In this lateral slice the knee ends at y=-.201 and the elbow starts at -.124.
+    const weight=y < -.16 ? 0 : (1-smooth(x,-.323,-.258))*smooth(z+.36*(y+.066),-.068,.055);
+    // Ease the chest and deltoids into the existing waist and collar.
+    // Depth separates the raised hand from the shoulder behind it.
+    const torso=smooth(y,-.105,.085)*(1-smooth(y,.19,.30))
+      *(1-smooth(z,.045,.112))*(1-weight);
+    v.x-=.105*x*torso;
+    v.z-=.14*(z+.12)*torso;
     if(x>.19 && y>-.17 && y<.075) {
       const forearm=smooth(z+.62*(.391-x),-.025,.107)
         *smooth(z,-.05,.026)*(1-smooth(y,-.012,.075));
       v.sub(plantedElbow).applyAxisAngle(hinge,.295*forearm).add(plantedElbow);
     }
-    // Separate the returning forearm from the upper arm by depth at the elbow.
-    // In this lateral slice the knee ends at y=-.201 and the elbow starts at -.124.
-    const weight=y < -.16 ? 0 : (1-smooth(x,-.323,-.258))*smooth(z+.36*(y+.066),-.068,.055);
     function bend(angle) {
       p.copy(v).sub(pivot).applyAxisAngle(axis,angle*weight).add(pivot);
       return fit(p);
@@ -1889,11 +1901,13 @@ function makeMagician(body,T,decode,state) {
   geo.setAttribute('position',new T.BufferAttribute(rest,3));
   geo.computeVertexNormals();
   const material=new T.ShaderMaterial({
-    uniforms:{eyeContact:state.eyeContact,reach:state.reach,neck:{value:state.neck},headPose:{value:state.headPose}},
+    uniforms:{bodyOrigin:{value:origin},bodySize:{value:size},eyeContact:state.eyeContact,reach:state.reach,neck:{value:state.neck},headPose:{value:state.headPose}},
     vertexShader:`
       uniform float reach;
       uniform vec3 neck;
       uniform vec4 headPose;
+      uniform vec3 bodyOrigin;
+      uniform float bodySize;
       vec3 rotateBy(vec4 q, vec3 v){
         return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);
       }
@@ -1902,7 +1916,7 @@ function makeMagician(body,T,decode,state) {
       varying vec3 n,localHead;
       void main(){
         vec3 p=mix(position,reached,reach);
-        localHead=((position-vec3(.018,-.026,-.185))/.74-vec3(.002,.362,-.048))/.302;
+        localHead=((position-bodyOrigin)/bodySize-vec3(.002,.362,-.048))/.302;
         vec3 norm=mix(normal,extendedNormal,reach);
         // Interpolate rotations, preserving neck volume through the turn.
         vec4 q=normalize(mix(vec4(0.,0.,0.,1.),headPose,skull));
