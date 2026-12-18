@@ -786,7 +786,20 @@ if (figureStage && (isStar || isMagician || isFool || isPriestess)) {
     queue();
   });
 }
+// The cover and archive scroll with the document, independently of the card tray.
+let leftCoverTop = false;
+function updateScrollCue() {
+  if (!cover || leftCoverTop) return;
+  const page = document.scrollingElement;
+  const more = page.scrollHeight > page.clientHeight + 32 &&
+    frames.some(section => section.getBoundingClientRect().bottom > page.clientHeight + 32);
+  cover.classList.toggle("has-more", more);
+}
 function followScroll() {
+  if (!leftCoverTop && scrollY > 0) {
+    leftCoverTop = true;
+    cover.classList.remove("has-more");
+  }
   const scroll = Math.min(cover.offsetHeight, Math.max(0, scrollY));
   cover.classList.toggle("inside", scroll > cover.offsetHeight * .6);
   queue();
@@ -807,7 +820,10 @@ document.addEventListener("exhibit", event => {
   exhibit = event.detail;
   queue();
 });
-const layoutObserver = new ResizeObserver(queue);
+const layoutObserver = new ResizeObserver(() => {
+  updateScrollCue();
+  queue();
+});
 layoutObserver.observe(canvas);
 for (const frame of frames) layoutObserver.observe(frame);
 draw();

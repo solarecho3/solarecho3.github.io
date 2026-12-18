@@ -1,8 +1,25 @@
 /* Socials, playback, and the motion pause share one row. */
+.atlas:has(.chamber) {
+  --dock-gap:max(3%, calc(env(safe-area-inset-bottom) + 16px));
+}
+/* Keep the page hint in the clear strip between the dock and the safe edge. */
+.atlas .chamber.has-more::after {
+  content:"";
+  position:fixed;
+  z-index:2;
+  left:calc((100% + var(--spine-width)) / 2);
+  bottom:calc((var(--dock-gap) + env(safe-area-inset-bottom) - 7px) / 2);
+  transform:translateX(-50%);
+  width:14px;
+  height:7px;
+  background:#b8dce58c;
+  clip-path:polygon(0 0, 50% 74%, 100% 0, 100% 22%, 50% 100%, 0 22%);
+  pointer-events:none;
+}
 .atlas #listening-dock {
   position:fixed;
   left:calc(var(--spine-width) + (100% - var(--spine-width)) * .02);
-  bottom:max(3%,env(safe-area-inset-bottom));
+  bottom:var(--dock-gap, max(3%, env(safe-area-inset-bottom)));
   z-index:8;
   display:flex;
   align-items:center;
