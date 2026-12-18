@@ -69,16 +69,38 @@
     2: ["model/priestess-data.js?v=cup2","model/priestess.js?v=glint1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=observer2"]
   };
-  const loads=new Map();
+  const loads=new Map(), loaded=new Set();
   function loadScene(i){
-    if (!loads.has(i)) loads.set(i,Promise.all(scripts[i].map(src=>new Promise((resolve,reject)=>{
-      const script=document.createElement("script");
-      script.async=false;
-      script.src=src;
-      script.onload=resolve;
-      script.onerror=()=>reject(new Error("Could not load "+src));
-      document.body.append(script);
-    }))));
+    if (!loads.has(i)) {
+      loads.set(i,(async()=>{
+        const remaining=scripts[i].filter(src=>!loaded.has(src));
+        // Fetch ahead in parallel, but don't execute a dependent script
+        // after a prerequisite has failed. A retry resumes at the failure.
+        const hints=remaining.slice(1).map(href=>{
+          const link=document.createElement("link");
+          link.rel="preload"; link.as="script"; link.href=href;
+          document.head.append(link);
+          return link;
+        });
+        try {
+          for (const src of remaining) {
+            await new Promise((resolve,reject)=>{
+              const script=document.createElement("script");
+              script.async=false;
+              script.src=src;
+              script.onload=()=>{ loaded.add(src); resolve(); };
+              script.onerror=()=>{
+                script.remove();
+                reject(new Error("Could not load "+src));
+              };
+              document.body.append(script);
+            });
+          }
+        } finally {
+          hints.forEach(link=>link.remove());
+        }
+      })().catch(error=>{ loads.delete(i); throw error; }));
+    }
     return loads.get(i);
   }
 
@@ -304,7 +326,7 @@
   let request=0, pending=null, fadeTimer;
   function signal(i) {
     pending=i;
-    if (i!==null) document.querySelector("#opening-dial .glyph")?.setAttribute("d",items[i][2]);
+    if (i!==null) window.arcanaDial?.begin(i,items[i][2]);
     spine.classList.toggle("receiving",i!==null);
     beacon.textContent=i===null ? "" : "Loading "+items[i][1];
     mounted.forEach((link,k)=>link.classList.toggle("receiving",k===i));
@@ -313,6 +335,7 @@
   async function switchCard(i,navigate) {
     const token=++request;
     clearTimeout(fadeTimer);
+    let failed=false;
     rail.setAttribute("aria-busy","true");
     signal(i);
     try {
@@ -333,16 +356,23 @@
       });
       document.dispatchEvent(new Event("figure-change"));
     } catch(error) {
-      if (token===request) document.getElementById("opening-dial")?.remove();
+      if (token!==request) return;
+      failed=true;
+      window.arcanaDial?.failed(i);
       console.error(error);
-      if (token===request && navigate) location.assign(items[i][4]);
+      beacon.textContent="Could not load "+items[i][1]+". Select it again to retry.";
     } finally {
       if(token===request) {
-        beacon.textContent="";
+        if (!failed) beacon.textContent="";
         rail.removeAttribute("aria-busy");
         // Finish a visible glint even on a cache hit. Never hold up the scene.
         requestAnimationFrame(()=>{
-          if (token===request) fadeTimer=setTimeout(()=>signal(null),850);
+          if (token!==request) return;
+          if (failed) {
+            spine.classList.remove("receiving");
+            mounted.forEach(link=>link.classList.remove("receiving"));
+            pending=null;
+          } else fadeTimer=setTimeout(()=>signal(null),850);
         });
       }
     }

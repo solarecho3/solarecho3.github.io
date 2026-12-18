@@ -476,14 +476,51 @@
         <circle cy="-42" r="2.1" fill="#fff3bf"/><circle cy="-42" r="5" fill="#ffb7502e"/>
       </g>
     </svg>`;
-    document.getElementById("human").after(dial);
-    setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (dial.isConnected) dial.hidden = false;
-    })), 520);
+    const canvas = document.getElementById("human");
+    const glyph = dial.querySelector(".glyph");
+    // The first request starts before the rendering dependencies. Once the
+    // card is known it adopts this timer rather than waiting a second time.
+    let target = null, painted = null, timer = 0, generation = 0;
+    function clear() {
+      ++generation;
+      clearTimeout(timer);
+      timer = 0;
+      dial.remove();
+      dial.hidden = true;
+    }
+    function arm() {
+      const run = ++generation;
+      timer = setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (run !== generation) return;
+        dial.hidden = false;
+        canvas.after(dial);
+      })), 520);
+    }
+    window.arcanaDial = {
+      begin(card, path) {
+        glyph.setAttribute("d", path);
+        if (card === painted) { clear(); target = card; return; }
+        if (target === card) return;
+        if (target === null && timer) { target = card; return; }
+        clear();
+        target = card;
+        arm();
+      },
+      painted(card) {
+        painted = card;
+        if (card === target && timer) clear();
+      },
+      failed(card) {
+        if (card !== target) return;
+        clear();
+        target = null;
+      }
+    };
+    arm();
   })();
 </script>
 <script src="anatomy.js"></script>
 <script src="ideologies/three.min.js"></script>
-<script src="arcana.js?v=dial1"></script>
-<script src="phase/field.js"></script><script src="phase-wave.js"></script><script src="contact.js?v=dial1"></script><script src="instruments.js"></script><script src="encounters.js"></script><script src="deck.js?v=manual6"></script></body>
+<script src="arcana.js?v=dial2"></script>
+<script src="phase/field.js"></script><script src="phase-wave.js"></script><script src="contact.js?v=dial2"></script><script src="instruments.js"></script><script src="encounters.js"></script><script src="deck.js?v=manual6"></script></body>
 </html>
