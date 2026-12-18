@@ -569,6 +569,13 @@ function projectVision(age){
   lensView.render(age);
 }
 
+// Asset readiness can precede a visible frame, especially with motion paused.
+let openingDial = document.getElementById("opening-dial");
+function finishOpening() {
+  if (!openingDial) return;
+  openingDial.remove();
+  openingDial = null;
+}
 function draw(){
   const w=canvas.clientWidth,h=canvas.clientHeight;
   // Preserve subpixel terrain details on phones without allocating unbounded buffers.
@@ -592,6 +599,7 @@ function draw(){
     if (!window.priestessScene) return;
     const seconds=reducedMotion.matches?13:motionTime;
     const palm=window.priestessScene.draw(ctx,w,h,seconds,travel,wide,yaw+.21,pitch,priestessStudy,magnification);
+    finishOpening();
     if(frames.length) drawLeads(palm.x,palm.y,w,h,seconds%18-10.8,"#ccaaff",palm.scale);
     return;
   }
@@ -599,6 +607,7 @@ function draw(){
     if (!window.foolScene) return;
     const seconds=reducedMotion.matches ? 5 : motionTime;
     const heel=window.foolScene.draw(ctx,w,h,seconds,travel,wide,yaw+.21,pitch,foolStudy,magnification);
+    finishOpening();
     if(frames.length) drawLeads(heel.x,heel.y,w,h,(seconds+1.35)%10.5-4.55,"#ff9b59",heel.scale);
     return;
   }
@@ -606,6 +615,7 @@ function draw(){
     if (!window.starScene) return;
     const seconds = reducedMotion.matches ? 5.6 : motionTime;
     const impact = window.starScene.draw(ctx,w,h,seconds,travel,wide,yaw+.21,pitch,starStudy,magnification);
+    finishOpening();
     if (impact && frames.length) {
       const pulse = seconds % 12 - 5.95;
       drawLeads(impact.x,impact.y,w,h,pulse,"#ff62dd",impact.scale);
@@ -698,6 +708,7 @@ function draw(){
     }
     touch = project(anatomy.touch);
   }
+  finishOpening();
   const [touchX,touchY]=touch;
   const targetGap = cyberneticFigure && cyberneticFigure.fixedContact ? 0 : gap;
   const tx = touchX + targetGap * scale * .53;

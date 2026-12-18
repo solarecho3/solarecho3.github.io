@@ -304,6 +304,7 @@
   let request=0, pending=null, fadeTimer;
   function signal(i) {
     pending=i;
+    if (i!==null) document.querySelector("#opening-dial .glyph")?.setAttribute("d",items[i][2]);
     spine.classList.toggle("receiving",i!==null);
     beacon.textContent=i===null ? "" : "Loading "+items[i][1];
     mounted.forEach((link,k)=>link.classList.toggle("receiving",k===i));
@@ -332,6 +333,7 @@
       });
       document.dispatchEvent(new Event("figure-change"));
     } catch(error) {
+      if (token===request) document.getElementById("opening-dial")?.remove();
       console.error(error);
       if (token===request && navigate) location.assign(items[i][4]);
     } finally {

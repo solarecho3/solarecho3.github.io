@@ -135,6 +135,24 @@
   #arcana a:is(.spark,.arrival)::after,#arcana a.spark svg,#arcana a.arrival[href] svg{animation:none}
 }
 
+/* The initial figure uses the same glyph and status announcement as the spine. */
+#opening-dial, #opening-dial * { pointer-events:none; user-select:none }
+#opening-dial {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:clamp(104px,17vmin,162px);
+}
+#opening-dial svg {
+  display:block; width:100%;
+  background:radial-gradient(closest-side,#0d263866,transparent);
+}
+#opening-dial .sweep { transform:rotate(42deg) }
+@media (prefers-reduced-motion:no-preference) {
+  #opening-dial { animation:dial-arrive .24s ease-out both }
+  #opening-dial .sweep { animation:dial-scan 3.2s linear infinite }
+}
+@keyframes dial-arrive { from {opacity:0} to {opacity:1} }
+@keyframes dial-scan { from {transform:rotate(42deg)} to {transform:rotate(402deg)} }
+
 /* A moving glint on the existing case rule. Its position is not a percentage. */
 .spine .card-beacon {
   position:absolute; top:0; bottom:0; left:100%; width:0;
