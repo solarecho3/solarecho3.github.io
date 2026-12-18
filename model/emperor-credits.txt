@@ -10,3 +10,16 @@ Model License:
 If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
 This work is based on "Men's Foot 3D Scan" (https://sketchfab.com/3d-models/mens-foot-3d-scan-ee20dcf0d19d44098620bc9b0690cf1a) by Arkify (https://sketchfab.com/arkify) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 IV study adaptation. Reduced, leveled, scaled, mirrored, grafted and weighted to the Star figure.
+
+Model Information:
+* title:	Hand 3D Scan
+* source:	https://sketchfab.com/3d-models/hand-3d-scan-44d9244b5f804cbbad2e11d4506dac5d
+* author:	Laser Design (https://sketchfab.com/Laserdesign)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Hand 3D Scan" (https://sketchfab.com/3d-models/hand-3d-scan-44d9244b5f804cbbad2e11d4506dac5d) by Laser Design (https://sketchfab.com/Laserdesign) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+IV adaptation. Both hands from the original hand scan. Trimmed stage and joined finger edges, completed missing palm and finger surfaces, mirrored, scaled, fitted at the wrists and rigged.

@@ -67,7 +67,7 @@
     0: ["model/fool-data.js","model/fool.js?v=apex1"],
     1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=fit1"],
     2: ["model/priestess-data.js?v=cup2","model/priestess.js?v=glint1"],
-    4: ["model/emperor-data.js","model/emperor.js"],
+    4: ["model/emperor-data.js?v=hands14","model/emperor.js"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=observer2"]
   };
   const loads=new Map(), loaded=new Set();
