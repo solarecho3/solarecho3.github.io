@@ -1,0 +1,12 @@
+Model Information:
+* title:	Men's Foot 3D Scan
+* source:	https://sketchfab.com/3d-models/mens-foot-3d-scan-ee20dcf0d19d44098620bc9b0690cf1a
+* author:	Arkify (https://sketchfab.com/arkify)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Men's Foot 3D Scan" (https://sketchfab.com/3d-models/mens-foot-3d-scan-ee20dcf0d19d44098620bc9b0690cf1a) by Arkify (https://sketchfab.com/arkify) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+IV study adaptation. Reduced, leveled, scaled, mirrored, grafted and weighted to the Star figure.
