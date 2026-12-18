@@ -96,7 +96,7 @@
   </script>
 <link rel="stylesheet" href="manual.css">
 <link rel="stylesheet" href="encounters.css">
-<link rel="stylesheet" href="deck.css?v=cue1"><link rel="stylesheet" href="arcana.css?v=dial1"><link rel="author" href="model/priestess-credits.txt" title="High Priestess model credits">
+<link rel="stylesheet" href="deck.css?v=cue1"><link rel="stylesheet" href="arcana.css?v=dial4"><link rel="author" href="model/priestess-credits.txt" title="High Priestess model credits">
 </head>
 <body class="atlas" data-figure="1">
   <template id="figure-plate">
@@ -456,8 +456,7 @@
     })();
   </script>
 <script>
-  // Start before the rendering dependencies. A ready frame can cancel the dial
-  // even when a long script kept the timer waiting on the main thread.
+  // Keep the figure, dial and site chrome on separate layers.
   (() => {
     const dial = document.createElement("div");
     dial.id = "opening-dial";
@@ -478,49 +477,133 @@
     </svg>`;
     const canvas = document.getElementById("human");
     const glyph = dial.querySelector(".glyph");
-    // The first request starts before the rendering dependencies. Once the
-    // card is known it adopts this timer rather than waiting a second time.
-    let target = null, painted = null, timer = 0, generation = 0;
-    function clear() {
-      ++generation;
-      clearTimeout(timer);
-      timer = 0;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    canvas.style.opacity = "0";
+    let active = null, painted = null, fade = null, dialFade = null;
+    function removeDial() {
+      if (dialFade) dialFade.cancel();
+      dialFade = null;
       dial.remove();
       dial.hidden = true;
+      dial.style.opacity = "0";
     }
-    function arm() {
-      const run = ++generation;
-      timer = setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
-        if (run !== generation) return;
+    function dialOpacity(to, duration, done = () => {}) {
+      const from = Number(getComputedStyle(dial).opacity);
+      if (dialFade) dialFade.cancel();
+      dialFade = null;
+      dial.style.opacity = String(from);
+      if (reduce.matches || Math.abs(from - to) < .002) {
+        dial.style.opacity = String(to);
+        done();
+        return;
+      }
+      const motion = dial.animate([{opacity: from},{opacity: to}], {
+        duration, easing:"ease-in-out", fill:"forwards"
+      });
+      dialFade = motion;
+      motion.finished.then(() => {
+        if (dialFade !== motion) return;
+        dial.style.opacity = String(to);
+        dialFade = null;
+        motion.cancel();
+        done();
+      }, () => {});
+    }
+    function opacity(to, duration, done = () => {}) {
+      const from = Number(getComputedStyle(canvas).opacity);
+      if (fade) fade.cancel();
+      fade = null;
+      canvas.style.opacity = String(from);
+      if (reduce.matches || Math.abs(from - to) < .002) {
+        canvas.style.opacity = String(to);
+        done();
+        return;
+      }
+      const motion = canvas.animate([{opacity: from},{opacity: to}], {
+        duration, easing:"ease-in-out", fill:"forwards"
+      });
+      fade = motion;
+      motion.finished.then(() => {
+        if (fade !== motion) return;
+        canvas.style.opacity = String(to);
+        fade = null;
+        motion.cancel();
+        done();
+      }, () => {});
+    }
+    function abort() {
+      if (!active) return;
+      clearTimeout(active.timer);
+      active.resolve();
+      active = null;
+    }
+    function show(run) {
+      if (run !== active) return;
+      if (!dial.isConnected) {
+        dial.style.opacity = "0";
         dial.hidden = false;
         canvas.after(dial);
-      })), 520);
+      }
+      dialOpacity(1, 92);
+      // Give even cached loads one perceptible turn of the dial, measured
+      // after it has had a chance to paint rather than while a script runs.
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (run !== active) return;
+        run.timer = setTimeout(() => {
+          if (run !== active) return;
+          run.canPaint = true;
+          run.resolve();
+          document.dispatchEvent(new Event("figure-ready"));
+        }, reduce.matches ? 62 : 144);
+      }));
+    }
+    function begin(card, path) {
+      if (!active && card === painted) return;
+      glyph.setAttribute("d", path);
+      if (active?.card === card) return;
+      if (active && active.card === null && card !== null) {
+        active.card = card;
+        return;
+      }
+      // Once a card has painted, an attached dial belongs to its incoming
+      // crossfade, not to the next request. Cancel that dial generation.
+      if (!active && painted !== null) removeDial();
+      abort();
+      if (card !== null && card === painted) {
+        removeDial();
+        opacity(1, 200);
+        return;
+      }
+      const run = {card, canPaint:false, timer:0};
+      run.ready = new Promise(resolve => { run.resolve = resolve; });
+      active = run;
+      opacity(0, 158, () => show(run));
     }
     window.arcanaDial = {
-      begin(card, path) {
-        glyph.setAttribute("d", path);
-        if (card === painted) { clear(); target = card; return; }
-        if (target === card) return;
-        if (target === null && timer) { target = card; return; }
-        clear();
-        target = card;
-        arm();
-      },
+      begin,
+      wait(card) { return active?.card === card ? active.ready : undefined; },
+      canDraw(card) { return !active || card === painted || (card === active.card && active.canPaint); },
       painted(card) {
+        if (!active || card !== active.card || !active.canPaint) return;
         painted = card;
-        if (card === target && timer) clear();
+        abort();
+        // Start both transitions in this render turn: no blank frame and
+        // no dial hanging around after the incoming canvas fades in.
+        opacity(1, 205);
+        dialOpacity(0, 205, removeDial);
       },
       failed(card) {
-        if (card !== target) return;
-        clear();
-        target = null;
+        if (card !== active?.card) return;
+        abort();
+        removeDial();
+        opacity(1, 200);
       }
     };
-    arm();
+    begin(null, "");
   })();
 </script>
 <script src="anatomy.js"></script>
 <script src="ideologies/three.min.js"></script>
-<script src="arcana.js?v=dial2"></script>
-<script src="phase/field.js"></script><script src="phase-wave.js"></script><script src="contact.js?v=dial2"></script><script src="instruments.js"></script><script src="encounters.js"></script><script src="deck.js?v=manual6"></script></body>
+<script src="arcana.js?v=dial4"></script>
+<script src="phase/field.js"></script><script src="phase-wave.js"></script><script src="contact.js?v=dial4"></script><script src="instruments.js"></script><script src="encounters.js"></script><script src="deck.js?v=manual6"></script></body>
 </html>

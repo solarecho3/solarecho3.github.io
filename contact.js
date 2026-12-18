@@ -574,6 +574,8 @@ function finishOpening(card) {
   window.arcanaDial?.painted(card);
 }
 function draw(){
+  const card = Number(document.body.dataset.figure);
+  if (window.arcanaDial && !window.arcanaDial.canDraw(card)) return;
   const w=canvas.clientWidth,h=canvas.clientHeight;
   // Preserve subpixel terrain details on phones without allocating unbounded buffers.
   const limit = innerWidth<=860 ? Math.min(3,Math.sqrt(3000000/(w*h))) : 1.5;

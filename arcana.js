@@ -341,6 +341,8 @@
     try {
       await loadScene(i);
       if (token!==request) return;
+      await window.arcanaDial?.wait(i);
+      if (token!==request) return;
       if (navigate) {
         const next=new URL(location.href);
         next.hash="";
