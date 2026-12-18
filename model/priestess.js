@@ -456,7 +456,7 @@ const graph=new T.Mesh(field,new T.ShaderMaterial({
  }`,fragmentShader:`varying vec4 hue;void main(){gl_FragColor=hue;}`
 }))
 room.add(graph)
-const silver=[],stars=[]
+const silver=[]
 for(let i=0;i<14800;i++){
  const a=rand()*tau,r=.59+.12*rand(),u=rand()
  silver.push(cos(a)*r,u,sin(a)*r)
@@ -476,14 +476,6 @@ const threads=new T.Points(silk,new T.ShaderMaterial({
  fragmentShader:`varying float light;void main(){gl_FragColor=vec4(.64,.58,1.,light*(1.-smoothstep(.16,.5,length(gl_PointCoord-.5))));}`
 }))
 threads.frustumCulled=false;room.add(threads)
-const dustSky=new T.Scene(),skyCam=new T.PerspectiveCamera(62,1,.1,30)
-for(let i=0;i<15000;i++){
- const y=rand()*2-1,r=Math.sqrt(1-y*y),a=rand()*tau
- stars.push(10*r*cos(a),10*y,10*r*sin(a))
-}
-const skyGeo=new T.BufferGeometry();attr(skyGeo,'position',stars)
-dustSky.add(new T.Points(skyGeo,new T.PointsMaterial({color:0x938ed7,size:1.15*devicePixelRatio,transparent:true,opacity:.47,sizeAttenuation:false})))
-renderer.autoClear=false
 const halo=new T.Mesh(new T.PlaneGeometry(2.88,2.88),new T.ShaderMaterial({
  uniforms:cloud.material.uniforms,blending:T.AdditiveBlending,transparent:true,depthWrite:false,
  vertexShader:`varying vec2 coord;void main(){coord=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -622,10 +614,7 @@ return {setClay(on){skin.uniforms.clay.value=+on},draw(ctx,w,h,time,travel=0,wid
 
  room.visible=mode!==1;wire.visible=mode===3;skin.uniforms.jade.value=+(mode===2)
  halo.position.set(0,orbitalY,0);halo.quaternion.copy(cam.quaternion);halo.translateZ(-.48)
- skyCam.aspect=ratio;skyCam.quaternion.copy(cam.quaternion);skyCam.updateProjectionMatrix()
- renderer.clear()
- if(room.visible)renderer.render(dustSky,skyCam)
- renderer.clearDepth()
+ if(room.visible) window.galacticSky.draw(ctx,w,h,time,cam.quaternion,h/(2*Math.tan(31*Math.PI/180)),.62)
  renderer.render(scene,cam);ctx.drawImage(cv,0,0,w,h)
  const bend=.045*breath.value+.29*offering.value
  anchor.set(.122,-.028,.173).applyAxisAngle(new T.Vector3(-.116,0,.087).normalize(),bend)

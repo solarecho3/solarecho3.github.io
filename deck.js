@@ -2,7 +2,16 @@
   // Manual play order. Add one public SoundCloud track per row.
   const tracks=[
     {title:"Seven Forty Seven",artist:"Boards of Canada",url:"https://soundcloud.com/boardsofcanada/seven-forty-seven"},
-    {title:"Hurricane",artist:"Mitch Murder",url:"https://soundcloud.com/synthwavu/mitch-murder-hurricane"}
+    {title:"Hurricane",artist:"Mitch Murder",url:"https://soundcloud.com/synthwavu/mitch-murder-hurricane"},
+    {"title":"The Middle of Her Nebula","artist":"VincentRemember","url":"https://soundcloud.com/vincent-remember/the-middle-of-her-nebula"},
+    {"title":"Uprising","artist":"Uppermost","url":"https://soundcloud.com/uppermost/uprising"},
+    {"title":"Derezzed (The Glitch Mob Remix)","artist":"Daft Punk","url":"https://soundcloud.com/sound-crasher67/daft-punk-derezzed-the-glitch-mob-remix"},
+    {"title":"AEON (Magnatron III)","artist":"Power Glove & PYLOT","url":"https://soundcloud.com/nrwrecords/power-glove-pylot-aeon"},
+    {"title":"Miami","artist":"Jasper Byrne","url":"https://soundcloud.com/devolverdigital/jasper-byrne-miami"},
+    {"title":"Navigator (Techno Viking)","artist":"Can-D-Music","url":"https://soundcloud.com/ricardo-hiroki-1/can-d-music-navigator-aka-techno-viking"},
+    {title:"Murder Was the Bass",artist:"DK8",url:"https://soundcloud.com/user-856934841/dk8-murder-was-the-bass"},
+    {title:"Untold (Original Mix)",artist:"Keith Carnal",url:"https://soundcloud.com/keithcarnal/keith-carnal-untold-original-mix-16bit-m1-conorglowcast-kopie"},
+    {title:"Protocol",artist:"Macroblank",url:"https://soundcloud.com/vaporwavearchive/macroblank-protocol-1"}
   ];
   const deck=document.querySelector("#deck");
   const toggle=deck.querySelector(".transport");

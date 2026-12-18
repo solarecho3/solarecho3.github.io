@@ -90,12 +90,8 @@ function cloud(n,size,place){
  const o=new T.Points(g,new T.PointsMaterial({vertexColors:true,size,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
  env.add(o);return o
 }
-// Uniform celestial sphere. The camera stays inside at every orbit.
-const sky=cloud(155000,1.08,()=>{
- const h=2*rand()-1,a=tau*rand(),r=Math.sqrt(1-h*h),v=.035+.75*rand()**7
- return [9*r*Math.cos(a),9*h+.98,9*r*Math.sin(a),v,v*.95,v*.89]
-})
-scene.add(sky)
+// Preserve the established random sequence for the remaining scenery.
+for(let i=0;i<465000;i++)rand()
 const drops=cloud(3500,1.55,i=>[0,0,0,.36+rand()*.62,.58+rand()*.42,1])
 const seeds=Array.from({length:3500},()=>[rand(),rand()*tau,rand(),rand()])
 const pool=cloud(12000,1.25,i=>{const a=rand()*tau,r=1.75*rand()**1.65,v=rand()**3;return [-.36+r*Math.cos(a),rand()*.008,.248+r*Math.sin(a),v*(r<.13?1:.4),v*.76,v]})
@@ -242,6 +238,7 @@ return {draw(ctx,w,h,time,travel,wide,turn,pitch,study,zoom=1){
  const impact=charge(cycle-2.58);
 
  pool.material.opacity=.72+impact*.28;
+ if(env.visible) window.galacticSky.draw(ctx,w,h,time,cam.quaternion)
  renderer.render(scene,cam);
  ctx.drawImage(cv,0,0,w,h);
  if (mode) return null;

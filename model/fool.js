@@ -148,11 +148,8 @@ const hills=new T.ShaderMaterial({wireframe:true,vertexColors:true,transparent:t
  fragmentShader:`varying vec4 hue;void main(){gl_FragColor=hue;}`})
 group.add(new T.Mesh(mg,hills))
 
-const dust=[],colors=[]
-for(let i=0;i<16000;i++){
- const h=2*rand()-1,a=rand()*Math.PI*2,r=Math.sqrt(1-h*h),b=.06+.55*rand()**5
- dust.push(2.9*r*Math.cos(a),2.9*h,2.9*r*Math.sin(a));colors.push(b,b*.91,b*.84)
-}
+// Preserve the established random sequence for the remaining scenery.
+for(let i=0;i<48000;i++)rand()
 function cloud(pts,cols,size){
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setAttribute('color',new T.Float32BufferAttribute(cols,3))
@@ -161,10 +158,7 @@ function cloud(pts,cols,size){
 }
 // Perspective sky is independent of the orthographic stage, even at extreme zoom.
 const skyScene=new T.Scene(),skyCam=new T.PerspectiveCamera(54,1,.01,20)
-const stars=cloud(dust,colors,1.5)
-stars.scale.setScalar(5.4)
-stars.rotation.y=group.rotation.y
-skyScene.add(stars)
+const skyRotation=new T.Quaternion()
 renderer.autoClear=false
 function paint(){
  skyCam.aspect=cam.right===cam.left?1:(cam.right-cam.left)/(cam.top-cam.bottom)
@@ -304,7 +298,10 @@ const moon=new T.Mesh(globe,new T.ShaderMaterial({
 // Thin optical shell. The tangent altitude controls the column of gas
 // along each sightline, with a much shorter path over the visible disk.
 const atmosphere=new T.Mesh(globe,new T.ShaderMaterial({
- transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+ // Add radiance without increasing the layer's coverage over the distant sky.
+ transparent:true,depthWrite:false,blending:T.CustomBlending,
+ blendSrc:T.OneFactor,blendDst:T.OneFactor,
+ blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
  vertexShader:`
  varying vec3 ray,center;
  void main(){
@@ -326,7 +323,7 @@ const atmosphere=new T.Mesh(globe,new T.ShaderMaterial({
    float phase=.75*(1.+mu*mu);
    float column=exp(-max(altitude,0.)*159.+min(altitude,0.)*105.);
    vec3 scatter=1.-exp(-vec3(.23,.52,1.)*column*1.48);
-   gl_FragColor=vec4(scatter*phase*(.065+.96*light),1.);
+   gl_FragColor=vec4(scatter*phase*(.065+.96*light),0.);
  }`
 }))
 atmosphere.scale.setScalar(1.035)
@@ -453,6 +450,7 @@ return {draw(ctx,w,h,time,travel,wide,turn,pitch,study,zoom=1){
  cam.position.y+=center;cam.lookAt(0,center,0)
  shimmer(time)
  stepTime.value=(time+1.35)%10.5
+ if(group.visible) window.galacticSky.draw(ctx,w,h,time,skyRotation.setFromAxisAngle(up,-group.rotation.y).multiply(cam.quaternion),h/(2*skyHalfHeight(ratio)),.86)
  paint()
  ctx.drawImage(canvas,0,0,w,h)
  anchor.set(-.19,-.474,.15).applyMatrix4(group.matrixWorld).project(cam)

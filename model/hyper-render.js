@@ -52,6 +52,52 @@ const cyberneticFigure = (() => {
   const eyeContact = {value:0};
   const animationClock = {value:-1};
   const contactAge = {value:-1};
+  // A radial wave train below the floating figure. Each row of segments
+  // samples the same surface, including the impulse at fingertip contact.
+  const waterLines=[]
+  for(let row=0;row<108;row++){
+    const radius=.014+row*.00405
+    for(let k=0;k<192;k++){
+      for(const a of [k,k+1]){
+        const theta=2*Math.PI*a/192
+        waterLines.push(radius*Math.cos(theta),radius,radius*Math.sin(theta))
+      }
+    }
+  }
+  const surface=new THREE.BufferGeometry()
+  surface.setAttribute('position',new THREE.Float32BufferAttribute(waterLines,3))
+  const pool=new THREE.LineSegments(surface,new THREE.ShaderMaterial({
+    uniforms:{clock:animationClock,age:contactAge},
+    transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:`
+      uniform float clock,age;
+      varying vec4 emission;
+      void main(){
+        float t=max(clock,0.);
+        float r=position.y;
+        float a=atan(position.z,position.x);
+        float ripple=r+.0026*sin(5.*a+.7*t+22.*r)+.0015*sin(11.*a-.54*t);
+        float phase=125.*ripple-4.2*t;
+        float wave=.77*sin(phase)+.23*sin(1.84*phase+1.25*t);
+        float front=ripple-.185*age;
+        float response=smoothstep(0.,.16,age)*exp(-550.*front*front);
+        float swell=cos(117.*front)*response;
+        float edge=smoothstep(.013,.078,r)*(1.-smoothstep(.205,.447,r));
+        float height=-.436+edge*(.009*wave+.015*swell);
+        vec3 p=vec3(position.x,height,position.z);
+        float crest=pow(max(0.,wave),2.);
+        float band=.5+.5*cos(15.*ripple-.6*t+1.7);
+        vec3 color=mix(vec3(.13,.46,.89),vec3(.86,.11,.56),band);
+        color=mix(color,vec3(.18,.88,.93),.63*smoothstep(.18,.38,r));
+        color=mix(color,vec3(1.,.7,.94),response*.8);
+        emission=vec4(color,edge*(.084+.37*crest+.60*max(swell,0.)));
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`varying vec4 emission;void main(){gl_FragColor=emission;}`
+  }))
+  pool.frustumCulled=false
+
+
   const singularityColor = "#ff62dd";
   const daylight = {value:1}, twilight = {value:0};
   // Two 128-square layers, with the grid origin at texel (64, 32).
@@ -231,7 +277,7 @@ const cyberneticFigure = (() => {
   const landscape=adaptive ? adaptiveSurface(window.adaptiveLayers,bytes) : null;
   const model=new THREE.Mesh(landscape?.geometry ?? triangles,material);
   const actor=makeMagician(window.magicianData,THREE,bytes,{headPose,reach,neck,eyeContact});
-  model.add(actor.mesh);
+  model.add(actor.mesh,pool);
   neck.copy(actor.neck);
   actor.eyes.forEach((point,i)=>eyeCenters[i].copy(point));
   hyperModel.target=[actor.tip.x,-actor.tip.z,actor.tip.y];

@@ -199,7 +199,7 @@ function rule(g,r,z,count,c,o,d){
 put(scene,new T.AmbientLight(0x89878a,.30))
 put(scene,new T.DirectionalLight(0xffe4b2,1.65),-2,4,1)
 put(scene,new T.DirectionalLight(0x99ddec,1.2),3,3,-2)
-scene.background=new T.Color(0x020509)
+
 for(const [pt,wh,c] of foolData.boxes)box(room,...pt,...wh,[obsidian,brass,bronze][c])
 const axis=group(room,0,.755,-.373),wheels=[]
 for(let i=0;i<3;i++){
@@ -644,22 +644,8 @@ for(let j=0;j<7;j++){
  ball(crown,...base.toArray(),.0038,metal(shine))
 }
 const vista=group(room)
-const stars=[]
-for(let i=0;i<56000;i++){
- const y=2*rand()-1,a=rand()*tau,k=12*Math.sqrt(1-y*y)
- stars.push(k*cos(a),12*y,k*sin(a))
-}
-const sky=new T.BufferGeometry();sky.setAttribute('position',new T.Float32BufferAttribute(stars,3))
-// Only the far hemisphere can contribute, including on ultra-wide views.
-put(room,new T.Points(sky,new T.ShaderMaterial({
- vertexShader:`void main(){
-  vec4 v=modelViewMatrix*vec4(position,1.);
-  gl_Position=v.z<-4.?projectionMatrix*v:vec4(2.,2.,2.,1.);
-  gl_PointSize=1.5;
- }`,
- fragmentShader:`void main(){gl_FragColor=vec4(.82,.76,.65,.42);}`,
- transparent:true,depthWrite:false
-})),0,.585,0)
+// Preserve the established random sequence for the remaining scenery.
+for(let i=0;i<112000;i++)rand()
 // Six landscapes share one continuous circumference. The far half remains
 // visible during the orbit. The nearer half is cut away in camera space.
 function realms(){
@@ -899,6 +885,7 @@ return {draw(ctx,w,h,t,travel,wide,yaw,pitch,mode,zoom){
  compute(t,yaw,pitch,h/span)
  readings.forEach(update=>update())
  if(cv.width!==ctx.canvas.width||cv.height!==ctx.canvas.height)renderer.setSize(ctx.canvas.width,ctx.canvas.height,false)
+ if(room.visible) window.galacticSky.draw(ctx,w,h,t,cam.quaternion,undefined,.74)
  renderer.render(scene,cam);ctx.drawImage(cv,0,0,w,h)
  const p=sun.position.clone().project(cam)
  return {flowAge:age-1.21,x:(1+p.x)*w/2,y:(1-p.y)*h/2,scale:h/span/17.4}

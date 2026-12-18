@@ -10,13 +10,6 @@ const cover = document.querySelector(".chamber");
 const frames = [...document.querySelectorAll("main > section.manual")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const tau = Math.PI*2;
-// Distant unit sphere, rotated in the same XYZ order as the table.
-const skyPoints=new Float32Array(7200*3);
-for(let i=0;i<skyPoints.length;i+=3){
-  const a=((Math.sin(i*76.3)*5347)%1)*Math.PI*2;
-  const y=2*Math.abs(Math.cos(i*52.9)*7261%1)-1,r=Math.sqrt(1-y*y);
-  skyPoints.set([r*Math.cos(a),y,r*Math.sin(a)],i);
-}
 let yaw = -.21;
 let pitch = 0, zoom = 1;
 let exhibit = 3;
@@ -437,7 +430,7 @@ function contactLens(x,y,radius,strength) {
     const stretch=strength*.72*(1-distance*distance)**3;
     return [px+dx*stretch,py+dy*stretch];
   }
-  return {project};
+  return {project,x,y,radius,strength};
 }
 rareSky.set(2,{duration:31,draw(w,h,age,sky) {
   if (!sky.place(w*.21,h*.224)) return;
@@ -669,20 +662,10 @@ function draw(){
       .multiplyScalar(unit);
     lens=contactLens(centerX+anchor.x,centerY-.2*scale-anchor.y,scale*3.15*magnification,strength);
   }
-  const ct=Math.cos(.24+tilt),st=Math.sin(.24+tilt),focal=.59*Math.max(w,h);
-  for(let i=0;i<skyPoints.length;i+=3) {
-    const X=skyPoints[i],Y=skyPoints[i+1],Z=skyPoints[i+2];
-    const depth=Z*cos-X*sin, distance=-(Y*st+depth*ct);
-    if(distance<.36) continue;
-    let x=w*.5+focal*(X*cos+Z*sin)/distance, y=h*.5-focal*(Y*ct-depth*st)/distance;
-    if(x<0 || y<0 || x>w || y>h)continue;
-    if (lens) [x,y]=lens.project(x,y);
-    ctx.fillStyle=i%8?'#47515a':'#939482';
-    ctx.fillRect(x,y,1,1);
-  }
-  if (cover && !reducedMotion.matches) drawCelestialPass({
-    w,h,f:focal,lens,rotation:new THREE.Quaternion().setFromEuler(new THREE.Euler(.24+tilt,angle,0,"XYZ"))
-  },motionTime);
+  const focal=.59*Math.max(w,h);
+  const rotation=new THREE.Quaternion().setFromEuler(new THREE.Euler(.24+tilt,angle,0,"XYZ"));
+  window.galacticSky.draw(ctx,w,h,motionTime,rotation.clone().invert(),focal,1,lens);
+  if (cover && !reducedMotion.matches) drawCelestialPass({w,h,f:focal,lens,rotation},motionTime);
   const bloomY = centerY - 1.9 * scale;
   const bloom = ctx.createRadialGradient(centerX, bloomY, 0, centerX, bloomY, Math.max(1, scale * 6));
   bloom.addColorStop(0, `hsla(${hue},84%,42%,.17)`);
@@ -691,13 +674,6 @@ function draw(){
   ctx.fillRect(0,0,w,h);
   const ring=(x,y,rx,ry,color,angle=0)=>{ctx.beginPath();ctx.ellipse(x,y,rx,ry,angle,0,tau);ctx.strokeStyle=color;ctx.stroke()};
   const ringScale = cyberneticFigure ? cyberneticFigure.sceneScale(w,scale,magnification) : scale;
-  const ringY = cyberneticFigure ? centerY - .2*scale + 7.6*ringScale
-    : h * .88 * (1 - travel) + (centerY + 4 * scale) * travel;
-  for(let i=0;i<64;i++) {
-    const t=i/63;
-    ring(centerX,ringY,(2+t*3.45)*ringScale,(.27+t*.58)*ringScale,
-      'hsla('+(315-315*t)+',93%,57%,'+(.32+.18*charge)+')');
-  }
   let touch;
   if (cyberneticFigure) {
     const reach = 1 - ease(gap / .85);
@@ -743,6 +719,7 @@ function draw(){
   projectVision(epoch);
 }
 let frame=0;
+window.addEventListener("sky-ready",queue);
 function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
 const figureStage = cover?.querySelector(".stage");
 if (figureStage && (isStar || isMagician || isFool || isPriestess || isEmperor)) {
@@ -806,18 +783,18 @@ if (figureStage && (isStar || isMagician || isFool || isPriestess || isEmperor))
   });
 }
 // The cover and archive scroll with the document, independently of the card tray.
-let leftCoverTop = false;
+let leftCoverTop = scrollY > 0;
 function updateScrollCue() {
-  if (!cover || leftCoverTop) return;
+  if (!cover) return;
   const page = document.scrollingElement;
-  const more = page.scrollHeight > page.clientHeight + 32 &&
+  const more = !leftCoverTop && page.scrollHeight > page.clientHeight + 32 &&
     frames.some(section => section.getBoundingClientRect().bottom > page.clientHeight + 32);
   cover.classList.toggle("has-more", more);
 }
 function followScroll() {
-  if (!leftCoverTop && scrollY > 0) {
-    leftCoverTop = true;
-    cover.classList.remove("has-more");
+  if (leftCoverTop !== (scrollY > 0)) {
+    leftCoverTop = scrollY > 0;
+    updateScrollCue();
   }
   const scroll = Math.min(cover.offsetHeight, Math.max(0, scrollY));
   cover.classList.toggle("inside", scroll > cover.offsetHeight * .6);
