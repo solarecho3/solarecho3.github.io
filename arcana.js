@@ -55,7 +55,11 @@
   const url = new URL(location.href);
   // Draw afresh on every visit and reload. Only history traversal restores a card.
   const traversal = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
-  const requested = traversal ? history.state?.figure : undefined;
+  // A direct review link on loopback only. Ordinary visits still draw randomly.
+  const review = ["localhost","127.0.0.1","[::1]"].includes(location.hostname)
+    && /^\d+$/.test(url.searchParams.get("preview") || "");
+  const requested = traversal ? history.state?.figure : review ? Number(url.searchParams.get("preview")) : undefined;
+  if (review) url.searchParams.delete("preview");
   let current = live.includes(requested) ? requested : live[Math.floor(Math.random()*live.length)];
   document.body.dataset.figure = String(current);
   // Keep Back/Forward deterministic even when a random landing is evicted.
@@ -538,4 +542,146 @@
     spine.addEventListener(event,()=>{clearTimeout(dismiss);intro.abort()}, {signal:intro.signal,passive:true});
   }
 
+  // These readings belong to the live scenes. The glyph and physical
+  // quantity already have a home in the spine. Only the text lives here.
+  const readings = {
+    0: [
+      "Watch his leading foot. The ground is still forming.",
+      "Follow the rays from the star. A single light opens into many paths.",
+      "Δx and Δp measure the spreads of position and momentum. Their product cannot fall below half the reduced Planck constant, ℏ.",
+      "Even a perfect measurement leaves limits on what you can know about a particle.",
+      "Choose your next step. How much certainty do you really need?"
+    ],
+    1: [
+      "Watch his fingertip. When it meets the light, look below the table.",
+      "The ripples give away the Magician’s secret. He belongs to the world he measures.",
+      "Each pᵢ is the chance of one outcome. Shannon entropy counts uncertainty in bits. Two equally likely paths give you one bit.",
+      "One true answer can remove it. The same arithmetic works for a signal from space and a whispered reply.",
+      "Ask the question that would change your course."
+    ],
+    2: [
+      "Wait for the blue flash. Look where the light stops.",
+      "The shadows reveal the pillars. The High Priestess reads the unseen through its effects.",
+      "P(x) is your belief before the flash. Multiply by the chance of seeing it if x is true. Divide by the overall chance of the flash. That gives your revised belief, P(x|y).",
+      "A dip in starlight can betray a planet. A pause can betray a feeling.",
+      "Leave room for the next sign to change your mind."
+    ],
+    4: [
+      "Follow the sphere above his palm. Watch for the moment the wheels align.",
+      "The Emperor holds a small heaven in his hand. The land below feels each turn.",
+      "L is angular momentum. Its rate of change equals the external torque, τ. With no net torque, L stays constant.",
+      "A skater draws in her arms and spins faster. A collapsing cloud of gas can do the same as a star forms.",
+      "Trace the wave beyond the throne. How far do the consequences of your decisions travel?"
+    ],
+    17: [
+      "Follow the light through his fingers. Now turn toward the stars.",
+      "The source holds its place in the sky. The water carries its echo.",
+      "In a vacuum, wavelength λ times frequency ν equals the speed of light, c. Double the frequency and the crests draw twice as close.",
+      "Radio waves and visible light both bring news of the past.",
+      "Hold on. What you hope for may already be on its way."
+    ]
+  };
+
+  let stopReading;
+  function transmit(page) {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduced.matches) return;
+    // Reserve the final line breaks so incoming words never shift the pane.
+    const words = [];
+    for (const part of page.querySelectorAll("p,small,.law div")) {
+      const text = part.textContent;
+      part.setAttribute("aria-label",text);
+      part.textContent = "";
+      for (const token of text.match(/\S+\s*/g)) {
+        const span = document.createElement("span");
+        span.textContent = token;
+        span.style.visibility = "hidden";
+        span.setAttribute("aria-hidden","true");
+        part.append(span);
+        words.push(span);
+      }
+    }
+    let next = 0, timer, follow = true, last;
+    const events = new AbortController();
+    const options = {signal:events.signal};
+    function stop() {
+      clearTimeout(timer);
+      last?.classList.remove("receiving-word");
+      events.abort();
+      stopReading = null;
+    }
+    function finish() {
+      for (const word of words) word.style.visibility = "";
+      stop();
+    }
+    function tick() {
+      if (!message.open) return stop();
+      last?.classList.remove("receiving-word");
+      const word = last = words[next++];
+      word.classList.add("receiving-word");
+      word.style.visibility = "";
+      if (follow && word.offsetTop + word.offsetHeight > page.scrollTop + page.clientHeight - 6)
+        page.scrollTop = word.offsetTop + word.offsetHeight - page.clientHeight + 12;
+      if (next === words.length) return stop();
+      timer = setTimeout(tick, /[.!?]$/.test(word.textContent.trim()) ? 175 : 57);
+    }
+    stopReading = stop;
+    page.addEventListener("click",finish,options);
+    page.addEventListener("wheel",()=>follow=false,options);
+    page.addEventListener("touchmove",()=>follow=false,options);
+    page.addEventListener("keydown",e=>{
+      if (e.key===" ") { e.preventDefault(); finish(); }
+      if (/^(Arrow|Page|Home|End)/.test(e.key)) follow=false;
+    },options);
+    reduced.addEventListener("change",finish,options);
+    tick();
+  }
+
+
+  let message;
+  function receive(i) {
+    if (!readings[i]) return;
+    if (!message) {
+      message = document.createElement("dialog");
+      message.id = "arcana-reader";
+      message.setAttribute("aria-labelledby","reading-title");
+      document.body.append(message);
+      message.addEventListener("click",e => {
+        if (e.target.closest("button")) return message.close();
+        if (e.target !== message) return;
+        const box = message.getBoundingClientRect();
+        if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) message.close();
+      });
+      document.addEventListener("figure-change",()=>message.close());
+    }
+    const [ordinal,name] = items[i];
+    const [family,domain,,law] = physics[i];
+    const [opening,scene,math,scale,meaning] = readings[i];
+    message.innerHTML = `
+      <div class="reading-head"><h2 id="reading-title">${ordinal} · ${name}</h2><button aria-label="Close" type="button">×</button></div>
+      <div class="reading" tabindex="0" autofocus role="region" aria-labelledby="reading-title">
+        <p>${opening}</p><p>${scene}</p>
+        <div class="law"><small>${family} / ${domain}</small><div>${law}</div></div>
+        <p>${math}</p><p>${scale}</p><p>${meaning}</p>
+      </div>`;
+    stopReading?.();
+    message.showModal();
+    transmit(message.querySelector(".reading"));
+  }
+  document.addEventListener("keydown",e=>{
+    if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing || e.defaultPrevented ||
+        e.target.isContentEditable || e.target.closest("input,textarea,select,[role=textbox]")) return;
+    if (e.key.toLowerCase() === "i") {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (message?.open) message.close();
+      else receive(current);
+    } else if (message?.open && (e.key === "Escape" || /^[dD1-8]$/.test(e.key))) {
+      e.stopPropagation();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        message.close();
+      }
+    }
+  },true);
 })();
