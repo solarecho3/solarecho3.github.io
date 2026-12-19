@@ -11,7 +11,9 @@ const frames = [...document.querySelectorAll("main > section.manual")];
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const tau = Math.PI*2;
 let yaw = -.21;
-let pitch = 0, zoom = 1;
+// IV opens ten degrees above the former -0.035 radian view.
+const openingPitch = () => isEmperor ? Math.PI / 18 - .035 : 0;
+let pitch = openingPitch(), zoom = 1;
 let exhibit = 3;
 let motionTime = 0;
 const ease = value => {
@@ -591,7 +593,7 @@ function draw(){
   if (isEmperor) {
     if (!window.emperorScene) return;
     const seconds=reducedMotion.matches?3:motionTime;
-    const sun=window.emperorScene.draw(ctx,w,h,seconds,travel,wide,yaw+.21,pitch-.035,emperorStudy,magnification);
+    const sun=window.emperorScene.draw(ctx,w,h,seconds,travel,wide,yaw+.21,pitch,emperorStudy,magnification);
     finishOpening(4);
     if(frames.length) drawLeads(sun.x,sun.y,w,h,sun.flowAge,"#efbf74",sun.scale);
     return;
@@ -777,7 +779,7 @@ if (figureStage && (isStar || isMagician || isFool || isPriestess || isEmperor))
   figureStage.addEventListener("dblclick",e=>{
     if (control(e.target)) return;
     yaw=-.21;
-    pitch=0;
+    pitch=openingPitch();
     zoom=1;
     queue();
   });
@@ -909,7 +911,7 @@ if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor)) {
     isMagician=document.body.dataset.figure==="1";
     const view=views.get(Number(document.body.dataset.figure));
     yaw=view?.yaw ?? -.21;
-    pitch=view?.pitch ?? 0;
+    pitch=view?.pitch ?? openingPitch();
     zoom=view?.zoom ?? 1;
     motionTime=view?.time ?? 0;
     last=null;
