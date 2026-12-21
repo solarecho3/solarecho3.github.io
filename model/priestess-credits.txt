@@ -1,14 +1,12 @@
 II / The High Priestess
+Hyperhuman / Adam Smith
 
-Female Hand by yanix
-https://sketchfab.com/3d-models/female-hand-0144539af191427fb6b8185a17bac675
-CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
-Simplified, mirrored, fitted, rigged and posed with cupped fingers.
+Character created with Humanoit by Avetis Zakharyan
+https://github.com/azakhary/humanoit
+Custom sculpt, seated motion, interlaced diadem, metalwork and orbital scene for Hyperhuman.
 
-Female Foot by yuzutarou
-https://sketchfab.com/3d-models/female-foot-3a96b8bd9a204bcda2eb013c5c85a3a1
-CC BY-NC 4.0  https://creativecommons.org/licenses/by-nc/4.0/
-Simplified, mirrored, resized, fitted and rigged for the seated pose.
+Hyperhuman uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.
+Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.
 
-ICT FaceKit, USC Institute for Creative Technologies (MIT)
-See ICT-LICENSE.txt in this directory.
+You may use the embedded Epic technology only as needed to experience this card.
+All representations, warranties, conditions and liabilities relating to that technology are disclaimed to the fullest extent permitted by law.
