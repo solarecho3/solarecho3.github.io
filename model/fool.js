@@ -53,6 +53,13 @@ vec3 cladding(vec3 pos,vec3 N,vec3 c,float edge,float key,float rim){
  float angle=a;
  float R=(leg?43.:33.)*(lower?.84:1.);
 
+ // Charge travels through existing inlays in body coordinates. A second,
+ // weaker return runs up the far side at a different cadence.
+ float pathY=(leg||arm)?h+(lower?length((arm?elbow:knee)-(arm?shoulder:hip)):0.):285.-y;
+ float lane=pathY*.021+1.41*s+(arm?1.07:leg?2.04:0.);
+ float sweepA=pow(.5+.5*cos(lane-chrono*3.45+.25*sin(1.41*chrono)),6.);
+ float sweepB=pow(.5+.5*cos(lane*.79+chrono*2.16),10.);
+ float current=sweepA+.56*sweepB;
  float u=0.,v=0.,side=0.,joint=0.;
  float cut=0.,stripe=0.,inner=0.,rimline=0.,glow=0.,fasteners=0.,amber=0.;
  float shell=1.,weld=0.,conn=0.;
@@ -98,7 +105,7 @@ vec3 cladding(vec3 pos,vec3 N,vec3 c,float edge,float key,float rim){
   float notch=step(.1,cos(22.*atan(j.y,j.x)));
   cut=mix(cut,ring(j,rad,2.)+ring(j,rad*.41,1.3),mask);
   rimline=mix(rimline,ring(j,rad-3.,.7)+ring(j,rad*.74,.72)+ring(j,rad+2.8,.6),mask);
-  float lit=ring(j,rad*.64,.98)*smoothstep(-.65,.14,cos(3.*atan(j.y,j.x)+.75));
+  float lit=ring(j,rad*.64,.98)*smoothstep(-.65,.14,cos(3.*atan(j.y,j.x)+.75-chrono*(arm?2.12:-1.63)));
   glow=mix(glow,lit+.41*ring(j,rad*.23,.7)+.17*bell2(ir/(rad*.38)),mask);
   amber=mix(amber,notch*ring(j,rad-.4,.77)+bell2(ir/3.3),mask);
   inner=mix(inner,1.-smoothstep(rad*.45,rad*.62,ir),mask);
@@ -146,8 +153,10 @@ vec3 cladding(vec3 pos,vec3 N,vec3 c,float edge,float key,float rim){
  outC+=vec3(.14,.34,.61)*detail*filament*inner;
  outC*=1.-.78*clamp(cut+joint*.85,0.,1.);
  outC+=steel*(rimline+.65*weld+fasteners)*(.31+detail);
- outC+=cyan*(glow*1.29+.43*conn);
- outC+=brass*amber*(.63+detail);
+ outC+=cyan*(glow*(.94+1.62*current)+(.28+.82*current)*conn);
+ outC+=vec3(.28,.78,1.)*(.6*rimline+.2*weld)*current;
+ outC+=vec3(.32,.79,1.)*glow*.58*pow(sweepA,2.);
+ outC+=brass*amber*(.53+detail+.72*sweepB);
  outC+=.32*edge*c;
  float bluegrating=band(cellArc(u*.68+v*.58,5.6),.44)*band(v-126.,44.)*smoothstep(.1,.84,inner);
  outC+=bluegrating*cyan*.42;
@@ -185,7 +194,9 @@ vec3 cladding(vec3 pos,vec3 N,vec3 c,float edge,float key,float rim){
  plateC*=1.-.66*clasp;
  plateC+=steel*(.17+.63*detail)*(band(segment-2.6,.64)+band(d+1.65,.67));
  plateC+=brass*(.24+.4*detail)*(insert+.34*band(d+3.,.6));
- plateC+=cyan*.69*band(d+8.7,1.)*band(segment-6.9,2.65);
+ float relay=pow(.5+.5*cos(rail*.057-chrono*3.7+s),4.);
+ plateC+=cyan*(.48+1.45*relay)*band(d+8.7,1.1)*band(segment-6.9,2.65);
+ plateC+=vec3(.21,.56,.89)*insert*relay;
  plateC+=steel*.18*band(cellArc(rail,3.8),.53)*band(d+10.7,2.);
  outC=mix(outC,plateC,zone*.96);
  outC*=1.-.72*usePlate*min(1.,seam);
@@ -195,14 +206,14 @@ vec3 cladding(vec3 pos,vec3 N,vec3 c,float edge,float key,float rim){
  float brace=mid-18.-.46*(265.-y)+4.*cos(y*.058);
  float under=trunk*smoothstep(198.,218.,y)*(1.-smoothstep(265.,284.,y))*(1.-zone);
  outC=mix(outC,graphite,under*band(brace,5.2));
- outC+=under*(steel*band(abs(brace)-5.2,.71)+brass*.52*band(brace+3.,.6)+cyan*.54*band(brace-2.,.83)*step(.2,fract(y*.057)));
+ outC+=under*(steel*band(abs(brace)-5.2,.71)+brass*.52*band(brace+3.,.6)+cyan*(.49+1.41*current)*band(brace-2.,.83)*step(.2,fract(y*.057)));
  float shield=squared(vec2(P.x-4.,y-267.),vec2(7.,14.),4.);
  outC=mix(outC,graphite+.57*steel*band(shield+1.8,.52)+cyan*.68*band(P.x-4.,.86)*band(y-267.,6.7),1.-smoothstep(-.5,1.,shield));
  // Layer the radial side of each vambrace, leaving both hands exposed.
  if(arm&&lower){
   float leaf=squared(vec2(a*25.+4.*sin(t*4.),dist-64.),vec2(14.-3.*cos(t*6.),29.),6.);
   float guard=1.-smoothstep(-.4,.6,leaf);
-  outC=mix(outC,graphite+steel*.48*band(leaf+2.4,.72)+cyan*.48*band(leaf+6.,.55)*step(.29,fract(h*.081)),guard*.91);
+  outC=mix(outC,graphite+steel*.48*band(leaf+2.4,.72)+cyan*(.41+1.52*current)*band(leaf+6.,.55)*step(.29,fract(h*.081)),guard*.91);
   outC+=brass*.43*band(leaf-1.5,.55);
   shell*=smoothstep(1.,7.,dist);
  }
@@ -511,7 +522,8 @@ const weatherUniforms={
 const stormMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const strikes=Array.from({length:4},()=>new T.Vector4(0,0,0,0))
 const spriteCell=new T.Vector4(0,0,0,0)
-const lightning={...weatherUniforms,cells:{value:strikes},sprite:{value:spriteCell}}
+const paths=Array.from({length:20},()=>new T.Vector3())
+const lightning={...weatherUniforms,paths:{value:paths},cells:{value:strikes},sprite:{value:spriteCell}}
 const front=moonDirection(), east=new T.Vector3().crossVectors(upDirection(),front).normalize()
 const north=new T.Vector3().crossVectors(front,east).normalize()
 function upDirection(){return new T.Vector3(.09,1.,-.22).normalize()}
@@ -545,13 +557,46 @@ function buildDischarge(start,cell,size,power,sprite,tempo){
   for(let j=0;j<count;j++){
    if(j){
     // Return strokes can arrive inside the preceding cloud's afterglow.
-    t+=j>1 && rnd()<.27 ? .63+.45*rnd() : .145+.17*rnd()
-    if(rnd()<.40)i=(i+1+Math.floor(3*rnd()))%4
+    const lag=rnd()
+    t+=lag<.22 ? .024+.044*rnd() : lag<.82 ? .105+.132*rnd() : .34+.55*rnd()
+    if(rnd()<.28)i=(i+1+Math.floor(3*rnd()))%4
    }
    const gain=strength*(j===accent ? .62+.11*rnd():.24+.28*rnd())
-   pockets[i].pulses.push([t,.055+.05*rnd(),.34+.21*rnd(),gain])
+   // Abrupt breakdown, a variable conducting phase, then fast extinction.
+   // A dim scattered tail remains in the cloud after the arc cuts out.
+   const hold=rnd()<.18 ? .093+.145*rnd() : .022+.033*rnd()
+   pockets[i].pulses.push([t,.006+.009*rnd(),.020+.038*rnd(),gain,hold])
    if(gain>strongest){strongest=gain;peak=t;lead=i}
   }
+ }
+ // Build a bent, forked channel in each pocket. The endpoints follow
+ // the curved pressure shell. Use a separate stream for path shape so
+ // geometry never reschedules a pending return stroke or changes the wind.
+ let state=seedWeather^0x75fa1453
+ // A minority of complexes bridge adjacent pressure levels. Keep each
+ // return on its own fixed path, independent of the weather clock.
+ const strata=(state>>>0)/4294967296<.235
+ const twist=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
+ for(let k=0;k<4;k++){
+  const p=pockets[k],N=p.N
+  const heading=(twist()-.5)*(twist()<.78 ? 1.15 : Math.PI)
+  const along=new T.Vector3().crossVectors(axisPole,N).normalize().applyAxisAngle(N,heading)
+  const across=new T.Vector3().crossVectors(N,along)
+  const reach=p.width*(.18+1.55*twist()**.78)
+  const bend=twist()<.5?-1:1
+  const level=(k+lead)%4
+  const depth=strata?[.923,.969,.943,.977][level]+.004*twist():.947+.010*twist()
+  const point=(x,y)=>N.clone().addScaledVector(along,x*reach).addScaledVector(across,y*reach*bend)
+    .normalize().multiplyScalar(depth+.011*(twist()-.5))
+  p.path=[point(-1,-.05),point(-.37,.07+.17*twist()),point(.26,-.04-.18*twist()),
+          point(1,.11*twist()),point(.43,.30+.25*twist())]
+  if(strata){
+    // A cooler return reaches a separate layer off the main channel.
+    p.path[4].setLength(depth>.957?.938:.974)
+    p.path[3].setLength(depth>.957?.956:.930)
+    if(depth>.960)for(const stroke of p.pulses)stroke[3]*=.69
+  }
+  p.width*=.46+.60*twist()
  }
  return {start,cell,size,pockets,peak,lead,power,sprite,tempo,span:(t+1.6)*tempo}
 }
@@ -572,15 +617,18 @@ function lightningAt(time){
  for(let i=0;i<pockets.length;i++){
   const {N,width,pulses}=pockets[i]
   let energy=0
-  for(const [crest,rise,fall,gain] of pulses){
+  for(const [crest,rise,fall,gain,hold] of pulses){
    const d=age-crest
-   if(d < -2.8*rise || d > 2.8*fall)continue
-   const phase=d/(d<0?rise:fall)
-   energy+=gain*Math.exp(-phase*phase)
+   if(d < -rise || d > hold+.42)continue
+   const ageAfter=Math.max(0,d-hold)
+   const u=Math.min(1,Math.max(0,1+d/rise))
+   const flash=.92*Math.exp(-ageAfter/fall)+.08*Math.exp(-ageAfter/.135)
+   energy+=gain*u*u*(3-2*u)*flash
   }
   if(energy<.001)continue
   const emission=power*energy
   total+=energy
+  for(let j=0;j<5;j++)paths[5*i+j].copy(pockets[i].path[j])
   strikes[i].set(N.x*width,N.y*width,N.z*width,emission)
   frontU.w=size
  }
@@ -740,6 +788,7 @@ const moon=new T.Mesh(globe,new T.ShaderMaterial({
 #ifdef VOLUME
  uniform highp sampler3D fogField;
  uniform vec4 frontCell;
+ uniform vec3 paths[20];
  uniform float fieldClock;
  uniform int raySteps;
  uniform sampler2D airMap;
@@ -795,6 +844,11 @@ const moon=new T.Mesh(globe,new T.ShaderMaterial({
    return (1.-smoothstep(.06,.55,solar))*dark+(silver-shadow)*solar;
  }
 
+ // Nearest point on a buried channel, in planet coordinates.
+ vec3 channel(vec3 samplePos,vec3 a,vec3 b){
+   vec3 v=b-a,r=a-samplePos;
+   return r+v*clamp(-dot(v,r)/max(dot(v,v),1.e-8),0.,1.);
+ }
  vec3 stormRadiance(vec3 n,vec3 view,vec3 wind,float solar){
    if(frontCell.w<.001)return vec3(0.);
    vec3 pole=frontCell.xyz;
@@ -815,11 +869,6 @@ const moon=new T.Mesh(globe,new T.ShaderMaterial({
    mat3 tangent=transpose(mat3(e,cross(pole,e),pole));
    vec3 q=tangent*delta;
    vec3 direction=tangent*view;
-   vec3 lights[4];
-   for(int k=0;k<4;k++){
-     vec4 s=cells[k];
-     lights[k]=tangent*(s.xyz*(.955-.005*(1.+sin(s.z*196.+s.x*86.)))/max(length(s.xyz),.0001)-pole);
-   }
    float ds=(stop-start)/float(raySteps);
    vec3 throughput=vec3(1.), glow=vec3(0.);
    vec3 extinction=vec3(84.,74.,61.);
@@ -837,26 +886,38 @@ const moon=new T.Mesh(globe,new T.ShaderMaterial({
      vec3 scattered=vec3(0.);
      for(int j=0;j<4;j++){
        if(cells[j].w<=0.)continue;
-       vec3 src=lights[j]-P;
+       int k=5*j;
+       vec3 ray=channel(W,paths[k],paths[k+1]);
+       vec3 mid=channel(W,paths[k+1],paths[k+2]);
+       vec3 tip=channel(W,paths[k+2],paths[k+3]);
+       vec3 fork=channel(W,paths[k+1],paths[k+4]);
+       if(dot(mid,mid)<dot(ray,ray))ray=mid;
+       if(dot(tip,tip)<dot(ray,ray))ray=tip;
+       float taper=1.;
+       if(dot(fork,fork)<dot(ray,ray)){
+         taper=mix(1.,.51,smoothstep(0.,.0015,dot(ray,ray)-dot(fork,fork)));
+         ray=fork;
+       }
+       vec3 src=tangent*ray;
        float distanceToFlash=length(src);
        // Intervening banks cast shadows through the cloud, including the
        // near-side ceiling between the observer and individual source.
-       vec3 incident=transpose(tangent)*src;
+       vec3 incident=ray;
        float shadow=cloudMass(W+incident*.17,false)+cloudMass(W+incident*.48,false);
        if(raySteps>12)shadow+=cloudMass(W+incident*.78,false);
        shadow*=distanceToFlash*(raySteps>12?.333333:.5);
        vec3 transmission=exp(-extinction*shadow*.56);
        vec3 to=src*vec3(.81,1.31,1.);
-       float spread=length(cells[j].xyz)*.34+.018;
+       float spread=length(cells[j].xyz)*.325+.006;
        float falloff=1./(1.+dot(to,to)/(spread*spread));
-       float excitation=cells[j].w*falloff;
+       float excitation=cells[j].w*falloff*taper;
        float plasma=excitation*falloff*exp(-abs(to.z)*49.);
        float costheta=-dot(src,direction)/max(.0001,distanceToFlash);
        float phase=.6+.17/pow(max(.18,1.25-costheta),1.5);
        // Wide, softer multiple-scattering approximation, with the bright
        // inner single-scattering layer transmitted through real optical depth.
        vec3 single=transmission*phase*excitation*8.3;
-       vec3 broad=src*vec3(.65,1.95,1.);
+       vec3 broad=src*vec3(.91,1.85,1.);
        vec3 diffuse=exp(-shadow*12.)*vec3(.49,.56,.94)*cells[j].w/(1.+dot(broad,broad)*100.);
        // Near-side ice scatters a dim return from higher clouds.
        diffuse+=vec3(.055,.1,.17)*exp(-dot(broad,broad)*48.)*cells[j].w;
@@ -909,9 +970,15 @@ const moon=new T.Mesh(globe,new T.ShaderMaterial({
    vec3 color=vec3(.002,.004,.012)+gas*(.021+vec3(1.08,1.21,1.31)*day);
    color+=vec3(.065,.27,.55)*limb*(.066+.51*day);
 #ifdef VOLUME
-   color+=twilight(N,day)+stormRadiance(N,normalize(viewRay),axis,day);
+   color+=twilight(N,day);
 #endif
 
+   // Suppress unlit vapour independently of the crescent and discharges.
+   vec3 night=vec3(.0006,.0004,.002)+color*vec3(.43,.23,.46);
+   color=mix(night,color,smoothstep(-.27,.012,sun));
+#ifdef VOLUME
+   color+=stormRadiance(N,normalize(viewRay),axis,day);
+#endif
    gl_FragColor=vec4(color,1.);
  }`}))
 // Thin optical shell. The tangent altitude controls the column of gas
