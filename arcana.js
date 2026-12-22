@@ -6,7 +6,7 @@
     ["II", "The High Priestess", "M5 6V34M9 6V34M31 6V34M35 6V34M24 10A11 11 0 1 0 24 30A15 15 0 0 1 24 10Z","first-light-study.png","?figure=2#top"],
     ["III", "The Empress", "M20 37V17M20 26Q4 25 5 10Q20 10 20 26ZM20 31Q36 29 35 15Q20 15 20 31ZM20 17L15 10L20 3L25 10Z","empress-study.png?v=watershed03-sky","?figure=3#top"],
     ["IV", "The Emperor", "M6 34V15L20 5L34 15V34ZM6 15H34M11 18V30M17 18V30M23 18V30M29 18V30M4 34H36", "emperor-study.png?v=plate2"],
-    ["V", "The Hierophant", "M20 3V37M14 9H26M10 15H30M6 21H34M6 26L20 34L34 26M6 31L16 37M34 31L24 37","resonance-study.png","?figure=5#top"],
+    ["V", "The Hierophant", "M20 3V37M14 9H26M10 15H30M6 21H34M6 26L20 34L34 26M6 31L16 37M34 31L24 37"],
     ["VI", "The Lovers", "M26 20A11 11 0 1 0 4 20A11 11 0 1 0 26 20M36 20A11 11 0 1 0 14 20A11 11 0 1 0 36 20M20 5V35"],
     ["VII", "The Chariot", "M4 32L20 5L36 32L20 24ZM11 34L20 29L29 34M20 5V24M3 20L10 8M37 20L30 8"],
     ["VIII", "Strength", "M3 20H9L13 13L17 29L22 6L27 25L31 20H37M7 11Q20 -3 33 11M7 29Q20 43 33 29"],
@@ -71,7 +71,6 @@
     0: ["model/fool-data.js","model/fool.js?v=sky2"],
     1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=waves1"],
     2: ["model/films.js?v=1"],
-    5: ["model/films.js?v=1"],
     3: ["model/empress.js?v=watershed03-sky"],
     4: ["model/emperor-data.js?v=hands14","model/emperor.js?v=sky1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=sky1"]
