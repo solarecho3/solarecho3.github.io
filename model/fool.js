@@ -528,28 +528,32 @@ function buildDischarge(start,cell,size,power,sprite,tempo){
   const N=cell.clone().addScaledVector(tangent,r*Math.cos(a)).addScaledVector(localNorth,.62*r*Math.sin(a)).normalize()
   return {N,width:size*(.72+.25*rnd()),pulses:[]}
  })
- const peak=1.55+1.26*rnd(),lead=Math.floor(4*rnd())
- function burst(i,t,amp){
-  const count=1+Number(rnd()<.71)+Number(rnd()<.28)
+ // One event normally lights a single storm complex 3–7 times. Rare
+ // sustained storms recharge in successive groups of prime length.
+ const roll=rnd()
+ const groups=roll<.05 ? [rnd()<.4?1:2] :
+  roll<.95 ? [3+Math.floor(5*rnd())] :
+  [3,5,7,11,13].slice(0,3+Math.floor(3*rnd()))
+ let t=.28+.37*rnd(),i=Math.floor(4*rnd()),lead=i,peak=t,strongest=0
+ for(let g=0;g<groups.length;g++){
+  if(g){
+   t+=1.34+1.52*rnd()
+   i=(i+1+Math.floor(3*rnd()))%4
+  }
+  const count=groups[g],accent=Math.floor(rnd()*count)
+  const strength=(g ? .68+.32*rnd():1)*(.86+.14*rnd())
   for(let j=0;j<count;j++){
-   if(j)t+=.22+.26*rnd()
-   const gain=amp*(j===0?1:.31+.59*rnd())
-   pockets[i].pulses.push([t,.034+.05*rnd(),.075+.12*rnd(),gain])
+   if(j){
+    // Return strokes can arrive inside the preceding cloud's afterglow.
+    t+=j>1 && rnd()<.27 ? .63+.45*rnd() : .145+.17*rnd()
+    if(rnd()<.40)i=(i+1+Math.floor(3*rnd()))%4
+   }
+   const gain=strength*(j===accent ? .62+.11*rnd():.24+.28*rnd())
+   pockets[i].pulses.push([t,.055+.05*rnd(),.34+.21*rnd(),gain])
+   if(gain>strongest){strongest=gain;peak=t;lead=i}
   }
  }
- burst((lead+2)%4,.28+.48*rnd(),.30+.33*rnd())
- burst(lead,peak,1.06+.20*rnd())
- let i=lead
- for(let t=peak;t<9.1;t+=.95+1.46*rnd()){
-  if(t>peak){
-   i=(i+1+Math.floor(rnd()*3))%4
-   burst(i,t,.37+.61*rnd())
-  }
-  // Independent breakdown in a neighbouring pocket can coincide with
-  // the first. It has its own light path, including its own extinction.
-  if(rnd()<.43)burst((i+(rnd()<.5?1:3))%4,t+.23*rnd()-.075,.36+.41*rnd())
- }
- return {start,cell,size,pockets,peak,lead,power,sprite,tempo,span:10.5*tempo}
+ return {start,cell,size,pockets,peak,lead,power,sprite,tempo,span:(t+1.6)*tempo}
 }
 function lightningAt(time){
  for(const v of strikes)v.w=0
@@ -564,6 +568,7 @@ function lightningAt(time){
  if(!event||time<=event.start||time>=event.start+event.span)return
  const {cell,size,pockets,power,tempo,peak,lead}=event
  const age=(time-event.start)/tempo
+ let total=0
  for(let i=0;i<pockets.length;i++){
   const {N,width,pulses}=pockets[i]
   let energy=0
@@ -574,15 +579,22 @@ function lightningAt(time){
    energy+=gain*Math.exp(-phase*phase)
   }
   if(energy<.001)continue
-  const emission=power*Math.min(1.28,energy)
+  const emission=power*energy
+  total+=energy
   strikes[i].set(N.x*width,N.y*width,N.z*width,emission)
   frontU.w=size
+ }
+ // Limit the whole complex together so overlapping pockets can build
+ // in brightness without producing a foreground-white flash.
+ if(total>.74){
+  const scale=(.74+.20*(1-Math.exp(-5*(total-.74))))/total
+  for(const v of strikes)v.w*=scale
  }
  if(frontU.w)frontU.set(cell.x,cell.y,cell.z,size)
  if(event.sprite){
   const N=pockets[lead].N
   const plume=Math.exp(-(((age-peak-.13)/.22)**2))
-  spriteCell.set(N.x,N.y,N.z,plume*power)
+  spriteCell.set(N.x,N.y,N.z,plume*power*.64)
  }
 }
 
