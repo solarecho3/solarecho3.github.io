@@ -1,4 +1,4 @@
-// III · The Empress — Watershed
+// III Â· The Empress â€” Watershed
 ;(()=>{
 "use strict"
 
@@ -76,10 +76,72 @@ class World extends T.Scene{
   return this
  }
 }
+// Integrate the diadem into 14 short arc lights and the six central jewels.
+// Keep source locations in relief space. Only the specular response follows the eye.
+const banks=14
+const ruby=new T.Vector4()
+uniforms.ruby={value:ruby}
+const crown=Array.from({length:banks+1},()=>new T.Vector4())
+const emitters=[],jewels=[]
+uniforms.crown={value:crown}
+function illuminate(t){
+ for(let k=0;k<banks;k++){
+  let x=0,y=0,z=0,total=0
+  for(let j=15*k;j<15*(k+1);j++){
+   const {position,phase,length}=emitters[j]
+   const q=sin(phase-2.2*t)
+   const pulse=.58+.45*q*q+2.1*pow(.5+.5*q,18)
+   // Weight bright crests more heavily so their motion survives averaging.
+   const energy=length*(.26*pulse+.44*pulse*pulse)
+   x+=position[0]*energy;y+=position[1]*energy;z+=position[2]*energy
+   total+=energy
+  }
+  crown[k].set(x/total,y/total,z/total,total/480)
+ }
+ let watts=0,y=0,z=0,r=0,ry=0,rz=0
+ for(const j of jewels){
+  const energy=.82+.18*sin(j.phase+t*(1.05+j.phase%2.1))
+  const heat=.82+.18*sin(j.redPhase+t*(1.05+j.redPhase%2.1))
+  const power=heat**5
+  r+=power;ry+=j.y*power;rz+=j.z*power
+  watts+=energy;y+=j.y*energy;z+=j.z*energy
+ }
+ ruby.set(0,ry/r,rz/r,r/3)
+ crown[banks].set(0,y/watts,z/watts,watts/6)
+}
 function skin(type){
  let m=mat(`varying vec3 p,n;void main(){p=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  clock+`
  varying vec3 p,n;
+ uniform vec4 ruby;
+ uniform vec4 crown[${banks+1}];
+ vec3 bounce(vec3 P,vec3 N,vec3 V,float wire){
+   float reach=1.-smoothstep(.66,1.,length((P.xz-vec2(0.,-49.))/vec2(87.,119.)));
+   if(reach<=0.)return vec3(0.);
+   vec3 flux=vec3(0.);
+   for(int i=0;i<${banks+1};i++){
+     vec3 delta=crown[i].xyz-P;
+     float d2=max(.01,dot(delta,delta));
+     vec3 L=delta*inversesqrt(d2);
+     float cosine=dot(N,L);
+     float direct=max(0.,cosine);
+     float soft=max(0.,.17+.83*cosine);
+     float gloss=max(0.,dot(reflect(-L,N),V));
+     float shine=direct*pow(gloss,14.);
+     float attenuation=420./(420.+d2);
+     vec3 spectrum=i==${banks}?vec3(.43,.155,.048):vec3(.04,.124,.335);
+     flux+=spectrum*crown[i].w*attenuation*(soft*(.66+.56*wire)+1.8*shine);
+   }
+   // Warm axial reflection follows the six actual ruby points independently.
+   vec3 R=ruby.xyz-P;
+   float d=dot(R,R);
+   vec3 Lr=normalize(R);
+   float incidence=max(dot(N,Lr),0.);
+   float spec=pow(max(dot(reflect(-Lr,N),V),0.),13.);
+   float facet=exp(-.0016*P.x*P.x);
+   flux+=vec3(.94,.026,.009)*ruby.w*facet*(920./(920.+d))*incidence*(.95+.42*wire+1.16*spec);
+   return reach*flux/(1.+1.65*flux);
+ }
  float grid(vec2 uv){
    vec2 w=max(fwidth(uv),vec2(.0001)),d=abs(fract(uv-.5)-.5)/w;
    vec2 l=(1.-smoothstep(vec2(.04),vec2(.73),d))*(1.-smoothstep(vec2(.25),vec2(.75),w));
@@ -140,6 +202,7 @@ function skin(type){
     color+=vec3(.72,.028,.006)*exp(-.085*abs(abs(p.x)-34.)-.22*abs(p.z+10.));
     color+=(.24+.76*lobe)*vec3(.034,.133,.53)*pow(max(0.,dot(N,normalize(V+vec3(.025,-.29,.85)*mat3(viewMatrix)))),26.)*(1.-smoothstep(41.,99.,length(p.xz)));color*=.7+.3*smoothstep(25.,85.,p.y);
 
+    color+=bounce(p,N,V,wires);
     // A hierarchy of fine wires resolves as the landscape recedes. Every
     // coordinate is fixed to the same world-space chart as the river bed.
     vec2 chart=p.xz;
@@ -1042,7 +1105,9 @@ function watershed(buffer){
   let a=(i/209-.5)*2.92,x=56*sin(a),z=-31-36*cos(a)+rand()*5,y=height(x,z)
   let len=(9+rand()**2*56)*(1-.39*abs(a))
   let ray=t=>[x+t*len*.63*sin(a),y+t*len,z-t*len*.23]
-  W.line(ray,2,i%3?ice:gold,.36,2.2,i*.1,5)
+  const phase=i*.1,span=5,mid=.62
+  emitters.push({position:ray(mid),phase:phase+mid*span,length:len})
+  W.line(ray,2,i%3?ice:gold,.36,2.2,phase,span)
   W.star(ray(1),i%7?blue:gold,1+rand()*.77,2.1)
   W.star(ray(1),ice,.66,3)
   for(let j=0;j<22;j++){
@@ -1055,6 +1120,7 @@ function watershed(buffer){
   let y=top+3+j*12,z=-67-j*3.1
   W.cluster([0,y,z],3.8,65,gold,.8)
   W.star([0,y,z],red,9,.9);W.star([0,y,z],gold,4.5,3.2)
+  jewels.push({y,z,redPhase:W.sd[W.sd.length-5],phase:W.sd[W.sd.length-2]})
   for(let k=0;k<8;k++)W.path([[0,y+4,z],move(circle(3,y,k*PI/4),0,0,z),[0,y-3,z]],6,pearl,.84)
  }
  // A scattering of lights continues down the outer relief. Seeded only
@@ -1140,6 +1206,7 @@ function draw(ctx,w,h,seconds,travel,wide,angle,pitch,zoom,still=false){
  world.seasonal(time);uniforms.hydroPhase.value=time
  uniforms.time.value=time
  uniforms.tide.value=seconds
+ illuminate(seconds)
  uniforms.pixels.value=H/860
  window.galacticSky.draw(ctx,w,h,seconds,skyView.multiplyQuaternions(skyFrame,camera.quaternion))
  renderer.render(world,camera)
