@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Hyperhuman · Screening room</title><link rel=icon href=icon.svg>
+<style>
+@font-face{font-family:mono;src:url(mono.woff)}
+:root{color-scheme:dark;--gold:#dbb47e;--rule:1px solid #333538;--ink:#eee9df}
+*{box-sizing:border-box}body{margin:auto;background:#0a0c0f;color:var(--ink);max-width:1680px;padding:0 4vw 24px;font:14px/1.5 mono,monospace}header,.bar,nav,main,.switch{display:flex;align-items:center}header{height:72px;border-bottom:var(--rule);justify-content:space-between}header,small,button,a,select{letter-spacing:.08em;text-transform:uppercase;font:normal 12px/1.4 mono,monospace}
+header img{height:32px;margin-right:14px;vertical-align:middle}a,button,select{cursor:pointer;text-decoration:none;background:none;border:none;color:#a7b3c2;padding:10px 0}button:hover,a:hover,button[aria-pressed=true],a[aria-current=page],small{color:var(--gold)}select{background:#10151b;padding:10px 6px;color:var(--ink);max-width:100%;border:var(--rule)}
+nav,.switch{gap:clamp(12px,2.2vw,36px)}main{align-items:stretch;gap:4%;margin-top:26px}
+aside{width:224px;flex:none}aside a{display:flex;align-items:baseline;border-bottom:var(--rule);padding:15px 0;font:21px/1.2 Georgia;letter-spacing:0;text-transform:none}
+aside a[aria-current=page]:after{content:"◆";margin-left:auto;font-size:10px}aside span{font:13px mono;width:36px;color:var(--gold)}aside small{display:block;margin-bottom:14px;letter-spacing:.15em}
+article{flex:1;min-width:0}h1{font:normal clamp(26px,3vw,48px)/1.05 Georgia;margin:8px 0 14px;letter-spacing:-.03em}h1 i{font-size:.74em;color:#9a9da6;font-weight:normal}
+.bar{justify-content:space-between;gap:12px;flex-wrap:wrap}.switch{flex-wrap:wrap;row-gap:0}
+figure{margin:0;display:grid;place-items:center;background:#020305}video,figure img{width:100%;height:min(66dvh,70vw);display:block;object-fit:contain}figure a{width:100%;padding:0}figure img{cursor:zoom-in}
+#info{font-size:13px;color:#a3b4c5}#book{margin:40px auto;max-width:980px}#book h1{font-size:clamp(36px,5vw,68px);margin:30px 0 16px}#book p{font:normal clamp(19px,2.1vw,28px)/1.45 Georgia;max-width:38em;margin:20px 0 32px}#book p:last-of-type{color:#c3cbd4}#book button{border:var(--rule);padding:11px 16px}#book .bar{padding:14px 0;border-top:var(--rule)}#book .bar:first-child{border:none;padding:0}#book button:disabled{opacity:.3;cursor:default}.minor{color:#8995a1;font-size:12px;margin-top:32px;line-height:1.55} [hidden]{display:none!important}
+@media(max-width:840px){body{padding:0 14px 20px}header{height:54px}header b{font-size:0}main{display:block;margin-top:0}aside{width:auto;display:flex;overflow:auto;gap:22px;margin:0 0 18px}aside small{display:none}aside a{white-space:nowrap;font-size:15px;padding:13px 0;gap:6px}aside span{width:auto}aside a[aria-current=page]:after{display:none}video,figure img{height:56dvh}#book{margin:22px auto}#info{margin-top:6px}#book .bar{gap:7px}#book button{padding:10px 8px}.switch{gap:0 14px}}
+header nav{gap:clamp(9px,1.6vw,22px)}header nav a{font-family:'Segoe UI',Arial,sans-serif;text-transform:none;letter-spacing:normal;font-size:14px;white-space:nowrap}
+@media(max-width:840px){header{display:block;height:auto;padding:8px 0}header b{font-size:13px}header b img{height:24px}header nav{justify-content:space-between;gap:6px;margin-top:6px}header nav a{font-size:12px}}
+@media(max-width:460px){header nav{display:grid;grid-template-columns:repeat(3,1fr);gap:0;text-align:center}header nav a{padding:6px 0}}
+@media(min-width:841px){aside{max-height:calc(100dvh - 128px);overflow-y:auto;scrollbar-width:thin}aside a{font-size:18px;padding:11px 0}}
+#book select{min-width:0;max-width:100%}#book .bar{flex-wrap:wrap;gap:10px}#math{border-top:var(--rule);padding:27px 0 24px;color:#c3cbd4}#formula{font:clamp(23px,3vw,36px)/1.35 "Cambria Math","Segoe UI Symbol",serif;color:#efd3a3;overflow-wrap:anywhere;margin:12px 0}#meaning,#translation{max-width:42em;font:clamp(17px,1.7vw,23px)/1.5 Georgia,serif;margin:10px 0 24px}#translation{color:#d9e7f3}#math small{letter-spacing:.1em}#book button{white-space:nowrap}@media(max-width:480px){#book .bar button{font-size:13px;padding:10px 7px}}
+</style>
+<header><a class="brand" href="/" style="color:inherit;padding:0"><b><img src=icon.svg alt=""> HYPERHUMAN</b></a><nav><a href="#fork" id=room>Motion</a><a href="#0" id=brief>Art briefs</a><a href="" id=archive>Archive ↗</a></nav></header>
+<main><aside><small>PRIVATE SCREENING</small></aside><article>
+<small id=label></small><div class=bar><h1></h1><div class=switch></div></div>
+<figure></figure>
+<div class=bar><span id=info></span><a id=open target=_blank rel=noopener></a></div></article></main>
+<section id=book hidden>
+<div class=bar><select aria-label="Choose a character"></select><a href="Character-Briefs.md" download>All 22 ↓</a></div>
+<h1></h1><small id=theme></small><p></p><small>The image</small><p></p>
+<section id=math><small>The mathematics</small><div id=formula></div><div id=meaning></div><small>In motion</small><div id=translation></div><button id=copyMath>Copy math brief</button></section>
+<div class=bar><button id=prev>← Previous</button><button id=copy>Copy art brief</button><button id=next>Next →</button></div>
+<div class=minor>The deck sets the physics. Casting, narrative and imagery are open for exploration. Compose a square with the decisive gesture inside a vertical crop. Leave lettering to the deck.</div>
+</section>
+<script src="briefs.js?v=22"></script>
+
+<script src="studio.js"></script>
+<script>
+const $=s=>document.querySelector(s),rows=[["distant","0","Deep Thunder","The Fool",["plates/2647e8172d71a70131.mp4",""],"A charge travels through a moving weather system. The vertical extent of the cloud scatters the light."],["syzygy","IV","Aurum","The Emperor",["plates/8f1b8baaaa1831fadb.mp4",""],"The ring counts down to a conjunction. Follow the light across his skin."],["returns","0","Return strokes","The Fool",["plates/92a53dc34197623108.mp4",""],"Within the long thunder, watch the small flicker at 4.7 seconds."],["instrument","IV","Instrument","The Emperor",["plates/7a8cbf64cf907a4087.mp4",""],"Gilt marks on the metal catch the light as the great dial aligns."],["tide","III","Undertow","The Empress",["plates/06ebacb01286547825.mp4",""],"Deepening water slows against the outer banks and turns back on itself."],["filament","V","Filament","The Hierophant",["plates/95299486098f8d262a.mp4",""],"Brocade and filaments carry the transmission through three witnesses."],["circuit","0","Circuit","The Fool",["plates/830d734fe7ef33f59e.mp4",""],"Thin ceramic shells over the original figure. Watch the joints as the camera turns."],["circuit2","0","Circuit II","The Fool",["plates/8b882bc157a1c9aa82.mp4",""],"A segmented collar wraps into the shoulders. Inset forearm guards and a low belt follow the stride."],["pockets","0","Deep Thunder · Pockets","The Fool",["plates/e5f628c7b7d3bf6480.mp4",""],"A cloud flashes twice in place. Independent strikes sometimes illuminate the same bank."],["sidereal","IV","Sidereal Ink","The Emperor",["plates/f8240df7cea8561482.mp4",""],"The celestial dial turns twice as the markings on his body complete one slow cycle."],["inkdetail","IV","Sidereal Ink · Detail","The Emperor",["plates/c8612ddcbfe23a9cbe.mp4",""],"Watch the counter-rotating marks travel across the chest and curl around the knees."],["regalia","IV","Regalia","The Emperor",["plates/b4155ad4f8bca06c12.mp4",""],"The shoulder counts lunar phases. The two knees carry a wind rose and an eclipse predictor."],["regalia-detail","IV","Regalia · Detail","The Emperor",["plates/aca9be5227fc534159.mp4",""],"Follow the sky atlas, the cuff and fourteen separate instruments through one slow passage."],["attention","V","Attention","The Hierophant",["plates/8876122d4f972430aa.mp4",""],"The listeners look up in stillness. Only the Hierophant moves among the figures."],["carrier","V","Carrier","The Hierophant",["plates/266c58fb3f14c8d4c3.mp4",""],"A single wave passes through the room, slowly changing pitch. The three listeners remain still."],["iridescence","V","Iridescence","The Hierophant",["plates/cc195342fc02b7a6d7.mp4",""],"Color branches through the woven robes. Two faint bands of scanlines pass behind the figures as the signal carries across the room."],["silk2","V","Iridescence II","The Hierophant",["plates/b8d79f8d14a7393e13.mp4",""],"A stronger gleam follows the original embroidered paths."],["arc-light","0","Arc light","The Fool",["plates/7886b2d0a5b8327d5f.mp4",""],"Watch the dark hemisphere. Forked light catches in the clouds in short, unequal bursts."],["concord","V","Concord","The Hierophant",["plates/a0f7440484c819894b.mp4",""],"The open hand invites attention. Listen with the three witnesses as the light travels through their robes."],["witness","V","Witness","The Hierophant",["plates/16cc2206255306fb71.mp4",""],"A bare head and an open palm. A softer current passes through three robes."],["bishop","V","Bishop","The Hierophant",["plates/0bfb3db5dc064bea09.mp4",""],"The original figure returns. A soft current moves across the robes beneath a slowly shifting planet."],["within","0","Within","The Fool",["plates/732d67024f5b321134.mp4",""],"A storm gathers inside the gas giant."],["bank","0","Cloud bank","The Fool",["plates/ff918271a271bb3194.mp4",""],"Watch one cloud mass carry a charge through successive flashes."],["fork","I","The Fork","The Magician",["plates/b91f903f8f570cd79f.mp4","plates/bb56a16db55c092032.mp4"],"The instant a gesture selects one possibility."],["zero","I","Phase Zero","The Magician",["plates/0459d084756231c694.mp4","plates/90f071fb7bf25823e8.mp4"],"Follow the field between the two hands."],["register","I","Registration","The Magician",["plates/4a2673cd3fc43e114e.mp4","plates/44f72ef85fd8f1274f.mp4"],"Watch the fine lines resolve at the fingertips."],["light","II","First Light","The High Priestess",["plates/ee9c4fa577a3c41c14.mp4","plates/c07730d92d509ab65d.mp4"],"Occultation, contact and a returning wave."],["pulsar","II","Cold Pulsar","The High Priestess",["plates/bc8c98d19e085aab92.mp4","plates/af9fd0d86b360dd962.mp4"],"First volume study. For the new shader version, see Live."],["ink","V","Resonance · Ink","The Hierophant",["plates/334d3793344029d425.mp4",""],"An independent drawing with keyed gestures, wave and light."],["resonance","V","Resonance · Retired","The Hierophant",["plates/01afbe0abefc7cdb0a.mp4",""],"The staff sounds. The three acolytes answer."]]
+let mode=matchMedia('(orientation: portrait)').matches?1:0,panel=0
+
+const featured=['bishop','witness','concord','arc-light','silk2','iridescence','carrier','regalia','regalia-detail','attention','circuit2','pockets','sidereal','inkdetail','circuit','returns','tide','instrument','filament']
+rows.sort((a,b)=>(featured.includes(a[0])?featured.indexOf(a[0]):featured.length)-(featured.includes(b[0])?featured.indexOf(b[0]):featured.length))
+for(let [key,n,title] of rows)$('aside').insertAdjacentHTML('beforeend','<a href="#'+key+'"><span>'+n+'</span>'+title+'</a>')
+for(let [n,title] of bios)$('select').add(new Option(n+'   '+title,n))
+$('select').onchange=e=>location.hash=e.target.value
+function view(){
+const id=location.hash.slice(1),i=bios.findIndex(b=>b[0]===id),row=rows.find(r=>r[0]===id)||rows[0]
+$('main').hidden=i>=0;$('#book').hidden=i<0
+if($('video'))$('video').pause();$('figure iframe')?.remove()
+$('#room').setAttribute('aria-current',i<0?'page':'false')
+$('#brief').setAttribute('aria-current',i>=0?'page':'false')
+if(i>=0){
+ let [n,title,physics,story,art,formula,meaning,motion]=bios[i]
+ window.scrollTo(0,0)
+ $('#formula').textContent=formula;$('#meaning').textContent=meaning;$('#translation').textContent=motion
+ const btn=$('#copyMath')
+ btn.textContent='Copy math brief'
+ btn.onclick=async()=>{try{await navigator.clipboard.writeText([n+' · '+title,physics,formula,meaning,'In motion',motion].join('\n\n'));btn.textContent='Copied ✓'}catch{let r=document.createRange();r.setStartBefore($('#formula'));r.setEndAfter($('#translation'));getSelection().removeAllRanges();getSelection().addRange(r);btn.textContent='Text selected'}}
+ $('#brief').href='#'+n;$('select').value=n;$('#book h1').textContent=title;$('#theme').textContent=n+'   /   '+physics
+ $('#book p').textContent=story;$('#book p:last-of-type').textContent=art
+ $('#prev').disabled=i===0;$('#next').disabled=i===bios.length-1
+ $('#prev').onclick=()=>location.hash=bios[i-1][0];$('#next').onclick=()=>location.hash=bios[i+1][0]
+ $('#copy').textContent='Copy art brief'
+ $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText([title,physics,story,art,$('.minor').textContent.split('exploration. ')[1]].join('\n\n'));$('#copy').textContent='Copied ✓'}catch{let r=document.createRange();r.setStartBefore($('#book h1'));r.setEndAfter($('#book p:last-of-type'));getSelection().removeAllRanges();getSelection().addRange(r);$('#copy').textContent='Text selected'}}
+ scrollTo(0,0);return
+}
+let [key,n,title,name,file,note]=row,king=false,v=!file[1]
+$('#room').href='#'+key
+for(let link of document.querySelectorAll('aside a')){link.setAttribute('aria-current',link.hash==='#'+key?'page':'false');if(link.hash==='#'+key&&innerWidth<=840)link.scrollIntoView({block:'nearest',inline:'nearest'})}
+$('#label').textContent=n+'   /   '+name;$('article h1').textContent=title;$('#info').textContent=note
+$('.switch').replaceChildren()
+let choices=king?['Desktop','Phone','Six realms','Armor']:v?[]:['Wide','Phone']
+choices.forEach((text,k)=>{let b=document.createElement('button');b.textContent=text;b.setAttribute('aria-pressed',k===(king?panel:mode));b.onclick=()=>{if(king)panel=k;else mode=k;view()};$('.switch').append(b)})
+let path=file[mode]||file[0]
+$('#open').href=path;$('#open').textContent='Open MP4 ↗'
+$('figure').innerHTML=king?'<a href="'+path+'" target="_blank"><img alt="Emperor study" src="'+path+'"></a>':'<video muted playsinline controls loop src="'+path+'"></video>'
+if(!king&&!matchMedia('(prefers-reduced-motion:reduce)').matches)$('video').play().catch(()=>{})
+}
+panel=mode;view();onhashchange=view
+</script></html>
