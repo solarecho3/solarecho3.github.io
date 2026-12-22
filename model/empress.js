@@ -18,7 +18,9 @@ function geom(p,idx){
 }
 function attr(g,key,v,k){g.setAttribute(key,new T.BufferAttribute(v instanceof Float32Array ? v : new Float32Array(v),k))}
 function mat(v,f,extra={}){return new T.ShaderMaterial({uniforms,vertexShader:v,fragmentShader:f,...extra})}
-const shine={blending:T.AdditiveBlending,transparent:true,depthWrite:false,side:T.DoubleSide}
+// Add the light without making a sprite's rectangular footprint opaque to the sky.
+const shine={blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneFactor,
+ blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,transparent:true,depthWrite:false,side:T.DoubleSide}
 const clock='uniform float time;uniform float tide;uniform float pixels;'
 class World extends T.Scene{
  constructor(unit){
@@ -56,12 +58,6 @@ class World extends T.Scene{
     float k=a.y==0.?1.:.58+.45*p*p+2.1*pow(.5+.5*p,18.);
     gl_FragColor=vec4(v*k*min(1.12,pixels)*.67,1.);}`,shine))
   this.add(l)
-  for(let i=0;i<82000;i++){
-   let a=rand()*tau,b=rand()*2-1
-   if(i>54000)b=.32*sin(2*a)+.19*(rand()+rand()+rand()-1.5)
-   let r=6200+rand()*4600,k=r*sqrt(1-b*b)
-   this.star([k*sin(a),b*r,k*cos(a)],rand()<.27?ice:rand()<.6?gold:pearl,(.3+pow(rand(),7)*1.75)*r/900,.13+rand()*.54, -1)
-  }
   g=geom(this.sp);attr(g,'co',this.sc,3);attr(g,'glow',this.sd,3)
   this.add(new T.Points(g,mat(clock+`
    attribute vec3 co;attribute vec3 glow;varying vec3 v;
@@ -69,7 +65,6 @@ class World extends T.Scene{
     vec4 eye=modelViewMatrix*vec4(position,1.);
     float s=pixels*glow.x*projectionMatrix[1][1]*430./max(1.,-eye.z);
     float k=.82+.18*sin(glow.y+tide*(1.05+mod(glow.y,2.1)));
-    if(glow.z<0.)k*=smoothstep(3800.,5500.,-eye.z)*1.48;
     if(glow.z>0.)k*=.28+1.2*pow(.5+.5*cos(glow.y-tide*glow.z),5.);
     k*=.13+.87*smoothstep(14.,36.,length(position.xz));
     v=co*k*min(1.,s*.75);
@@ -131,7 +126,7 @@ function skin(type){
    #endif
 
 
-   gl_FragColor=vec4(color*z,1.);
+   gl_FragColor=vec4(color*z,z);
  }`,{side:T.DoubleSide})
  m.defines={[type]:1};return m
 }
@@ -666,8 +661,8 @@ function erode(world,land,streams){
   p=position;p.y-=pool;n=normalize(mix(normal,ravine,k));
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`
- M.fragmentShader=season+'varying float pool;'+M.fragmentShader.replace('gl_FragColor=vec4(color*z,1.);',
-  'color=mix(color,vec3(.074,.001,.008),smoothstep(.005,.52,pool)*.89);color+=vec3(.31,.009,.003)*smoothstep(.012,1.6,pool);color*=1.-.51*wash(p.xz,time);gl_FragColor=vec4(color*z,1.);')
+ M.fragmentShader=season+'varying float pool;'+M.fragmentShader.replace('gl_FragColor=vec4(color*z,z);',
+  'color=mix(color,vec3(.074,.001,.008),smoothstep(.005,.52,pool)*.89);color+=vec3(.31,.009,.003)*smoothstep(.012,1.6,pool);color*=1.-.51*wash(p.xz,time);gl_FragColor=vec4(color*z,z);')
  // Allocate river buffers once, including both sides of each ribbon.
  let countV=0,countI=0
  for(const r of streams){
@@ -824,7 +819,7 @@ function watershed(buffer){
  let above=(x,z,y=.62)=>[x,height(x,z)+y,z]
  const streams=catchment(height)
  erode(W,land,streams)
- seed=275092574 // Same diadem, sky and terrain accents as the original.
+ seed=275092574 // Same diadem and terrain accents as the original.
  // Gold seams and changing points of light settle into the ridges.
  for(let i=0;i<48500;i++){
   let a=tau*rand(),r=pow(rand(),1.1)*360
@@ -907,8 +902,11 @@ const seasons=weather(Math.random)
 
 seed=144
 const world=watershed(portrait().buffer)
-const renderer=new T.WebGLRenderer({antialias:false,powerPreference:"high-performance"})
+const renderer=new T.WebGLRenderer({alpha:true,antialias:false,powerPreference:"high-performance"})
 const camera=new T.PerspectiveCamera(40,1,.8,15000)
+// Fixed world alignment puts the shared dust lane above the watershed at rest.
+const skyFrame=new T.Quaternion().setFromEuler(new T.Euler(.40,-.115,0))
+const skyView=new T.Quaternion()
 const outlet=new T.Vector3(31,99,-9)
 function draw(ctx,w,h,seconds,travel,wide,angle,pitch,zoom,still=false){
  const time=still?21:seasons.phase(seconds),az=.115+angle,el=max(.21,min(1.56,.64+pitch))
@@ -927,6 +925,7 @@ function draw(ctx,w,h,seconds,travel,wide,angle,pitch,zoom,still=false){
  uniforms.time.value=time
  uniforms.tide.value=seconds
  uniforms.pixels.value=H/860
+ window.galacticSky.draw(ctx,w,h,seconds,skyView.multiplyQuaternions(skyFrame,camera.quaternion))
  renderer.render(world,camera)
  ctx.drawImage(renderer.domElement,0,0,w,h)
  const p=outlet.clone().project(camera)
