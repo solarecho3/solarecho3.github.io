@@ -291,7 +291,7 @@ window.arcanaFilms = (() => {
 
   function draw(ctx, card, w, h, reduced, playing, blocked) {
     const portrait = w < h * .9;
-    const name = card === 4 ? "regalia" : card === 5 ? "harmonic-current" : portrait ? "first-light-phone" : "first-light";
+    const name = card === 4 ? "regalia" : card === 5 ? "harmonic-current" : portrait ? "scintilla-phone" : "scintilla";
     if (reduced && active?.video) stop();
     const film = active?.name === name ? active : open(card, name);
     if (!reduced && !film.video && (playing || times.has(card))) load(film, blocked);
