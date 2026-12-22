@@ -93,7 +93,11 @@ function skin(type){
    #ifdef FIELD
     uv=vec2(p.x+.85*sin(.085*p.z+.04*p.y),p.z)*.48+vec2(.13,.145)*p.y;
     K=normalize(vec3(.06,.49,-.88));B=normalize(vec3(-.58,.55,-.47));
-    z=1.-smoothstep(115.,305.,length(p.xz));
+    // Continue the illuminated fabric into translucent, grazing-distance haze.
+    float radius=length(p.xz);
+    float reach=smoothstep(121.,342.,radius);
+    float haze=pow(1.+max(0.,radius-155.)/680.,-1.15);
+    z=mix(1.,.66*haze*(1.-.42*smoothstep(310.,840.,radius)),reach)*(1.-smoothstep(3900.,7200.,radius));
    #endif
 
    float a=max(0.,dot(N,normalize(V+K))),b=max(0.,dot(N,normalize(V+B)));
@@ -123,6 +127,25 @@ function skin(type){
     color+=vec3(.038,.135,.48)*pow(max(0.,dot(N,normalize(vec3(.06,1.,.18)))),14.)*(1.-fall)*smoothstep(10.,42.,p.z);
     color+=vec3(.72,.028,.006)*exp(-.085*abs(abs(p.x)-34.)-.22*abs(p.z+10.));
     color+=vec3(.034,.133,.53)*pow(max(0.,dot(N,normalize(V+vec3(.3,.54,.63)))),26.)*(1.-smoothstep(41.,99.,length(p.xz)));color*=.7+.3*smoothstep(25.,85.,p.y);
+
+    // A hierarchy of fine wires resolves as the landscape recedes. Every
+    // coordinate is fixed to the same world-space chart as the river bed.
+    vec2 chart=p.xz;
+    vec2 folds=vec2(4.4*sin(.031*chart.y+.004*chart.x)+2.8*cos(.061*chart.x),
+                   6.2*sin(.025*chart.x+.007*chart.y)+2.7*sin(.046*chart.x+.038*chart.y));
+    vec2 weave=chart+folds+vec2(.18,.32)*p.y;
+    float lacing=grid(weave*.082)+.44*grid(weave*.024);
+    float farLace=grid(weave*.011)+.55*grid(weave*.0042);
+    float filament=grid(vec2(.039*weave.y+.13*sin(.042*weave.x),.5));
+    float glint=pow(.5+.5*cos(.047*weave.x+.022*weave.y+tide*.26),8.);
+    float glow=.55+.45*sin(.013*chart.y+.017*chart.x+sin(.021*chart.x));
+    float shoulder=smoothstep(115.,231.,radius);
+    float sheen=.21+.55*f+.34*glow+.43*shine;
+    vec3 cerulean=vec3(.085,.29,.9);
+    vec3 dusk=mix(vec3(.012,.017,.062),vec3(.019,.069,.225),f+.31*glow);
+    vec3 fabric=dusk+cerulean*sheen*(.49*lacing+.39*farLace+.41*filament);
+    fabric+=vec3(.42,.37,.45)*glint*filament*(.32+.59*glow);
+    color+=fabric*shoulder;
    #endif
 
 
@@ -302,10 +325,19 @@ function catchment(height){
 // 36 seconds. The two sources share one arrival field across soil, vegetation,
 // light and spray. The last banks to be washed are the last to drain.
 const season=`
+uniform sampler2D lastWet;
+uniform float hydroPhase;
 float front(vec2 p){
  vec2 q=vec2(abs(p.x)-31.,p.y+9.);
  float r=length(q*vec2(.94,1.12));
- return 22.55+(.0238*r)+.16*sin(p.x*.088+p.y*.035)+.08*sin(p.y*.168-p.x*.08);
+ float arrival=22.55+(.0238*r)+.16*sin(p.x*.088+p.y*.035)+.08*sin(p.y*.168-p.x*.08);
+ if(hydroPhase>22.14&&hydroPhase<33.75){
+  float age=texture2D(lastWet,p/619.5+.5).r*255.;
+  // Unreached banks wait for the bore before releasing their sediment.
+  // Where a ridge stays dry, settle it quietly before the dormant season.
+  arrival=mix(min(30.,hydroPhase+.48),hydroPhase-age/33.6,smoothstep(0.,1.,age));
+ }
+ return arrival;
 }
 float wet(vec2 p,float t){
  return smoothstep(.05,.52,t)*(1.-smoothstep(-.14,.41,t-front(p)))*(1.-smoothstep(29.,31.,t));
@@ -319,48 +351,200 @@ float traceLife(vec2 p,float t){
 }
 float drain(float t){return smoothstep(.08,.62,t)*(1.-smoothstep(29.,33.5,t));}
 `
-function inundate(W,bed){
- const water=mat(clock+season+`
- varying vec3 p;varying float crest;
+// Depth-integrated local-inertial shallow water. Fluxes live on cell
+// faces; neighboring columns exchange precisely the same volume.
+function reservoir(sample){
+ const n=177,count=n*n,dx=3.5,dt=1/42,ratio=dt/dx,G=166,m=(n-1)/2
+ const A=()=>new Float32Array(count)
+ const terrain=A(),floor=A(),berm=A(),spring=A(),drag=A(),H=A(),stage=A()
+ const east=A(),south=A(),lastX=A(),lastZ=A(),donor=A(),aeration=A(),crest=A(),speedX=A(),speedZ=A()
+ const history=new Uint8Array(count*4),touch=A()
+ const wetTime=new T.DataTexture(history,n,n,T.RGBAFormat,T.UnsignedByteType)
+ wetTime.minFilter=wetTime.magFilter=T.LinearFilter
+ wetTime.needsUpdate=true
+ const pixels=new Uint8Array(count*4)
+ const surface=new T.DataTexture(pixels,n,n,T.RGBAFormat,T.UnsignedByteType)
+ surface.minFilter=surface.magFilter=T.LinearFilter
+ let step=0
+ const first=n+1,end=count-first
+ for(let k=0;k<count;k++){
+  const x=(k%n-m)*dx,z=(Math.floor(k/n)-m)*dx,r=hypot(x,z)
+  const [y,cut]=sample(x,z)
+  // Use the same triangulated channel bed as the mesh. The landscape
+  // is vertically exaggerated, so compress relief for the flow domain.
+  terrain[k]=.36*(y-92)-.81*cut
+  const d=hypot((abs(x)-34)*.83,z+9)
+  spring[k]=(1-sm(7,25,d))*(.5+.5*sm(7,24,abs(x)))
+  const wall=188+9*cos(.041*x+.012*z)+7*sin(.026*x-.073*z)+3*sin(z*.188)
+  const v=sm(wall-22,wall+48,r)
+  berm[k]=v;drag[k]=1/(1+dt*(.37+1.56*v))
+  floor[k]=terrain[k]+v*43
+ }
+ // Conservative local-inertia update. The higher sill of every shared
+ // edge prevents uphill leaks over dry ridges; the pressure gradient can
+ // reverse the signed flux along a blocked bank as the head rises.
+ function flux(k,j,F){
+  const h=max(0,max(stage[k],stage[j])-max(floor[k],floor[j]))
+  if(h<.0001)return 0
+  const momentum=.72*F[k]+.14*(F[2*k-j]+F[j])
+  const q=(momentum+G*ratio*min(15,h)*(stage[k]-stage[j]))*min(drag[k],drag[j])
+  const limit=h*52
+  return max(-limit,min(limit,q))
+ }
+ function advance(){
+  const t=step*dt, power=(48*exp(-((t-.23)**2)/.076)+7.8*(1-sm(2.2,5.8,t))+9*exp(-((t-1.35)**2)/.09))*dt
+  const sink=dt*(.033+sm(5.55,11.3,t)*1.57)
+  for(let k=first;k<end;k++){
+   const h=H[k],add=power*spring[k],remove=min(h,sink*(h+.058))
+   H[k]=h+add-remove;stage[k]=floor[k]+H[k]
+  }
+  lastX.set(east);lastZ.set(south)
+  for(let k=first;k<end;k++){
+   east[k]=(k%n!==n-2&&k%n)?flux(k,k+1,lastX):0
+   south[k]=k<end-n?flux(k,k+n,lastZ):0
+  }
+  for(let k=first;k<end;k++){
+   const demand=ratio*(max(0,east[k])+max(0,-east[k-1])+max(0,south[k])+max(0,-south[k-n]))
+   donor[k]=H[k]<demand?H[k]/demand:1
+  }
+  for(let k=first;k<end;k++){
+   east[k]*=east[k]>0?donor[k]:donor[k+1]
+   south[k]*=south[k]>0?donor[k]:donor[k+n]
+  }
+  for(let k=first;k<end;k++){
+   const delta=ratio*(east[k-1]-east[k]+south[k-n]-south[k])
+   const h=H[k],depth=max(0,h+delta)
+   if(!touch[k]&&depth>.11)touch[k]=step+1
+   H[k]=depth
+   const inv=1/(.29+h+depth)
+   const u=speedX[k]=(east[k-1]+east[k])*inv,v=speedZ[k]=(south[k-n]+south[k])*inv
+   // Semi-Lagrangian foam advection. Generate foam where new columns
+   // wet a bank or a compressive bore breaks against returning water.
+   const i=u>0?k-1:k+1,j=v>0?k-n:k+n
+   const trapped=crest[k]+ratio*(abs(u)*(crest[i]-crest[k])+abs(v)*(crest[j]-crest[k]))
+   aeration[k]=min(1,max(0,trapped*.89)+max(0,delta)*(.035+.48/(.41+h))+.004*min(1,(u*u+v*v)*.0014)) * min(1,depth*11)
+  }
+  crest.set(aeration)
+  step++
+ }
+ function reset(){
+  for(const a of [touch,H,stage,east,south,crest,aeration,speedX,speedZ])a.fill(0)
+  step=0
+ }
+ function seek(t){
+  const target=max(0,Math.round((t-22.14)/dt))
+  if(target<step)reset()
+  if(target===step&&target)return
+  while(step<target)advance()
+  for(let k=0;k<count;k++){
+   history[4*k]=touch[k]?min(255,Math.round((step-touch[k])*.8)+1):0
+   pixels[4*k]=min(255,Math.round(58*sqrt(H[k])))
+   pixels[4*k+1]=min(255,max(1,Math.round(128+2.5*speedX[k])))
+   pixels[4*k+2]=min(255,max(1,Math.round(128+2.5*speedZ[k])))
+   pixels[4*k+3]=Math.round(255*crest[k])
+  }
+  wetTime.needsUpdate=true;surface.needsUpdate=true
+ }
+ return {wet:()=>step>0,wetTime,surface,seek,size:n*dx,n,reset}
+}
+
+
+function inundate(W,bed,anchor){
+ const flow=reservoir(anchor)
+ W.userData.river=flow
+ uniforms.runoff={value:flow.surface}
+ uniforms.lastWet={value:flow.wetTime}
+ uniforms.hydroPhase={value:0}
+ const river=`
+ uniform sampler2D runoff;
+ const float span=619.5;
+ vec4 current(vec2 st){return texture2D(runoff,st/span+.5);}
+ float depthAt(vec4 pixel){return pixel.r*pixel.r*19.33;}
+ float stageAt(vec4 pixel){return 5.4*(1.-exp(-depthAt(pixel)*.24));}
+ float recession(){return 1.-smoothstep(31.5,33.75,time);}
+ `
+ const water=mat(clock+season+river+`
+ attribute float depthMM;
+ varying vec3 p;
  void main(){
   p=position;
-  float dt=time-front(p.xz),f=wash(p.xz,time);
-  float riffle=.5+.5*sin(1.72*p.x+.78*p.z+5.*time)*cos(.67*p.z-3.*time);
-  float wave=exp(-28.*dt*dt)*(3.5+riffle*2.6)+exp(-19.*(dt-.55)*(dt-.55))*2.;
-  float face=smoothstep(17.,47.,abs(p.x)+.15*abs(p.z));
-  p.y+=.084+f*(.63+wave+riffle+.49*sin(dt*16.+riffle))*(.16+.84*face);
-  crest=wave;
+  vec4 flow=current(p.xz);
+  float roll=drain(time);
+  float impact=(time-front(p.xz)-.16);
+  float wave=stageAt(flow)+flow.a*.38+exp(-impact*impact*23.)*2.2*smoothstep(.08,.66,depthAt(flow));
+  p.y+=.061+wave*recession()-.82*depthMM*roll;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
- }`,clock+season+`
- varying vec3 p;varying float crest;
+ }`,clock+season+river+`
+ varying vec3 p;
+ float hash(vec2 v){
+  vec3 a=fract(v.xyx*vec3(.1031,.103,.0973));a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);
+ }
+ float eddy(vec2 u){
+  vec2 cell=floor(u),f=fract(u);f=f*f*(3.-2.*f);
+  return mix(mix(hash(cell),hash(cell+vec2(1,0)),f.x),mix(hash(cell+vec2(0,1)),hash(cell+vec2(1)),f.x),f.y);
+ }
+ vec2 strands(vec2 p){
+  vec2 x=p*.91;
+  float w=eddy(x*.48)+.5*eddy(x*1.34);
+  float h=eddy(x+w*1.83)+.36*eddy(x*2.7-w);
+  return vec2(h,w);
+ }
  void main(){
-  vec2 uv=p.xz;
-  float r=length(uv),dt=time-front(uv);
-  float boundary=1.-smoothstep(180.,304.,r);
-  float f=wash(uv,time)*boundary;
-  if(f<.001)discard;
-  float face=.15+.85*smoothstep(17.,46.,abs(uv.x)+.16*abs(uv.y));
-  float roil=sin(uv.x*.62+uv.y*.27-time*3.)+sin(uv.y*.94-time*2.7+uv.x*.3)+sin(uv.y*1.6-.82*uv.x+time*2.3);
-  float drift=.54*sin(.29*uv.x+uv.y*.15+time)+.34*sin(.53*uv.y-time*1.7)+.17*roil;
-  float foam=exp(-183.*pow(abs(dt+.033*drift),2.));
-  float ripple=pow(.5+.5*cos(dt*34.+drift*3.),7.)+.41*pow(.5+.5*cos(dt*85.-roil*.68),12.);
-  float lamina=.5+.5*cos(dt*12.-drift*1.4);
-  vec3 N=normalize(cross(dFdx(p),dFdy(p)));
-  float glare=pow(abs(dot(N,normalize(normalize(cameraPosition-p)+vec3(.16,.84,-.55)))),18.);
-  vec3 deep=vec3(.012,.073,.27)+vec3(.018,.17,.27)*lamina;
-  vec3 glint=vec3(.11,.61,.83)*(ripple*.65+glare*.63);
-  vec3 curl=vec3(.42,.87,1.)*(foam*(.89+.28*roil)+crest*.075);
-  vec3 c=deep+glint*(.38+.62*exp(-.61*abs(dt)))+curl;
-  c+=vec3(.48,.28,.055)*pow(lamina,9.)*smoothstep(.15,1.1,dt)*(.4+.19*roil);
-  gl_FragColor=vec4(c,clamp(f*face*(.64+.36*foam),0.,1.));
+  vec2 st=p.xz;
+  vec4 run=current(st);
+  float depth=depthAt(run);
+  if(depth<.004||length(st)>306.)discard;
+  vec2 velocity=(run.gb*255.-128.)*.4;
+  float speed=length(velocity);
+  float speedK=smoothstep(1.,29.,speed);
+  vec2 D=(velocity+vec2(.001,.003))/(speed+.004);
+  vec2 B=vec2(-D.y,D.x);
+  // Two offset advections for continuous streaks aligned with local flux.
+  float phase=fract((time-22.)*1.33);
+  float phaseB=fract(phase+.5);
+  vec2 adv=velocity*.19;
+  vec2 grain=mix(strands(st-adv*(phase-.5)),strands(st-adv*(phaseB-.5)),abs(phase*2.-1.));
+  float rugged=grain.x*.68+grain.y*.32;
+  float thickness=smoothstep(.02,.82,depth);
+  float shore=1.-smoothstep(.12,1.24,depth);
+  float pulse=run.a;
+  float impact=time-front(st)-.16;
+  float breakers=smoothstep(.35,1.45,pulse*(.23+1.17*rugged)+.42*shore*speedK);
+  float rush=exp(-26.*pow(abs(impact+.135*(rugged-.6)),2.));
+  breakers=max(breakers,rush*smoothstep(.2,.86,rugged));
+  float edge=pow(max(0.,1.-abs(depth-.27)*2.8),2.);
+  float lace=pow(max(0.,1.-abs(rugged-.72)*6.),2.);
+  vec3 V=normalize(cameraPosition-p);
+  vec3 normal=normalize(cross(dFdx(p),dFdy(p)));
+  vec2 chop=(grain-.68)*(.38+.54*speedK+.54*pulse);
+  float buckle=sin(dot(st,vec2(.76,.33))+.99*grain.y-time*2.7);
+  normal=normalize(normal+vec3(chop.x+.115*buckle,.12,chop.y));
+  vec3 reflected=reflect(-V,normal);
+  float fresnel=pow(1.-clamp(dot(normal,V),0.,1.),3.);
+  float gloss=pow(max(0.,dot(reflected,normalize(vec3(.11,.73,-.68)))),28.);
+  float sun=pow(max(0.,dot(reflected,normalize(vec3(-.58,.61,-.59)))),63.);
+  float curtain=pow(max(0.,1.-abs(reflected.x+.09)),7.);
+  float enter=smoothstep(.015,.27,depth);
+  float transmission=exp(-depth*.37);
+  vec3 water=mix(vec3(.003,.041,.29),vec3(.004,.23,.64),transmission*.76+.24*speedK);
+  water*=.47+.26*rugged+.26*dot(normal,normalize(vec3(-.2,.76,-.49)));
+  water+=vec3(.1,.42,.95)*(fresnel*.51+gloss*1.59+curtain*.21);
+  water+=vec3(1.,.74,.31)*(sun*.96+curtain*.43*pow(max(0.,rugged),6.));
+  water+=vec3(.13,.54,.96)*(lace*speedK*.33+edge*.33+.24*pulse);
+  water=mix(water,vec3(.62,.86,1.16),breakers*.86);
+  water+=vec3(.11,.51,.91)*pulse*lace+vec3(.18,.62,.87)*rush*(.29+.71*lace);
+  float face=.24+.76*smoothstep(14.,48.,abs(st.x)+.15*abs(st.y));
+  float opacity=enter*recession()*face*(.38+.46*thickness+.35*breakers+.21*fresnel);
+  gl_FragColor=vec4(water,clamp(opacity,0.,.96));
  }`,{transparent:true,depthWrite:false,side:T.FrontSide})
  let surface=W.mesh(bed,water)
  surface.renderOrder=4
  return surface
 }
+
 function succession(W,land,streams,anchor){
  seed=753
- const sheet=inundate(W,land.geometry)
+ const sheet=inundate(W,land.geometry,anchor)
  let vegetation=[],vein=[],silt=[],shoots=[],marsh=[],shoals=[],riparian=[],blooms=[]
  const take=(r,u)=>r.samples[Math.round((r.samples.length-1)*u)]
  function open(x,z){return abs(x)>max(37,49-.3*max(0,z-31)) && hypot(x,z)<206}
@@ -604,7 +788,9 @@ function succession(W,land,streams,anchor){
  W.userData.ecosystem={leaves:vegetation.length/110,buds:blooms.length/10,marsh:marsh.length,banks:riparian.length,silt:silt.length/10}
 
  W.seasonal=t=>{
-  sheet.visible=t>21.8&&t<34
+  sheet.visible=t>22.14&&t<33.75
+  if(sheet.visible)W.userData.river.seek(t)
+  else if(W.userData.river.wet())W.userData.river.reset()
   leaves.visible=buds.visible=t>4.7&&t<30
   fans.visible=t>9&&t<30
  }
@@ -812,9 +998,18 @@ function watershed(buffer){
   let rip=7*sin(a*.044+b*.017)*cos(.069*b)+3.8*sin(b*.152+a*.022)*cos(.087*a)+1.7*sin(a*.21+b*.19)+.63*cos(.55*b+.17*a)
   let bed=47+46*exp(-.69*(.5*(r-.89+hypot(r-.89,.13))))+rip*(.32+.4*sm(.91,1.9,r))+7*cos(.036*l+.4)
   let base=mix(relief(x,z),bed,t)
-  const edge=bed-1-base; base+=.5*(edge+hypot(edge,4.25))*sm(.53,.98,r);return base-43*sm(127,323,l)-64*sm(310,680,l)
+  const edge=bed-1-base; base+=.5*(edge+hypot(edge,4.25))*sm(.53,.98,r);const local=base-43*sm(127,323,l)-64*sm(310,680,l)
+  if(l<=370)return local
+  const u=x+16*sin(.015*z),v=z+21*sin(.007*x+.013*z)
+  const ridge=10*sin(.014*u+.007*v)*cos(.026*v)+5*sin(.058*v+.012*u)
+  const swell=18*sin(.0061*v+.0043*u)*cos(.0087*u)+7*cos(.018*u-.004*v)
+  return mix(local,-3+ridge*(1-sm(650,1150,l))+swell,sm(370,617,l))
  }
- let stretch=(u,d)=>{let a=u*2-1;return d*a+570*pow(a,9)}
+ let stretch=(u,d)=>{let a=u*2-1;const x=d*a+570*pow(a,9)
+   // Enlarge only the outermost samples. Keep the original row and column
+   // indices, terrain coordinates and barycentric cuts through the watershed.
+   const v=max(0,(abs(x)-372)/(d+570-372))
+   return x+Math.sign(x)*7150*pow(v,5.35)}
  let land=patch(W,700,728,(u,v)=>{let x=stretch(u,108),z=stretch(v,148);return [x,height(x,z),z]},skin('FIELD'))
  let above=(x,z,y=.62)=>[x,height(x,z)+y,z]
  const streams=catchment(height)
@@ -849,6 +1044,13 @@ function watershed(buffer){
   W.cluster([0,y,z],3.8,65,gold,.8)
   W.star([0,y,z],red,9,.9);W.star([0,y,z],gold,4.5,3.2)
   for(let k=0;k<8;k++)W.path([[0,y+4,z],move(circle(3,y,k*PI/4),0,0,z),[0,y-3,z]],6,pearl,.84)
+ }
+ // A scattering of lights continues down the outer relief. Seeded only
+ // after the last crown point so all existing channel and diadem seeds stand.
+ for(let i=0;i<10600;i++){
+  const a=tau*rand(),r=332+1270*pow(rand(),1.7),x=r*cos(a),z=r*sin(a)
+  const power=(.16+1.16*pow(rand(),4))*(1-sm(430,1460,r))
+  W.star(above(x,z,.9),rand()<.24?gold:rand()<.82?ice:pearl,.28+.94*pow(rand(),4),power)
  }
  W.finish()
  return W
@@ -921,7 +1123,7 @@ function draw(ctx,w,h,seconds,travel,wide,angle,pitch,zoom,still=false){
  camera.setViewOffset(w,h,travel*w*(wide?.24:.04),h*(.063*short-.023),w,h)
  camera.position.set(d*cos(el)*sin(az),96+d*sin(el),-6+d*cos(el)*cos(az))
  camera.lookAt(0,96,-6)
- world.seasonal(time)
+ world.seasonal(time);uniforms.hydroPhase.value=time
  uniforms.time.value=time
  uniforms.tide.value=seconds
  uniforms.pixels.value=H/860
