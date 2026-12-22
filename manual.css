@@ -104,16 +104,15 @@ body.atlas.leaf.explorer {
   .atlas .manual #media-list, .atlas .manual #essay-list { grid-template-columns: minmax(0, 1fr); }
 }
 .atlas .chamber.inside .chapter { visibility: hidden; }
-/* Both badges leave with the cover and return along the same scroll range. */
+/* The signature leaves with the cover and returns along the same scroll range. */
 @supports (animation-timeline: --cover) {
   @media (prefers-reduced-motion: no-preference) {
     .atlas .chamber { view-timeline-name: --cover; }
-    .atlas .stage :is(#motion-toggle, .sign) {
+    .atlas .stage .sign {
       animation: cover-controls-exit 1ms linear both;
       animation-timeline: --cover;
       animation-range: exit 38% exit 84%;
     }
-    .atlas .stage #motion-toggle:focus-visible { animation: none; }
   }
 }
 @keyframes cover-controls-exit {
@@ -152,22 +151,6 @@ body.atlas.leaf.explorer {
   font-family: var(--interface-font);
   font-size: clamp(30px, 4.4vw, 66px);
   letter-spacing: .035em;
-}
-.atlas #motion-toggle {
-  position: absolute;
-  left: calc(2% + 145px);
-  bottom: 3%;
-  width: 44px;
-  height: 48px;
-  border: 1px solid var(--seam);
-  background: #05070bee;
-  color: #c4a4d2;
-  font: 15px/1 sans-serif;
-  cursor: pointer;
-}
-.atlas #motion-toggle:focus-visible {
-  outline: 2px solid #ff86de;
-  outline-offset: 3px;
 }
 .atlas #contact-links {
   position: fixed;

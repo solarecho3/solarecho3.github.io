@@ -1,0 +1,82 @@
+// The clock belongs to the card, not the viewport. Rotating only changes layout.
+window.arcanaDrawings=(()=>{
+  const cards={
+    2:['ii',28,'first-light'],
+    4:['iv',24,'regalia'],
+    5:['v',12,'harmonic']
+  };
+  const times=new Map();
+  const root=new URL('./',document.currentScript.src);
+  const modes=matchMedia('(prefers-reduced-motion: reduce)');
+  const refresh=()=>document.dispatchEvent(new Event('figure-ready'));
+  let active=null;
+  const phase=state=>(state.start==null?state.t:state.t+(performance.now()-state.start)*.001)%state.length;
+  function setClock(state,playing){
+    if(!playing && state.start!=null){state.t=phase(state);state.start=null;}
+    else if(playing && state.start==null && state.scene)state.start=performance.now();
+    if(!playing){clearTimeout(state.timer);state.timer=null;}
+  }
+  function stop(){
+    if(!active)return;
+    const old=active;active=null;
+    setClock(old,false);
+    times.set(old.card,old.t);
+    old.scene?.dispose?.();
+  }
+  function fail(state,error){
+    if(state!==active)return;
+    console.error('Arcana drawing '+state.card,error);
+    setClock(state,false);
+    state.scene?.dispose?.();state.scene=null;
+    const fallback=state.fallback=new Image();
+    fallback.onload=refresh;
+    fallback.src='media/'+cards[state.card][2]+'-study.png';
+  }
+  function open(card){
+    stop();
+    const [id,length]=cards[card];
+    const state=active={card,length,t:times.get(card)??0,start:null};
+    import(new URL(id+'/'+id+'.js',root)).then(async mod=>{
+      if(state!==active)return;
+      const scene=await mod.default();
+      if(state!==active){scene.dispose?.();return;}
+      state.scene=scene;
+      refresh();
+    }).catch(error=>fail(state,error));
+    return state;
+  }
+  function sync(playing){
+    if(active)setClock(active,playing&&!document.hidden&&!modes.matches);
+  }
+  function draw(ctx,card,w,h,reduced,playing){
+    const state=active?.card===card?active:open(card);
+    if(state.fallback?.naturalWidth){
+      const s=Math.min(w,h);
+      ctx.drawImage(state.fallback,(w-s)/2,(h-s)/2,s,s);
+      return true;
+    }
+    if(!state.scene)return false;
+    sync(playing&&!reduced);
+    const begin=performance.now();
+    ctx.save();
+    try{state.scene.draw(ctx,w,h,phase(state),w/h<(card===2 ? .90 : .735));}
+    catch(e){fail(state,e);return false;}
+    finally{ctx.restore();}
+    if(state.start!=null && state.timer==null){
+      // The host coalesces all redraw requests into the next animation frame.
+      state.timer=setTimeout(()=>{
+        state.timer=null;
+        if(state===active&&state.start!=null)refresh();
+      },Math.max(0,24-(performance.now()-begin)));
+    }
+    return true;
+  }
+  function seek(seconds){
+    if(!active)return;
+    active.t=seconds%active.length;
+    if(active.start!=null)active.start=performance.now();
+    refresh();
+  }
+  return {draw,stop,sync,seek};
+})();
+document.dispatchEvent(new Event('figure-ready'));

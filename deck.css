@@ -1,4 +1,4 @@
-/* Socials, playback, and the motion pause share one row. */
+/* Socials and playback share one row. */
 .atlas:has(.chamber) {
   --dock-gap:max(3%, calc(env(safe-area-inset-bottom) + 16px));
 }
@@ -27,7 +27,6 @@
   max-width:calc(100% - var(--spine-width) - (100% - var(--spine-width)) * .02 - 10px);
 }
 .atlas #listening-dock #contact-links {position:static;flex:none;flex-wrap:nowrap}
-.atlas #listening-dock #motion-toggle {position:static;flex:none}
 .atlas #deck {
   font:10px/1.35 var(--interface-font);
   text-transform:uppercase;
@@ -86,7 +85,6 @@
   .atlas .stage .sign {display:none}
 }
 @media(max-width:520px){
-  .atlas #listening-dock #motion-toggle {position:absolute;left:0;bottom:calc(100% + 8px)}
 }
 @media(max-height:440px) and (min-width:740px){
   #deck .screen {bottom:0;left:calc(100% + 58px);width:300px}

@@ -92,11 +92,13 @@ function skin(type){
    vec3 K=normalize(vec3(-.38,.78,.48)),B=normalize(vec3(.9,.25,.1));
    #ifdef FIELD
     uv=vec2(p.x+.85*sin(.085*p.z+.04*p.y),p.z)*.48+vec2(.13,.145)*p.y;
-    // Hold softboxes in view space. The orbit moves them relative to the relief.
+    // At zenith, camera right/up/back map to world +X/-Z/+Y.
+    // Convert the original portrait lights into this opening camera basis.
+    // Keep that rig in view space as the visitor orbits the relief.
     // Fade into the old material outside the portrait to keep the watershed stable.
     float portrait=1.-smoothstep(56.,101.,length(p.xz-vec2(0.,18.)));
-    vec3 keyView=normalize(vec3(.06,.92,-.413)*mat3(viewMatrix));
-    vec3 fillView=normalize(vec3(-.58,.72,-.049)*mat3(viewMatrix));
+    vec3 keyView=normalize(vec3(.06,.88,.49)*mat3(viewMatrix));
+    vec3 fillView=normalize(vec3(-.58,.47,.55)*mat3(viewMatrix));
     K=normalize(mix(vec3(.06,.49,-.88),keyView,portrait));
     B=normalize(mix(vec3(-.58,.55,-.47),fillView,portrait));
     // Continue the illuminated fabric into translucent, grazing-distance haze.
@@ -124,18 +126,19 @@ function skin(type){
     color+=live*lit*(vec3(.205,.004,.012)+vec3(.78,.061,.023)*lightwell);
     color+=vec3(.06,.20,.68)*edge*(exp(-.9*abs(up))+.41*exp(-.9*abs(down)));
     float lip=p.z-52.2-3.5*pow(x/24.,2.);
-    float volume=1.-smoothstep(5.,25.,x);
-    vec3 strip=normalize(vec3(-.36,-.012,.916)*mat3(viewMatrix));
+    float volume=exp(-.005*x*x);
+    vec3 strip=normalize(vec3(-.08,-.48,.80)*mat3(viewMatrix));
     float grazing=max(0.,dot(N,strip));
-    float lipLight=pow(max(0.,dot(N,normalize(V+fillView))),28.);
-    color+=vec3(.043,.121,.37)*volume*exp(-.054*pow(abs(lip-5.4),2.))*(.17+grazing+.67*lipLight);
+    float lipLight=pow(max(0.,dot(N,normalize(V+strip))),28.);
+    color+=vec3(.043,.121,.37)*volume*exp(-.054*pow(abs(lip-5.4),2.))*(.14+.76*grazing+1.04*lipLight);
     color+=vec3(.024,.07,.22)*pow(max(0.,dot(N,strip)),3.)*(1.-smoothstep(35.,59.,length(p.xz)));
     color*=1.-.7*exp(-.8*abs(lip))*volume;
     float fall=smoothstep(51.,147.,length(p.xz));
     color*=(1.-.76*fall)*(.68+.32*smoothstep(8.,40.,p.z));
-    color+=vec3(.038,.135,.48)*pow(max(0.,dot(N,normalize(vec3(.06,.694,.742)*mat3(viewMatrix)))),14.)*(1.-fall)*smoothstep(10.,42.,p.z);
+    float lobe=exp(-.004*p.x*p.x-.00155*(p.z-51.)*(p.z-51.));
+    color+=(.21+.79*lobe)*vec3(.038,.135,.48)*pow(max(0.,dot(N,normalize(vec3(0.,.08,1.)*mat3(viewMatrix)))),14.)*(1.-fall)*smoothstep(10.,42.,p.z);
     color+=vec3(.72,.028,.006)*exp(-.085*abs(abs(p.x)-34.)-.22*abs(p.z+10.));
-    color+=vec3(.034,.133,.53)*pow(max(0.,dot(N,normalize(V+vec3(.3,.056,.828)*mat3(viewMatrix)))),26.)*(1.-smoothstep(41.,99.,length(p.xz)));color*=.7+.3*smoothstep(25.,85.,p.y);
+    color+=(.24+.76*lobe)*vec3(.034,.133,.53)*pow(max(0.,dot(N,normalize(V+vec3(.025,-.29,.85)*mat3(viewMatrix)))),26.)*(1.-smoothstep(41.,99.,length(p.xz)));color*=.7+.3*smoothstep(25.,85.,p.y);
 
     // A hierarchy of fine wires resolves as the landscape recedes. Every
     // coordinate is fixed to the same world-space chart as the river bed.
