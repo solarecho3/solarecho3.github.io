@@ -7,11 +7,223 @@ geo.setIndex(new T.BufferAttribute(new Uint32Array(decode(foolData.ind)),1));
 geo.computeVertexNormals();
 const inv=new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion(...foolData.rot).invert()))
 const skin=new T.ShaderMaterial({
-extensions:{derivatives:true},uniforms:{inversePose:{value:inv},base:{value:new T.Vector3(...foolData.origin)},size:{value:foolData.scale},jade:{value:0}},
+extensions:{derivatives:true},uniforms:{chrono:{value:0},inversePose:{value:inv},base:{value:new T.Vector3(...foolData.origin)},size:{value:foolData.scale},jade:{value:0}},
 vertexShader:`
-varying vec3 n,p; uniform mat3 inversePose; uniform vec3 base; uniform float size;
-void main(){n=normalMatrix*normal;p=inversePose*(position-base)/size;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+varying vec3 bodyPt;varying vec3 n,p; uniform mat3 inversePose; uniform vec3 base; uniform float size;
+void main(){bodyPt=position;n=normalMatrix*normal;p=inversePose*(position-base)/size;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
 fragmentShader:`
+float bell2(float x){return exp(-x*x);}
+varying vec3 bodyPt;
+uniform float chrono;
+float band(float u,float h){
+ float aa=max(.28,fwidth(u)*.73);
+ return (1.-smoothstep(h-aa,h+aa,abs(u)))*min(1.,h*2.25/aa);
+}
+float cellArc(float f,float period){return abs(mod(f+period*.5,period)-period*.5);}
+float ring(vec2 p,float radius,float t){return band(length(p)-radius,t);}
+float squared(vec2 p, vec2 b,float r){
+ vec2 q=abs(p)-b+r;
+ return length(max(q,vec2(0)))+min(max(q.x,q.y),0.)-r;
+}
+vec3 cladding(vec3 pos,vec3 N,vec3 c,float edge,float key,float rim){
+ // Measure along the actual upper and lower limbs. Short blending zones
+ // leave room for elastomer seals at elbow, hip, ankle and wrist.
+ vec3 P=pos*1000.;
+ float s=sign(P.x),y=P.y;
+ vec3 V=vec3(abs(P.x),P.y,P.z);
+ vec3 shoulder=vec3(103,263,-16.-s*34.);
+ vec3 elbow=vec3(139,137,-s*107.-23.);
+ vec3 wrist=s>0.?vec3(158,-10,-175):vec3(158,48,186);
+ vec3 hip=vec3(45,3,s*13.);
+ vec3 knee=s>0.?vec3(47,-171,112):vec3(30,-154,-109);
+ vec3 ankle=s>0.?vec3(46,-386,197):vec3(28,-365,-263);
+ float armX=mix(100.,86.,smoothstep(135.,245.,y));
+ bool palm=y<53.&&y> -130.&&((P.x< -89.&&P.z>196.)||(P.x>105.&&P.z< -139.&&y< -9.));
+ bool arm=palm||(V.x>armX&&y> -17. && y<307.)||(V.x>79.&&length(V-shoulder)<65.);
+ bool leg=y< -10. && !arm;
+ bool lower=leg?dot(V-knee,normalize(ankle-hip))>0.:dot(V-elbow,normalize(wrist-shoulder))>0.;
+ vec3 A=leg?(lower?knee:hip):(lower?elbow:shoulder);
+ vec3 B=leg?(lower?ankle:knee):(lower?wrist:elbow);
+ vec3 axis=normalize(B-A);
+ vec3 ortho=normalize(cross(axis,vec3(1.,0.,0.)));
+ vec3 perp=cross(ortho,axis);
+ float h=dot(V-A,axis),L=length(B-A),t=h/L;
+ vec3 offset=V-(A+axis*h);
+ float a=atan(dot(ortho,offset),dot(perp,offset));
+ float angle=a;
+ float R=(leg?43.:33.)*(lower?.84:1.);
+
+ float u=0.,v=0.,side=0.,joint=0.;
+ float cut=0.,stripe=0.,inner=0.,rimline=0.,glow=0.,fasteners=0.,amber=0.;
+ float shell=1.,weld=0.,conn=0.;
+ if(leg||arm){
+  float knuckle=leg?-5.:-1.;
+  float hu=lower?10.:arm?27.:17.;
+  float hv=lower?19.:12.;
+  float theta=a+(.19+.22*s)*sin(3.141593*t)-.18*t;
+  u=theta*R;v=h;
+  float width=R*1.570796;
+  float localX=mod(u+width*.5,width)-width*.5;
+  float sweep=cos(theta*4.);
+  float gate=min(h-hu,L-h-hv);
+  float blank=gate-3.5+5.1*sweep;
+  joint=1.-smoothstep(-2.,1.,blank);
+  float border=width*.5-abs(localX)-2.-5.*pow(abs(2.*clamp(t,0.,1.)-1.),3.);
+  float skinD=min(border,blank);
+  float slot=squared(vec2(localX+.1*width,h-.52*L),vec2(.21*width,.255*L),min(.18*width,7.));
+  float vent=abs(localX-.17*width);
+  float inside=smoothstep(5.,10.,gate);
+  cut=max(band(skinD,1.05),band(slot,.74)*inside);
+  stripe=inside*band(vent,.95)*smoothstep(.27,.33,t)*(1.-smoothstep(.62,.67,t));
+  rimline=(band(skinD-2.,.50)+inside*band(slot-1.8,.34));
+  fasteners=ring(vec2(localX,gate-13.),1.65,.72)*inside;
+  inner=(1.-smoothstep(-1.,1.,slot))*inside;
+  float pulse=.5+.5*sin(chrono*1.6+h*.034+s*2.);
+  glow=stripe*(.49+.49*pulse)+inside*band(localX+.27*width,.76)*step(.34,mod(h/11.,1.))*smoothstep(0.,4.,-slot);
+  amber=band(abs(localX)-.22*width,.57)*inside*band(gate-18.,4.5);
+  weld=joint*band(cellArc(h+.8*cos(a*5.),4.5),.84);
+  conn=joint*band(cellArc(h,13.),.73)*step(.18,cos(a*4.));
+  shell=lower?1.-smoothstep(L-1.,L+9.,h):1.;
+  if(leg)shell*=smoothstep(9.,34.,-y);
+  if(h<0.&&!lower)joint*=smoothstep(-41.,-14.,h);
+
+  if(arm&&!lower) shell*=smoothstep(77.,102.,V.x);
+
+  // A recessed bearing inside the deltoid and on the lateral knee.
+  vec3 D=arm?V-shoulder:V-knee;
+  vec2 j=D.yz+vec2(arm?-2.:2.,arm?3.:0.);
+  float rad=arm?25.:16.;
+  float mask=smoothstep(arm?23.:14.,arm?33.:24.,D.x)*(1.-smoothstep(rad+3.,rad+7.,length(j)));
+  float ir=length(j);
+  float notch=step(.1,cos(22.*atan(j.y,j.x)));
+  cut=mix(cut,ring(j,rad,2.)+ring(j,rad*.41,1.3),mask);
+  rimline=mix(rimline,ring(j,rad-3.,.7)+ring(j,rad*.74,.72)+ring(j,rad+2.8,.6),mask);
+  float lit=ring(j,rad*.64,.98)*smoothstep(-.65,.14,cos(3.*atan(j.y,j.x)+.75));
+  glow=mix(glow,lit+.41*ring(j,rad*.23,.7)+.17*bell2(ir/(rad*.38)),mask);
+  amber=mix(amber,notch*ring(j,rad-.4,.77)+bell2(ir/3.3),mask);
+  inner=mix(inner,1.-smoothstep(rad*.45,rad*.62,ir),mask);
+  joint*=1.-mask;
+ }else{
+  // Pectoral shells step down over the ribs. Leave the throat and face in the original finish.
+  u=abs(P.x-4.);angle=atan(P.x-4.,P.z);
+  float ax=abs(angle);
+  v=y+18.*pow(abs(sin(angle)),3.)-7.*cos(4.*angle);
+  float throat=smoothstep(285.,351.,y);
+  float rimY=min(314.-v,v-2.);
+  float spine=abs(min(ax,3.14159-ax))*78.;
+  float curve=1.48+.235*sin((v-87.)*.015)+.16*sin(v*.031);
+  float sidewall=abs(ax-curve)*67.+(1.-smoothstep(16.,59.,v))*26.+smoothstep(208.,272.,v)*13.;
+  float rib=cellArc(v-40.,35.);
+  float plate=min(min(spine-3.7,sidewall-4.),min(abs(v-192.)-1.,min(abs(v-273.)-1.,abs(v-46.)-3.)));
+  plate=min(plate,rib+smoothstep(159.,185.,v)*24.+smoothstep(50.,72.,abs(P.x))*16.);
+  cut=band(plate,1.52);
+  rimline=band(plate-3.,.52)+.56*band(plate-5.,.35);
+  joint=1.-smoothstep(-1.,1.,min(spine-3.1,sidewall-4.8));
+  weld=band(cellArc(v,5.),.84)*joint;
+  inner=step(207.,v)*(1.-step(272.,v))*smoothstep(8.,15.,plate)*.68;
+  glow=band(spine,1.1)*step(.27,fract(v/19.))+.62*band(sidewall-2.3,.68)*step(.29,fract(v/30.));
+  glow+=band(v-266.,.94)*smoothstep(6.,17.,spine)*(1.-smoothstep(54.,67.,spine));
+  amber=band(sidewall-13.,.82)*band(v-220.,28.)+band(v-48.,.66);
+  fasteners=band(cellArc(v,35.)-5.,.7)*band(spine-12.,1.);
+  float floatRib=cellArc(v+sin(ax*4.)*6.,35.);
+  float cage=smoothstep(14.,33.,spine)*(1.-smoothstep(141.,178.,v))*smoothstep(38.,65.,v);
+  rimline+=cage*(1.1*band(floatRib-7.,.69)+band(floatRib-4.,.37));
+  amber+=.54*band(floatRib-8.5,.51)*cage;
+  glow+=.48*band(floatRib-3.,.79)*cage*smoothstep(.15,.91,cos(chrono*2.7-v*.05))*step(.45,fract(spine*.22));
+  shell=(1.-throat)*smoothstep(-10.,21.,y);
+
+ }
+ float keylight=pow(key,3.);
+ float detail=clamp(.2+edge*.53+keylight*.72+rim*.26,0.,1.);
+ vec3 cyan=vec3(.10,.64,1.05);
+ vec3 brass=vec3(1.12,.36,.08);
+ vec3 steel=mix(vec3(.07,.16,.31),vec3(.34,.67,.88),keylight);
+ vec3 outC=c*(.72+.19*keylight)+steel*.18;
+ float reflection=pow(max(0.,dot(N,normalize(vec3(-.36,.42,.84)))),24.);
+ outC+=vec3(.27,.42,.65)*reflection;
+ outC*=1.-.38*inner;
+ float filament=band(cellArc(u*1.43+v*.36,4.6),.43);
+ outC+=vec3(.14,.34,.61)*detail*filament*inner;
+ outC*=1.-.78*clamp(cut+joint*.85,0.,1.);
+ outC+=steel*(rimline+.65*weld+fasteners)*(.31+detail);
+ outC+=cyan*(glow*1.29+.43*conn);
+ outC+=brass*amber*(.63+detail);
+ outC+=.32*edge*c;
+ float bluegrating=band(cellArc(u*.68+v*.58,5.6),.44)*band(v-126.,44.)*smoothstep(.1,.84,inner);
+ outC+=bluegrating*cyan*.42;
+ // A second, flush layer of overlapping plates. All distances follow the
+ // existing body in object space, so the seals stay put through an orbit.
+ float x=abs(P.x-4.);
+ float az=atan(P.x-4.,P.z+9.);
+ float across=abs(sin(az));
+ float yawDist=abs(az)*68.;
+ float mid=min(yawDist,213.628-yawDist);
+ float chestArc=y-279.-21.*across-7.*cos(az);
+ float yokeEdge=squared(vec2(chestArc,x),vec2(11.,88.),6.);
+ float gorget=y-317.+5.*across-5.*cos(az);
+ float collarEdge=squared(vec2(gorget,x),vec2(10.,81.),7.);
+ float waist=y-25.-14.*across*across+3.*cos(az);
+ float beltEdge=abs(waist)-13.;
+ float yoke=min(yokeEdge,collarEdge);
+ float trunk=1.-smoothstep(91.,102.,V.x);
+
+ float dist=L-h;
+ float cuffEdge=abs(dist-22.-3.*cos(2.*a))-12.;
+ float cuff=arm&&lower?1.:0.;
+ float d=cuff>.5?cuffEdge:min(beltEdge,yoke);
+ float usePlate=cuff>.5?1.:trunk;
+ if(leg)usePlate=0.;
+ float rail=cuff>.5?a*26.:yawDist;
+ float segment=cellArc(rail,cuff>.5?20.42:35.6);
+ float zone=usePlate*(1.-smoothstep(-.35,1.25,d));
+ float seam=band(d,.94)+band(d+3.2,.48);
+ float insert=band(d+6.3,.45)*smoothstep(2.,5.,segment);
+ float clasp=1.-smoothstep(1.,2.1,segment);
+ vec3 graphite=vec3(.032,.058,.093)+c*.31+steel*.13;
+ float brushed=band(cellArc(rail*1.5+v*.2,3.2),.43);
+ vec3 plateC=graphite*(.89+.11*brushed);
+ plateC*=1.-.66*clasp;
+ plateC+=steel*(.17+.63*detail)*(band(segment-2.6,.64)+band(d+1.65,.67));
+ plateC+=brass*(.24+.4*detail)*(insert+.34*band(d+3.,.6));
+ plateC+=cyan*.69*band(d+8.7,1.)*band(segment-6.9,2.65);
+ plateC+=steel*.18*band(cellArc(rail,3.8),.53)*band(d+10.7,2.);
+ outC=mix(outC,plateC,zone*.96);
+ outC*=1.-.72*usePlate*min(1.,seam);
+ outC+=steel*usePlate*band(d-1.6,.53)*(.55+detail);
+ shell=max(shell,usePlate*(1.-smoothstep(1.,3.,d)));
+ // Clavicle runners and a narrow sternum lock continue down the breastplate.
+ float brace=mid-18.-.46*(265.-y)+4.*cos(y*.058);
+ float under=trunk*smoothstep(198.,218.,y)*(1.-smoothstep(265.,284.,y))*(1.-zone);
+ outC=mix(outC,graphite,under*band(brace,5.2));
+ outC+=under*(steel*band(abs(brace)-5.2,.71)+brass*.52*band(brace+3.,.6)+cyan*.54*band(brace-2.,.83)*step(.2,fract(y*.057)));
+ float shield=squared(vec2(P.x-4.,y-267.),vec2(7.,14.),4.);
+ outC=mix(outC,graphite+.57*steel*band(shield+1.8,.52)+cyan*.68*band(P.x-4.,.86)*band(y-267.,6.7),1.-smoothstep(-.5,1.,shield));
+ // Layer the radial side of each vambrace, leaving both hands exposed.
+ if(arm&&lower){
+  float leaf=squared(vec2(a*25.+4.*sin(t*4.),dist-64.),vec2(14.-3.*cos(t*6.),29.),6.);
+  float guard=1.-smoothstep(-.4,.6,leaf);
+  outC=mix(outC,graphite+steel*.48*band(leaf+2.4,.72)+cyan*.48*band(leaf+6.,.55)*step(.29,fract(h*.081)),guard*.91);
+  outC+=brass*.43*band(leaf-1.5,.55);
+  shell*=smoothstep(1.,7.,dist);
+ }
+
+
+ if(palm) shell=0.;
+ if(leg && y< -362.){
+  vec2 bridge=V.yz-ankle.yz;
+  float l=dot(bridge,s>0.?vec2(.28,.96):vec2(-.88,.475));
+  float a=dot(bridge,s>0.?vec2(.96,-.28):vec2(.475,.88));
+  float outer=abs(P.x-ankle.x);
+  float plate=cellArc(l+.33*a,25.);
+  float spur=ring(bridge,13.,1.35)*smoothstep(8.,16.,outer);
+  vec3 shoe=c*(.82-.62*band(plate,1.4));
+  shoe+=steel*band(plate-2.,.55)*.82+cyan*(.74*spur+.37*band(a+40.,.82));
+  shoe+=brass*.55*band(a+41.,.54);
+  outC=mix(outC,shoe,1.-shell);shell=1.;
+ }
+ return mix(c,outC,shell);
+}
+
 varying vec3 n,p; uniform float jade;
 float ink(vec2 uv,float stroke){
  vec2 w=max(fwidth(uv),vec2(.0001));
@@ -27,6 +239,7 @@ void main(){
  vec3 c=vec3(.008,.018,.037)+vec3(.035,.10,.20)*key+vec3(.09,.29,.66)*pow(key,6.)+vec3(.62,.86,1.)*pow(key,42.);
  c+=vec3(.23,.39,.65)*pow(rim,18.);
  c+=edge*mix(vec3(.1,.65,1.),vec3(1.3,.48,.13),smoothstep(-.35,.45,N.x));
+ if(jade<.5)c=cladding(bodyPt,N,c,edge,key,rim);
  float face=smoothstep(-.48,-.212,p.y);
  vec3 cyan=mix(vec3(.21,.79,1.),vec3(.65,1.,.49),jade);
  if(jade>.5)c=vec3(.008,.026,.011)+cyan*(.35*edge+.10*pow(key,6.)+.16*pow(rim,16.));
@@ -868,6 +1081,7 @@ return {draw(ctx,w,h,time,travel,wide,turn,pitch,study,zoom=1){
  cam.position.setFromSphericalCoords(5,Math.PI/2-tilt,yaw)
  const center=.345+.055*(1-T.MathUtils.smoothstep(ratio,.45,.86))/zoom
  cam.position.y+=center;cam.lookAt(0,center,0)
+ skin.uniforms.chrono.value=time;
  shimmer(time)
  lightningAt(time)
  stepTime.value=(time+1.35)%10.5
