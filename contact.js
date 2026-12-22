@@ -2,10 +2,9 @@ const canvas = document.querySelector("#human");
 let isStar = document.body.dataset.figure === "17";
 let isMagician = document.body.dataset.figure === "1";
 let starStudy = 0, foolStudy = 0;
-let filmCard = [2,5].find(n => String(n) === document.body.dataset.figure);
+let filmCard = [2,4,5].find(n => String(n) === document.body.dataset.figure);
 let filmPlaying = false, playbackBlocked = () => {};
 let isEmpress=document.body.dataset.figure==="3";
-let isEmperor=document.body.dataset.figure==="4", emperorStudy=0;
 let isFool = document.body.dataset.figure === "0";
 const ctx = canvas.getContext("2d");
 const cover = document.querySelector(".chamber");
@@ -14,7 +13,7 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const tau = Math.PI*2;
 let yaw = -.21;
 // IV opens ten degrees above the former -0.035 radian view.
-const openingPitch = () => isEmpress ? Math.PI / 2 - .64 : isEmperor ? Math.PI / 18 - .035 : 0;
+const openingPitch = () => isEmpress ? Math.PI / 2 - .64 : 0;
 let pitch = openingPitch(), zoom = 1;
 let exhibit = 3;
 let motionTime = 0;
@@ -129,7 +128,7 @@ function drawLeads(originX, originY, width, height, pulseTime, pulseColor, scale
     } else {
       const y = clamp(originY + 35, Math.max(12, top + 12), Math.min(height - 12, bottom - 12)) + offset;
       const gutter = Math.max(3, left - 24 - Math.abs(offset) * .4);
-      if ((isStar || isFool || filmCard || isEmperor || isEmpress) && gutter > originX + 28) {
+      if ((isStar || isFool || filmCard || isEmpress) && gutter > originX + 28) {
         const rail = Math.min(height-10,originY+1.12*scale)+offset;
         const elbow = Math.min(gutter-5,originX+1.15*scale);
         points = [[originX,originY],[elbow,rail],[gutter,rail],[gutter,y],[left+1,y]];
@@ -600,14 +599,6 @@ function draw(){
     if (frames.length) drawLeads(eye.x,eye.y,w,h,eye.phase-22.55,"#e5b265",eye.scale);
     return;
   }
-  if (isEmperor) {
-    if (!window.emperorScene) return;
-    const seconds=reducedMotion.matches?3:motionTime;
-    const sun=window.emperorScene.draw(ctx,w,h,seconds,travel,wide,yaw+.21,pitch,emperorStudy,magnification);
-    finishOpening(4);
-    if(frames.length) drawLeads(sun.x,sun.y,w,h,sun.flowAge,"#efbf74",sun.scale);
-    return;
-  }
   if (filmCard) {
     if (window.arcanaFilms?.draw(ctx, card, w, h, reducedMotion.matches, filmPlaying, playbackBlocked)) finishOpening(card);
     return;
@@ -730,7 +721,7 @@ let frame=0;
 window.addEventListener("sky-ready",queue);
 function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
 const figureStage = cover?.querySelector(".stage");
-if (figureStage && (isStar || isMagician || isFool || filmCard || isEmperor || isEmpress)) {
+if (figureStage && (isStar || isMagician || isFool || filmCard || isEmpress)) {
   const control = target => target.closest("a,button,nav,video,input,iframe,#listening-dock");
   cover.addEventListener("dragstart",event=>event.preventDefault());
   let drag;
@@ -831,7 +822,7 @@ const layoutObserver = new ResizeObserver(() => {
 layoutObserver.observe(canvas);
 for (const frame of frames) layoutObserver.observe(frame);
 draw();
-if (cover && (isStar || isMagician || isFool || filmCard || isEmperor || isEmpress)) {
+if (cover && (isStar || isMagician || isFool || filmCard || isEmpress)) {
   const control = document.querySelector("#motion-toggle");
   let paused = false;
   let animation = 0;
@@ -879,7 +870,7 @@ if (cover && (isStar || isMagician || isFool || filmCard || isEmperor || isEmpre
   // The hidden menu starts individual encounters on the live animation clock.
   const menu = document.createElement("div");
   menu.setAttribute("role","group");
-  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : isEmperor ? "Emperor studies" : filmCard ? (filmCard===2 ? "First Light" : "Resonance") : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
+  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : filmCard===4 ? "Regalia" : filmCard ? (filmCard===2 ? "First Light" : "Resonance") : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
   menu.style.cssText="position:fixed;right:4vw;bottom:10vh;z-index:1000;padding:6px;background:#030912f5;border:1px solid #447286";
   menu.style.maxHeight="78dvh";
   menu.style.overflowY="auto";
@@ -887,8 +878,8 @@ if (cover && (isStar || isMagician || isFool || filmCard || isEmperor || isEmpre
   document.body.append(menu);
   function trigger(kind) {
     menu.hidden=true;
-    if (isStar || isFool || filmCard || isEmperor || isEmpress) {
-      if(isEmpress) motionTime=window.empressScene.moment(motionTime,[0,20,24.7,31][kind]); else if(isEmperor) emperorStudy=[0,1,3][kind]; else if(filmCard) window.arcanaFilms?.seek((filmCard===2 ? [0,3,6,9] : [1.15,4.37,7.65,8.4])[kind]); else if(isFool) foolStudy=kind; else starStudy=kind;
+    if (isStar || isFool || filmCard || isEmpress) {
+      if(isEmpress) motionTime=window.empressScene.moment(motionTime,[0,20,24.7,31][kind]); else if(filmCard) window.arcanaFilms?.seek((filmCard===4 ? [0,6.92,12,18.92] : filmCard===2 ? [0,3,6,9] : [1.15,4.37,7.65,8.4])[kind]); else if(isFool) foolStudy=kind; else starStudy=kind;
       queue();
       return;
     }
@@ -908,8 +899,8 @@ if (cover && (isStar || isMagician || isFool || filmCard || isEmperor || isEmpre
   function buildMenu(){
   menu.hidden=true;
   menu.replaceChildren();
-  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : isEmperor ? "Emperor studies" : filmCard ? (filmCard===2 ? "First Light" : "Resonance") : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
-  labels=isEmpress ? ["Headwaters","Wetlands","Flood","Recession"] : isEmperor ? ["The Emperor","Figure","Wireframe"] : filmCard ? (filmCard===2 ? ["Opening","Quarter cycle","Half cycle","Three quarters"] : ["Seal","Eyes","Wave","Listeners"]) : isFool ? ["The Fool","Jade","Figure","Wireframe"] : isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
+  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : filmCard===4 ? "Regalia" : filmCard ? (filmCard===2 ? "First Light" : "Resonance") : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
+  labels=isEmpress ? ["Headwaters","Wetlands","Flood","Recession"] : filmCard===4 ? ["Opening","Alignment","Second turn","Return"] : filmCard ? (filmCard===2 ? ["Opening","Quarter cycle","Half cycle","Three quarters"] : ["Seal","Eyes","Wave","Listeners"]) : isFool ? ["The Fool","Jade","Figure","Wireframe"] : isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
   labels.forEach((label,i)=>{
     const button=document.createElement("button");
     button.type="button";
@@ -922,14 +913,13 @@ if (cover && (isStar || isMagician || isFool || filmCard || isEmperor || isEmpre
   buildMenu();
   const views=new Map();
   document.addEventListener("figure-change",()=>{
-    views.set(isEmpress?3:isEmperor?4:filmCard?filmCard:isFool?0:isStar?17:1,{yaw,pitch,zoom,time:motionTime});
+    views.set(isEmpress?3:filmCard?filmCard:isFool?0:isStar?17:1,{yaw,pitch,zoom,time:motionTime});
     isEmpress=document.body.dataset.figure==="3";
-    isEmperor=document.body.dataset.figure==="4";
     isStar=document.body.dataset.figure==="17";
     isFool=document.body.dataset.figure==="0";
     if (filmCard) window.arcanaFilms?.stop();
     blocked = false;
-    filmCard = [2,5].find(n => String(n) === document.body.dataset.figure);
+    filmCard = [2,4,5].find(n => String(n) === document.body.dataset.figure);
     isMagician=document.body.dataset.figure==="1";
     const view=views.get(Number(document.body.dataset.figure));
     yaw=view?.yaw ?? -.21;

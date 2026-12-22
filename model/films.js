@@ -22,7 +22,7 @@ window.arcanaFilms = (() => {
     image.onload = refresh;
     image.onerror = () => {
       image.onerror = null;
-      image.src = "media/" + (card === 2 ? "first-light" : "resonance") + "-study.png";
+      image.src = "media/" + (card === 4 ? "regalia" : card === 2 ? "first-light" : "resonance") + "-study.png";
     };
     image.src = "media/" + name + ".jpg";
     return film;
@@ -66,14 +66,14 @@ window.arcanaFilms = (() => {
   }
   function draw(ctx, card, w, h, reduced, playing, blocked) {
     const portrait = w < h * .9;
-    const name = card === 5 ? "resonance" : portrait ? "first-light-phone" : "first-light";
+    const name = card === 4 ? "regalia" : card === 5 ? "resonance" : portrait ? "first-light-phone" : "first-light";
     if (reduced && active?.video) stop();
     const film = active?.name === name ? active : open(card, name);
     if (!reduced && !film.video && (playing || times.has(card))) load(film, blocked);
     const {video, image} = film;
     let width, height, top, gutter = 0;
-    if (card === 5) {
-      // Keep the numeral clear of the interests label and the three listeners
+    if (card === 4 || card === 5) {
+      // Keep the numeral clear of the interests label and the bottom of the painting
       // clear of the audio controls, even when the spine is collapsed.
       const title = document.querySelector(".chapter");
       const upper = Math.min(h*.23, title.offsetTop + title.offsetHeight + 10);
@@ -113,7 +113,7 @@ window.arcanaFilms = (() => {
     times.set(active.card, seconds);
     if (active.video?.readyState) active.video.currentTime = seconds;
   }
-  new ResizeObserver(() => { if (active?.card === 5) refresh(); }).observe(document.getElementById("arcana"));
+  new ResizeObserver(() => { if (active?.card === 4 || active?.card === 5) refresh(); }).observe(document.getElementById("arcana"));
   return {draw, stop, sync, seek};
 })();
 document.dispatchEvent(new Event("figure-ready"));

@@ -5,7 +5,7 @@
     ["I", "The Magician", "M20 20C-2 -8 -2 48 20 20C42 -8 42 48 20 20ZM20 3V12M20 28V37M16 33H24", "magician-study.png"],
     ["II", "The High Priestess", "M5 6V34M9 6V34M31 6V34M35 6V34M24 10A11 11 0 1 0 24 30A15 15 0 0 1 24 10Z","first-light-study.png","?figure=2#top"],
     ["III", "The Empress", "M20 37V17M20 26Q4 25 5 10Q20 10 20 26ZM20 31Q36 29 35 15Q20 15 20 31ZM20 17L15 10L20 3L25 10Z","empress-study.png?v=watershed03-sky","?figure=3#top"],
-    ["IV", "The Emperor", "M6 34V15L20 5L34 15V34ZM6 15H34M11 18V30M17 18V30M23 18V30M29 18V30M4 34H36", "emperor-study.png?v=plate2"],
+    ["IV", "The Emperor", "M6 34V15L20 5L34 15V34ZM6 15H34M11 18V30M17 18V30M23 18V30M29 18V30M4 34H36", "regalia-study.png","?figure=4#top"],
     ["V", "The Hierophant", "M20 3V37M14 9H26M10 15H30M6 21H34M6 26L20 34L34 26M6 31L16 37M34 31L24 37"],
     ["VI", "The Lovers", "M26 20A11 11 0 1 0 4 20A11 11 0 1 0 26 20M36 20A11 11 0 1 0 14 20A11 11 0 1 0 36 20M20 5V35"],
     ["VII", "The Chariot", "M4 32L20 5L36 32L20 24ZM11 34L20 29L29 34M20 5V24M3 20L10 8M37 20L30 8"],
@@ -70,9 +70,9 @@
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=circuit-2"],
     1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=waves1"],
-    2: ["model/films.js?v=1"],
+    2: ["model/films.js?v=regalia-1"],
     3: ["model/empress.js?v=overhead-1"],
-    4: ["model/emperor-data.js?v=hands14","model/emperor.js?v=sky1"],
+    4: ["model/films.js?v=regalia-1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=sky1"]
   };
   const loads=new Map(), loaded=new Set();
@@ -134,7 +134,7 @@
     document.body.dataset.figure=String(i);
     document.querySelector(".figure-title").textContent=number+" · "+name;
     document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
-    document.querySelector("#human").setAttribute("aria-label",i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor holding an orrery above his throne" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
+    document.querySelector("#human").setAttribute("aria-label",i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
       "The Star receiving a signal and pouring light into a pool" :
       "The Magician reaching toward a singularity above a terrain table");
   }
@@ -575,11 +575,11 @@
       "What did the last flood leave you to grow?"
     ],
     4: [
-      "Follow the sphere above his palm. Watch for the moment the wheels align.",
-      "The Emperor holds a small heaven in his hand. The land below feels each turn.",
+      "Watch the great dial behind his shoulders. Find its echo on his skin.",
+      "The Emperor holds a small heaven in his hand. Two turns of the dial measure one passage of light across his body.",
       "L is angular momentum. Its rate of change equals the external torque, τ. With no net torque, L stays constant.",
       "A skater draws in her arms and spins faster. A collapsing cloud of gas can do the same as a star forms.",
-      "Trace the wave beyond the throne. How far do the consequences of your decisions travel?"
+      "What keeps turning long after you let go?"
     ],
     5: [
       "Watch the seal turn. Follow the light from the staff to his eyes.",
