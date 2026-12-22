@@ -879,7 +879,7 @@ if (cover && (isStar || isMagician || isFool || filmCard || isEmpress)) {
   function trigger(kind) {
     menu.hidden=true;
     if (isStar || isFool || filmCard || isEmpress) {
-      if(isEmpress) motionTime=window.empressScene.moment(motionTime,[0,20,24.7,31][kind]); else if(filmCard) window.arcanaFilms?.seek((filmCard===4 ? [0,6.92,12,18.92] : filmCard===2 ? [0,3,6,9] : [1.15,4.37,7.65,8.4])[kind]); else if(isFool) foolStudy=kind; else starStudy=kind;
+      if(isEmpress) motionTime=window.empressScene.moment(motionTime,[0,20,24.7,31][kind]); else if(filmCard) window.arcanaFilms?.seek((filmCard===4 ? [0,6.92,12,18.92] : filmCard===2 ? [0,7,14,21] : [1.15,4.37,7.65,8.4])[kind]); else if(isFool) foolStudy=kind; else starStudy=kind;
       queue();
       return;
     }
