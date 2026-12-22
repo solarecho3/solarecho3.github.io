@@ -1,35 +1,43 @@
-<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Activity · Arcana</title><link rel=icon href=icon.svg><link rel=stylesheet href=style.css><style>
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Activity · Arcana</title><link rel=icon href=icon.svg><link rel=stylesheet href="style.css?v=archive22c"><style>
 main{max-width:1440px;margin:auto;padding:clamp(24px,4vw,62px) var(--space) 72px}
-h1{font:normal clamp(36px,4vw,57px) Georgia;margin:0}h2{font:normal clamp(22px,3vw,36px)/1.18 Georgia;margin:12px 0;overflow-wrap:anywhere}
-h3{font:normal 22px Georgia;margin:0}small,#age,.stamp,.phase{font:12px HH,monospace;letter-spacing:.06em;text-transform:uppercase;color:#aab1bc}
+h1{font:normal clamp(36px,4vw,57px) var(--hh);margin:0}h2{font:normal clamp(22px,3vw,36px)/1.18 var(--hh);margin:12px 0;overflow-wrap:anywhere}
+h3{font:normal 22px var(--hh);margin:0}small,#age,.stamp,.phase{font:12px var(--hh);letter-spacing:.06em;text-transform:uppercase;color:#aab1bc}
 small,#age{color:#dcbb87}.bar{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;margin:0;padding:0;border:0}
 .controls{display:flex;align-items:center;gap:18px;color:#b4bdc9;font-size:14px}
 #cursor{border-block:1px solid #333331;padding:24px 0;margin:26px 0 34px;background:linear-gradient(90deg,#eac28308,transparent);padding-left:18px}
 #age{margin-right:10px}#meta,#readout,p{color:#9aa7b7}#meta{overflow-wrap:anywhere}
 #chart{display:flex;align-items:center;min-height:267px;justify-content:center;margin-top:12px;background:#0d1016}svg{display:block;width:100%;height:268px}
-svg text{font:12px HH,monospace;letter-spacing:.03em;fill:#b7c0cd}svg g{cursor:pointer;outline:none}svg g:hover circle,svg g:focus circle{stroke:#fff;stroke-width:2}
+svg text{font:12px var(--hh);letter-spacing:.03em;fill:#b7c0cd}svg g{cursor:pointer;outline:none}svg g:hover circle,svg g:focus circle{stroke:#fff;stroke-width:2}
 #readout{min-height:56px;padding:12px 0;font-size:14px}
 #history button{display:grid;width:100%;grid-template-columns:95px 128px 100px minmax(0,1fr);align-items:center;gap:12px;padding:13px 0;text-align:left;border-bottom:1px solid var(--stroke)}
 #history button:hover,#history button.sel{background:#171c24;color:#fff}.stamp{font-size:11px;line-height:1.6}
 input{border-bottom:1px solid #39414c;padding:6px;font-size:14px;cursor:text;width:175px}p{font-size:14px;line-height:1.6;max-width:760px}#moreLog{padding:13px 0;color:var(--accent)}
 @media(max-width:680px){#history button{grid-template-columns:85px 1fr auto;gap:6px;font-size:14px}#history button span:last-child{grid-column:1/-1}.stamp{font-size:10px}.phase{font-size:11px}.controls{gap:13px}#cursor{padding:18px 10px}#age{font-size:10px}#readout{min-height:78px}#chart{margin-inline:-8px}}
 #times [hidden]{display:none!important}
-#times .bar{margin:8px 0}#times #modes{gap:16px;flex-wrap:wrap}#times #modes button{font:14px HH,monospace;text-transform:uppercase;letter-spacing:.05em}
+#times .bar{margin:8px 0}#times #modes{gap:16px;flex-wrap:wrap}#times #modes button{font:14px var(--hh);text-transform:uppercase;letter-spacing:.05em}
 #times #modes button.sel{color:var(--accent)}
 #periods,#dates,.filters,#legend{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
 #periods{border-block:1px solid var(--stroke);padding:8px 0;margin:8px 0 16px}
-#periods button,#legend button,#apply,#clearPick{padding:7px 9px;color:#aab7c8;font:13px HH,monospace}
+#periods button,#legend button,#apply,#clearPick{padding:7px 9px;color:#aab7c8;font:13px var(--hh)}
 #periods .sel,#apply,#clearPick{color:#edc88d;background:#d1a25b17}
 #periods button:hover,#legend button:hover{color:white}
-#summary,#dates,#times label{font:12px HH,monospace;color:var(--faint)}
+#summary,#dates,#times label{font:12px var(--hh);color:var(--faint)}
 #dates{margin-bottom:12px;gap:9px}#dates input{width:auto;max-width:100%;color:var(--fg)}
 .filters{gap:10px 21px}
-#times select{font:14px HH,monospace;color:#dce3e8;margin-left:6px;border-bottom:1px solid #3a404b;padding:5px 1px}
+#times select{font:14px var(--hh);color:#dce3e8;margin-left:6px;border-bottom:1px solid #3a404b;padding:5px 1px}
 #legend{gap:0 9px;margin:9px 0 0}#legend button{display:flex;gap:7px;align-items:center;padding-left:0}#legend i{width:7px;height:7px;background:var(--tint);border-radius:50%}
 #legend .dim{opacity:.48}#legend b{font-weight:400;color:#dee4ec}#chart{min-height:270px;touch-action:pan-y}#chart svg{height:auto}
-#readout{font:13px/1.55 HH,monospace;min-height:49px;overflow-wrap:anywhere;flex:1 1 230px}
+#readout{font:13px/1.55 var(--hh);min-height:49px;overflow-wrap:anywhere;flex:1 1 230px}
 #times{margin-bottom:32px}#history button{overflow-wrap:anywhere}
 @media(max-width:700px){#times #modes{gap:13px}#times #modes button{font-size:12px}#periods{gap:3px}#periods button{padding:8px}#cursor{margin-bottom:19px}#legend button{font-size:12px}#times .filters{width:100%;justify-content:space-between;gap:6px}#times label{display:flex;flex-direction:column}#times select{margin:0;font-size:13px}#times #summary{font-size:11px}#times #dates label{min-width:0}#dates input{font-size:13px}}
+
+main h1{font-size:clamp(29px,3.45vw,52px);font-weight:500;line-height:1.2}
+#now{font-size:clamp(22px,2.45vw,34px);font-weight:500;line-height:1.28}
+main h3{font-weight:500;line-height:1.3}
+#times label,#times select,#times .filters,#times input,.controls{min-width:0;max-width:100%}
+#times #modes{white-space:normal}
+#history span{min-width:0}
+.controls{flex-wrap:wrap}
 </style></head>
 <body><header><a class="brand" href="/"><img width=38 height=38 src=icon.svg alt="">HYPERHUMAN</a><nav></nav></header>
 <main><div class=bar><h1>Activity</h1></div>
@@ -52,4 +60,4 @@ input{border-bottom:1px solid #39414c;padding:6px;font-size:14px;cursor:text;wid
 <div class=bar><h3>Recent activity</h3><input type=search id=filter placeholder="Filter by work or action" aria-label="Filter by work or action"></div><div id=history></div><button hidden id=moreLog>Show earlier events ↓</button>
 <p>Tap a time interval to see its events below. Select it again to return to the full window. Use the legend to isolate a series. Path spaces events equally in order, with larger dots for views. All times are local. This page stays out of the trail.</p>
 <p>Studio activity includes review and testing. Windows end at the last recorded event. Times are rounded to the second. Visitors are not recorded.</p></main>
-<script src=studio.js></script><script src="graph.js?v=times-1"></script></body></html>
+<script src="studio.js?v=archive22c"></script><script src="graph.js?v=times-1"></script></body></html>
