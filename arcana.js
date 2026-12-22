@@ -3,10 +3,10 @@
   const items = [
     ["0", "The Fool", "M3 30H15V37M11 26L19 16L28 18M17 15L12 9M30 5V15M25 10H35M25 32H26M31 28H32", "fool-study.png","?figure=0#top"],
     ["I", "The Magician", "M20 20C-2 -8 -2 48 20 20C42 -8 42 48 20 20ZM20 3V12M20 28V37M16 33H24", "magician-study.png"],
-    ["II", "The High Priestess", "M5 6V34M9 6V34M31 6V34M35 6V34M24 10A11 11 0 1 0 24 30A15 15 0 0 1 24 10Z","priestess-study.png?v=lap1"],
+    ["II", "The High Priestess", "M5 6V34M9 6V34M31 6V34M35 6V34M24 10A11 11 0 1 0 24 30A15 15 0 0 1 24 10Z","first-light-study.png","?figure=2#top"],
     ["III", "The Empress", "M20 37V17M20 26Q4 25 5 10Q20 10 20 26ZM20 31Q36 29 35 15Q20 15 20 31ZM20 17L15 10L20 3L25 10Z","empress-study.png?v=watershed03-sky","?figure=3#top"],
     ["IV", "The Emperor", "M6 34V15L20 5L34 15V34ZM6 15H34M11 18V30M17 18V30M23 18V30M29 18V30M4 34H36", "emperor-study.png?v=plate2"],
-    ["V", "The Hierophant", "M20 3V37M14 9H26M10 15H30M6 21H34M6 26L20 34L34 26M6 31L16 37M34 31L24 37"],
+    ["V", "The Hierophant", "M20 3V37M14 9H26M10 15H30M6 21H34M6 26L20 34L34 26M6 31L16 37M34 31L24 37","resonance-study.png","?figure=5#top"],
     ["VI", "The Lovers", "M26 20A11 11 0 1 0 4 20A11 11 0 1 0 26 20M36 20A11 11 0 1 0 14 20A11 11 0 1 0 36 20M20 5V35"],
     ["VII", "The Chariot", "M4 32L20 5L36 32L20 24ZM11 34L20 29L29 34M20 5V24M3 20L10 8M37 20L30 8"],
     ["VIII", "Strength", "M3 20H9L13 13L17 29L22 6L27 25L31 20H37M7 11Q20 -3 33 11M7 29Q20 43 33 29"],
@@ -70,7 +70,8 @@
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=sky2"],
     1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=waves1"],
-    2: ["model/priestess-data.js?v=aster4","model/priestess.js?v=vesper1"],
+    2: ["model/films.js?v=1"],
+    5: ["model/films.js?v=1"],
     3: ["model/empress.js?v=watershed03-sky"],
     4: ["model/emperor-data.js?v=hands14","model/emperor.js?v=sky1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=sky1"]
@@ -134,7 +135,7 @@
     document.body.dataset.figure=String(i);
     document.querySelector(".figure-title").textContent=number+" · "+name;
     document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
-    document.querySelector("#human").setAttribute("aria-label",i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor holding an orrery above his throne" : i===2 ? "The High Priestess beneath a swirling orbital cloud" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
+    document.querySelector("#human").setAttribute("aria-label",i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor holding an orrery above his throne" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
       "The Star receiving a signal and pouring light into a pool" :
       "The Magician reaching toward a singularity above a terrain table");
   }
@@ -561,11 +562,11 @@
       "Ask the question that would change your course."
     ],
     2: [
-      "Wait for the blue flash. Look where the light stops.",
-      "The shadows reveal the pillars. The High Priestess reads the unseen through its effects.",
+      "Watch her eye. A break in the dust lets a single point of light through.",
+      "For an instant you can trace the bridge of her nose, her lips, her chin. The light fades. You still see her face.",
       "P(x) is your belief before the flash. Multiply by the chance of seeing it if x is true. Divide by the overall chance of the flash. That gives your revised belief, P(x|y).",
-      "A dip in starlight can betray a planet. A pause can betray a feeling.",
-      "Leave room for the next sign to change your mind."
+      "A planet crosses a distant star. From the light that goes missing, we learn the shape of an unseen world.",
+      "What would you see differently if the light shifted?"
     ],
     3: [
       "Follow one red stream from her eye. Watch the banks.",
@@ -580,6 +581,13 @@
       "L is angular momentum. Its rate of change equals the external torque, τ. With no net torque, L stays constant.",
       "A skater draws in her arms and spins faster. A collapsing cloud of gas can do the same as a star forms.",
       "Trace the wave beyond the throne. How far do the consequences of your decisions travel?"
+    ],
+    5: [
+      "Watch the seal turn. Follow the light from the staff to his eyes.",
+      "The three listeners answer a little apart. With each pulse, the same rhythm takes hold in all three.",
+      "A mass m on a spring of stiffness k has a natural frequency f₀. A stiffer spring raises the pitch. A heavier mass lowers it.",
+      "Push a swing in time with its return. Each small push adds to the motion already there.",
+      "Whose rhythm have you made your own?"
     ],
     17: [
       "Follow the light through his fingers. Now turn toward the stars.",

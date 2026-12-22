@@ -2,7 +2,8 @@ const canvas = document.querySelector("#human");
 let isStar = document.body.dataset.figure === "17";
 let isMagician = document.body.dataset.figure === "1";
 let starStudy = 0, foolStudy = 0;
-let isPriestess=document.body.dataset.figure==="2", priestessStudy=0;
+let filmCard = [2,5].find(n => String(n) === document.body.dataset.figure);
+let filmPlaying = false, playbackBlocked = () => {};
 let isEmpress=document.body.dataset.figure==="3";
 let isEmperor=document.body.dataset.figure==="4", emperorStudy=0;
 let isFool = document.body.dataset.figure === "0";
@@ -128,7 +129,7 @@ function drawLeads(originX, originY, width, height, pulseTime, pulseColor, scale
     } else {
       const y = clamp(originY + 35, Math.max(12, top + 12), Math.min(height - 12, bottom - 12)) + offset;
       const gutter = Math.max(3, left - 24 - Math.abs(offset) * .4);
-      if ((isStar || isFool || isPriestess || isEmperor || isEmpress) && gutter > originX + 28) {
+      if ((isStar || isFool || filmCard || isEmperor || isEmpress) && gutter > originX + 28) {
         const rail = Math.min(height-10,originY+1.12*scale)+offset;
         const elbow = Math.min(gutter-5,originX+1.15*scale);
         points = [[originX,originY],[elbow,rail],[gutter,rail],[gutter,y],[left+1,y]];
@@ -607,12 +608,8 @@ function draw(){
     if(frames.length) drawLeads(sun.x,sun.y,w,h,sun.flowAge,"#efbf74",sun.scale);
     return;
   }
-  if (isPriestess) {
-    if (!window.priestessScene) return;
-    const seconds=reducedMotion.matches?13:motionTime;
-    const palm=window.priestessScene.draw(ctx,w,h,seconds,travel,wide,yaw+.21,pitch,priestessStudy,magnification);
-    finishOpening(2);
-    if(frames.length) drawLeads(palm.x,palm.y,w,h,seconds%18-10.8,"#ccaaff",palm.scale);
+  if (filmCard) {
+    if (window.arcanaFilms?.draw(ctx, card, w, h, reducedMotion.matches, filmPlaying, playbackBlocked)) finishOpening(card);
     return;
   }
   if (isFool) {
@@ -733,7 +730,7 @@ let frame=0;
 window.addEventListener("sky-ready",queue);
 function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
 const figureStage = cover?.querySelector(".stage");
-if (figureStage && (isStar || isMagician || isFool || isPriestess || isEmperor || isEmpress)) {
+if (figureStage && (isStar || isMagician || isFool || filmCard || isEmperor || isEmpress)) {
   const control = target => target.closest("a,button,nav,video,input,iframe,#listening-dock");
   cover.addEventListener("dragstart",event=>event.preventDefault());
   let drag;
@@ -741,7 +738,7 @@ if (figureStage && (isStar || isMagician || isFool || isPriestess || isEmperor |
   let pinch;
   const span=([a,b])=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
   figureStage.addEventListener("touchstart",e=>{
-    if(e.touches.length!==2 || [...e.touches].some(t=>control(t.target))) return;
+    if(filmCard || e.touches.length!==2 || [...e.touches].some(t=>control(t.target))) return;
     drag=null;
     pinch=zoom/Math.max(1,span(e.touches));
     if(e.cancelable)e.preventDefault();
@@ -755,7 +752,7 @@ if (figureStage && (isStar || isMagician || isFool || isPriestess || isEmperor |
   for(const event of ["touchend","touchcancel"])
     figureStage.addEventListener(event,()=>{pinch=null},{passive:true});
   figureStage.addEventListener("pointerdown",e=>{
-    if (!e.isPrimary || e.button || control(e.target)) return;
+    if (filmCard || !e.isPrimary || e.button || control(e.target)) return;
     drag={id:e.pointerId,mouse:e.pointerType==="mouse",x:e.clientX,y:e.clientY,yaw,pitch};
     figureStage.setPointerCapture(e.pointerId);
   });
@@ -778,7 +775,7 @@ if (figureStage && (isStar || isMagician || isFool || isPriestess || isEmperor |
     if (drag?.id===e.pointerId) drag=null;
   });
   figureStage.addEventListener("wheel",e=>{
-    if (!e.shiftKey || e.ctrlKey || e.metaKey || control(e.target)) return;
+    if (filmCard || !e.shiftKey || e.ctrlKey || e.metaKey || control(e.target)) return;
     const delta=(e.deltaY || e.deltaX)*(e.deltaMode===1 ? 16 : e.deltaMode===2 ? innerHeight : 1);
     if (!delta) return;
     e.preventDefault();
@@ -834,7 +831,7 @@ const layoutObserver = new ResizeObserver(() => {
 layoutObserver.observe(canvas);
 for (const frame of frames) layoutObserver.observe(frame);
 draw();
-if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor || isEmpress)) {
+if (cover && (isStar || isMagician || isFool || filmCard || isEmperor || isEmpress)) {
   const control = document.querySelector("#motion-toggle");
   let paused = false;
   let animation = 0;
@@ -849,11 +846,24 @@ if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor || isEm
     last = now;
     queue();
   }
+  let onScreen = true, blocked = false;
+  playbackBlocked = () => { blocked = true; syncMotion(); };
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    if (filmCard) syncMotion();
+  }).observe(cover);
   function syncMotion() {
     control.hidden = reducedMotion.matches;
-    control.textContent = paused ? "▶" : "Ⅱ";
-    control.setAttribute("aria-label", paused ? "Play wireframe motion" : "Pause wireframe motion");
-    const run = !paused && !reducedMotion.matches && !document.hidden;
+    const stopped = paused || blocked;
+    control.textContent = stopped ? "▶" : "Ⅱ";
+    control.setAttribute("aria-label", (stopped ? "Play " : "Pause ") + (filmCard ? "card motion" : "wireframe motion"));
+    const enabled = !stopped && !reducedMotion.matches && !document.hidden;
+    filmPlaying = enabled && onScreen && !!filmCard;
+    if (filmCard) {
+      window.arcanaFilms?.sync(filmPlaying, playbackBlocked);
+      queue();
+    }
+    const run = enabled && !filmCard;
     if (run && !animation) animation = requestAnimationFrame(tick);
     if (!run) {
       cancelAnimationFrame(animation);
@@ -861,7 +871,7 @@ if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor || isEm
       last = null;
     }
   }
-  control.addEventListener("click", () => { paused = !paused; syncMotion(); });
+  control.addEventListener("click", () => { paused = !(paused || blocked); blocked = false; syncMotion(); });
   reducedMotion.addEventListener("change", syncMotion);
   document.addEventListener("visibilitychange", syncMotion);
   syncMotion();
@@ -869,7 +879,7 @@ if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor || isEm
   // The hidden menu starts individual encounters on the live animation clock.
   const menu = document.createElement("div");
   menu.setAttribute("role","group");
-  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : isEmperor ? "Emperor studies" : isPriestess ? "High Priestess studies" : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
+  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : isEmperor ? "Emperor studies" : filmCard ? (filmCard===2 ? "First Light" : "Resonance") : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
   menu.style.cssText="position:fixed;right:4vw;bottom:10vh;z-index:1000;padding:6px;background:#030912f5;border:1px solid #447286";
   menu.style.maxHeight="78dvh";
   menu.style.overflowY="auto";
@@ -877,8 +887,8 @@ if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor || isEm
   document.body.append(menu);
   function trigger(kind) {
     menu.hidden=true;
-    if (isStar || isFool || isPriestess || isEmperor || isEmpress) {
-      if(isEmpress) motionTime=window.empressScene.moment(motionTime,[0,20,24.7,31][kind]); else if(isEmperor) emperorStudy=[0,1,3][kind]; else if(isPriestess) priestessStudy=kind; else if(isFool) foolStudy=kind; else starStudy=kind;
+    if (isStar || isFool || filmCard || isEmperor || isEmpress) {
+      if(isEmpress) motionTime=window.empressScene.moment(motionTime,[0,20,24.7,31][kind]); else if(isEmperor) emperorStudy=[0,1,3][kind]; else if(filmCard) window.arcanaFilms?.seek((filmCard===2 ? [0,3,6,9] : [1.15,4.37,7.65,8.4])[kind]); else if(isFool) foolStudy=kind; else starStudy=kind;
       queue();
       return;
     }
@@ -898,8 +908,8 @@ if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor || isEm
   function buildMenu(){
   menu.hidden=true;
   menu.replaceChildren();
-  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : isEmperor ? "Emperor studies" : isPriestess ? "High Priestess studies" : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
-  labels=isEmpress ? ["Headwaters","Wetlands","Flood","Recession"] : isEmperor ? ["The Emperor","Figure","Wireframe"] : isPriestess ? ["The High Priestess","Figure","Jade","Wireframe"] : isFool ? ["The Fool","Jade","Figure","Wireframe"] : isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
+  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : isEmperor ? "Emperor studies" : filmCard ? (filmCard===2 ? "First Light" : "Resonance") : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
+  labels=isEmpress ? ["Headwaters","Wetlands","Flood","Recession"] : isEmperor ? ["The Emperor","Figure","Wireframe"] : filmCard ? (filmCard===2 ? ["Opening","Quarter cycle","Half cycle","Three quarters"] : ["Seal","Eyes","Wave","Listeners"]) : isFool ? ["The Fool","Jade","Figure","Wireframe"] : isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
   labels.forEach((label,i)=>{
     const button=document.createElement("button");
     button.type="button";
@@ -912,12 +922,14 @@ if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor || isEm
   buildMenu();
   const views=new Map();
   document.addEventListener("figure-change",()=>{
-    views.set(isEmpress?3:isEmperor?4:isPriestess?2:isFool?0:isStar?17:1,{yaw,pitch,zoom,time:motionTime});
+    views.set(isEmpress?3:isEmperor?4:filmCard?filmCard:isFool?0:isStar?17:1,{yaw,pitch,zoom,time:motionTime});
     isEmpress=document.body.dataset.figure==="3";
     isEmperor=document.body.dataset.figure==="4";
     isStar=document.body.dataset.figure==="17";
     isFool=document.body.dataset.figure==="0";
-    isPriestess=document.body.dataset.figure==="2";
+    if (filmCard) window.arcanaFilms?.stop();
+    blocked = false;
+    filmCard = [2,5].find(n => String(n) === document.body.dataset.figure);
     isMagician=document.body.dataset.figure==="1";
     const view=views.get(Number(document.body.dataset.figure));
     yaw=view?.yaw ?? -.21;
@@ -928,6 +940,7 @@ if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor || isEm
     lensView?.hide();
     document.querySelector("#survey").hidden=true;
     buildMenu();
+    syncMotion();
     queue();
   });
   document.addEventListener("keydown",event=>{
