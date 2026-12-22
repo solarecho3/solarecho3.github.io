@@ -667,6 +667,13 @@ for(let j=0;j<H;j++){
 }
 let air=new Float32Array(M*4),outAir=new Float32Array(M*4)
 let tick=0,seedWeather,available=0,discharge=null
+// Fixed opening-view flanks, clear of the traveler and the distant limb.
+// Orbit never moves a storm or changes the seeded weather.
+const flank=coord.map(n=>{
+ const x=n.dot(east),y=n.dot(north)
+ return n.dot(front)>.58 && (x<-.39||x>.56) && y>-.47 && y<.18
+})
+let nearDue
 function rnd(){
  seedWeather=(Math.imul(seedWeather,1664525)+1013904223)>>>0
  return seedWeather/4294967296
@@ -690,6 +697,7 @@ function plume(pos,width,strength,initialCharge,initial=false){
 function resetAir(){
  seedWeather=weatherSeed
  tick=0;discharge=null;available=0
+ nearDue=10+6*(weatherSeed/4294967296)
  for(let i=0;i<M;i++){
   const f=meridional[Math.floor(i/W)],k=i*4
   air[k]=.10+.035*Math.sin(26*f)+.045*rnd()
@@ -754,10 +762,35 @@ function stepAir(){
  // New moist plumes feed nascent low-pressure systems on either hemisphere.
  if(rnd()<.021)plume(coord[Math.floor((.19+.62*rnd())*M)],.156+.082*rnd(),.79+.21*rnd(),0)
  if(discharge && t>discharge.start+discharge.span)discharge=null
- if(storm>=0 && peak>.958 && rnd()<.43){
-  const cell=coord[storm].clone(),k=4*storm
-  const size=.055+.049*air[k+2]+.022*rnd(),power=.42+.44*air[k+3]+.14*rnd()
-  discharge=buildDischarge(t,cell,size,power,rnd()<.2,.89+.28*rnd())
+ if(t>=nearDue || (storm>=0 && peak>.958 && rnd()<.43)){
+  function ignite(id){
+   const cell=coord[id].clone(),k=4*id
+   const size=.055+.049*air[k+2]+.022*rnd(),power=.42+.44*air[k+3]+.14*rnd()
+   return buildDischarge(t,cell,size,power,rnd()<.2,.89+.28*rnd())
+  }
+  // Keep distant weather when the entire train fits. Otherwise give the
+  // same return-stroke sequence to the liveliest opening-side cloud bank.
+  const sequence=seedWeather
+  let event=t<nearDue?ignite(storm):null
+  if(!event || (!flank[storm] && t+event.span+1>nearDue)){
+   let best=-1
+   for(let i=0;i<M;i++)if(flank[i]){
+    const k=4*i
+    const score=air[k+3]+.45*air[k+2]+.25*air[k]*air[k+1]+.16*rnd()
+    if(score>best){best=score;storm=i}
+   }
+   // Replenish a depleted bank using the same precharged plumes as at load.
+   const k=4*storm
+   if(air[k+3]<.88 || air[k+2]<.49 || air[k]<.48)
+    plume(coord[storm],.128+.07*rnd(),.91+.08*rnd(),.88+.07*rnd(),true)
+   seedWeather=sequence
+   event=ignite(storm)
+  }
+  discharge=event
+  const cell=event.cell
+  // Count from the final physical stroke, excluding the 1.6-unit tail.
+  // Leave headroom for the fixed step and the next bank's ignition delay.
+  if(flank[storm])nearDue=t+event.span-1.6*event.tempo+12+5.5*rnd()
   available=t+discharge.span+.85+5*rnd()
   for(let i=0;i<M;i++){
    const r=1-cell.dot(coord[i])
