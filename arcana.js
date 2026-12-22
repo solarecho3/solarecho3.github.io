@@ -70,7 +70,7 @@
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=sky2"],
     1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=waves1"],
-    2: ["model/priestess-data.js?v=aster4","model/priestess.js?v=aster4"],
+    2: ["model/priestess-data.js?v=aster4","model/priestess.js?v=vesper1"],
     4: ["model/emperor-data.js?v=hands14","model/emperor.js?v=sky1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=sky1"]
   };
