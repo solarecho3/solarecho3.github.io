@@ -14,7 +14,7 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const tau = Math.PI*2;
 let yaw = -.21;
 // IV opens ten degrees above the former -0.035 radian view.
-const openingPitch = () => isEmperor ? Math.PI / 18 - .035 : 0;
+const openingPitch = () => isEmpress ? Math.PI / 2 - .64 : isEmperor ? Math.PI / 18 - .035 : 0;
 let pitch = openingPitch(), zoom = 1;
 let exhibit = 3;
 let motionTime = 0;

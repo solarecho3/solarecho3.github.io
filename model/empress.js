@@ -1111,7 +1111,7 @@ const skyFrame=new T.Quaternion().setFromEuler(new T.Euler(.40,-.115,0))
 const skyView=new T.Quaternion()
 const outlet=new T.Vector3(31,99,-9)
 function draw(ctx,w,h,seconds,travel,wide,angle,pitch,zoom,still=false){
- const time=still?21:seasons.phase(seconds),az=.115+angle,el=max(.21,min(1.56,.64+pitch))
+ const time=still?21:seasons.phase(seconds),az=angle,el=max(.21,min(PI/2,.64+pitch))
  const k=min(max(1.4,devicePixelRatio),2,sqrt(2700000/(w*h)))
  const W=Math.round(w*k),H=Math.round(h*k)
  if(renderer.domElement.width!==W||renderer.domElement.height!==H)renderer.setSize(W,H,false)
@@ -1122,6 +1122,8 @@ function draw(ctx,w,h,seconds,travel,wide,angle,pitch,zoom,still=false){
  camera.fov=360/PI*Math.atan(span/686)
  camera.setViewOffset(w,h,travel*w*(wide?.24:.04),h*(.063*short-.023),w,h)
  camera.position.set(d*cos(el)*sin(az),96+d*sin(el),-6+d*cos(el)*cos(az))
+ // Keep screen-up tangent to the orbit at the overhead pole.
+ camera.up.set(-sin(el)*sin(az),cos(el),-sin(el)*cos(az))
  camera.lookAt(0,96,-6)
  world.seasonal(time);uniforms.hydroPhase.value=time
  uniforms.time.value=time
