@@ -252,13 +252,403 @@ for(let i=0;i<12;i++){
  spokes.push(...apex,apex[0]+r*Math.cos(a),apex[1]+r*Math.sin(a),apex[2])
 }
 lines(spokes,0xffc688,.65)
+const {lightningAt,lightning,cloudField}=(()=>{
+const weatherSeed=crypto.getRandomValues(new Uint32Array(1))[0]
+// Independent, half-megabyte weather volume. Shape is the smooth union of
+// periodic puffs in 3D. The second channel is an independent erosion field.
+// Generated once; no network requests or artist images.
+function cloudVolume(){
+ if(!renderer.capabilities.isWebGL2)return null
+ const n=64, bytes=new Uint8Array(n*n*n*2)
+ let seed=weatherSeed^0x374bd9a3
+ const noise=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ for(let i=0;i<1240;i++){
+   const x=noise()*n,y=noise()*n,z=noise()*n,r=2.6+3.45*noise(),r2=r*r
+   for(let k=Math.floor(z-r);k<=z+r;k++)for(let j=Math.floor(y-r);j<=y+r;j++){
+     const section=r2-(k-z)*(k-z)-(j-y)*(j-y)
+     if(section<=0)continue
+     const row=((j&63)+((k&63)<<6))<<6
+     for(let l=Math.floor(x-r);l<=x+r;l++){
+       const value=(section-(l-x)*(l-x))/r2
+       if(value<=0)continue
+       const index=((l&63)+row)*2+(i&1)
+       const curr=bytes[index]/255,blend=Math.max(0,.18-Math.abs(curr-value))
+       bytes[index]=Math.min(255,255*(Math.max(curr,value)+1.39*blend*blend))
+     }
+   }
+ }
+ const volume=new T.Data3DTexture(bytes,n,n,n)
+ volume.format=T.RGFormat;volume.type=T.UnsignedByteType
+ volume.minFilter=volume.magFilter=T.LinearFilter
+ volume.wrapR=volume.wrapS=volume.wrapT=T.RepeatWrapping
+ volume.needsUpdate=true
+ return volume
+}
+const cloudField=cloudVolume()
+const weatherUniforms={
+ fogField:{value:cloudField},
+ frontCell:{value:new T.Vector4()},
+ fieldClock:{value:0},
+ raySteps:{value:20}
+}
+
+// An electric weather system in the planet's own frame. The geometry has no
+// day-to-day rotation, so discharges stay with their bands through orbit.
+// Times are on the existing playhead. Pausing or hiding the page freezes weather.
+const stormMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const strikes=Array.from({length:4},()=>new T.Vector4(0,0,0,0))
+const spriteCell=new T.Vector4(0,0,0,0)
+const lightning={...weatherUniforms,cells:{value:strikes},sprite:{value:spriteCell}}
+const front=moonDirection(), east=new T.Vector3().crossVectors(upDirection(),front).normalize()
+const north=new T.Vector3().crossVectors(front,east).normalize()
+function upDirection(){return new T.Vector3(.09,1.,-.22).normalize()}
+function moonDirection(){return new T.Vector3(4.49,-1.05,8.7).applyAxisAngle(new T.Vector3(0,1,0),group.rotation.y).normalize()}
+// Resolve the charge in short trains of return strokes. Each cloud pocket
+// stays fixed through its train, even as the surrounding vapour evolves.
+function buildDischarge(start,cell,size,power,sprite,tempo){
+ const tangent=new T.Vector3().crossVectors(axisPole,cell).normalize()
+ const localNorth=new T.Vector3().crossVectors(cell,tangent)
+ const angle=rnd()*Math.PI*2
+ const pockets=Array.from({length:4},(_,i)=>{
+  const a=angle+i*Math.PI*.5+.42*(rnd()-.5)
+  const r=size*(.64+.55*rnd())
+  const N=cell.clone().addScaledVector(tangent,r*Math.cos(a)).addScaledVector(localNorth,.62*r*Math.sin(a)).normalize()
+  return {N,width:size*(.72+.25*rnd()),pulses:[]}
+ })
+ const peak=1.55+1.26*rnd(),lead=Math.floor(4*rnd())
+ function burst(i,t,amp){
+  const count=1+Number(rnd()<.71)+Number(rnd()<.28)
+  for(let j=0;j<count;j++){
+   if(j)t+=.22+.26*rnd()
+   const gain=amp*(j===0?1:.31+.59*rnd())
+   pockets[i].pulses.push([t,.034+.05*rnd(),.075+.12*rnd(),gain])
+  }
+ }
+ burst((lead+2)%4,.28+.48*rnd(),.30+.33*rnd())
+ burst(lead,peak,1.06+.20*rnd())
+ let i=lead
+ for(let t=peak;t<9.1;t+=.95+1.46*rnd()){
+  if(t>peak){
+   i=(i+1+Math.floor(rnd()*3))%4
+   burst(i,t,.37+.61*rnd())
+  }
+  // Independent breakdown in a neighbouring pocket can coincide with
+  // the first. It has its own light path, including its own extinction.
+  if(rnd()<.43)burst((i+(rnd()<.5?1:3))%4,t+.23*rnd()-.075,.36+.41*rnd())
+ }
+ return {start,cell,size,pockets,peak,lead,power,sprite,tempo,span:10.5*tempo}
+}
+function lightningAt(time){
+ for(const v of strikes)v.w=0
+ spriteCell.w=0
+ const frontU=weatherUniforms.frontCell.value
+ frontU.w=0
+ weatherUniforms.fieldClock.value=time
+ weatherUniforms.raySteps.value=canvas.width<1100||canvas.height>canvas.width?12:20
+ if(stormMotion.matches||!cloudField){weatherUniforms.fieldClock.value=0;return}
+ followAir(time)
+ const event=discharge
+ if(!event||time<=event.start||time>=event.start+event.span)return
+ const {cell,size,pockets,power,tempo,peak,lead}=event
+ const age=(time-event.start)/tempo
+ for(let i=0;i<pockets.length;i++){
+  const {N,width,pulses}=pockets[i]
+  let energy=0
+  for(const [crest,rise,fall,gain] of pulses){
+   const d=age-crest
+   if(d < -2.8*rise || d > 2.8*fall)continue
+   const phase=d/(d<0?rise:fall)
+   energy+=gain*Math.exp(-phase*phase)
+  }
+  if(energy<.001)continue
+  const emission=power*Math.min(1.28,energy)
+  strikes[i].set(N.x*width,N.y*width,N.z*width,emission)
+  frontU.w=size
+ }
+ if(frontU.w)frontU.set(cell.x,cell.y,cell.z,size)
+ if(event.sprite){
+  const N=pockets[lead].N
+  const plume=Math.exp(-(((age-peak-.13)/.22)**2))
+  spriteCell.set(N.x,N.y,N.z,plume*power)
+ }
+}
+
+// Fixed-step weather, entirely in planet coordinates. Fields in each cell:
+// pressure deficit, vapour, cloud water and electrical potential. One step
+// covers .2 scene seconds. Wrapping in longitude also applies to advection.
+const axisPole=upDirection(), meridian=new T.Vector3().crossVectors(east,axisPole).normalize()
+const W=128,H=64,M=W*H,da=Math.PI/H,dt=.20
+const coord=[],zonal=[],meridional=[]
+const cloudMap=new T.DataTexture(new Uint8Array(M*4),W,H,T.RGBAFormat)
+cloudMap.wrapS=T.RepeatWrapping
+cloudMap.minFilter=cloudMap.magFilter=T.LinearFilter
+Object.assign(lightning,{airMap:{value:cloudMap},airPole:{value:axisPole},airEast:{value:east},airPrime:{value:meridian}})
+for(let j=0;j<H;j++){
+ const lat=da*(j+.5-H*.5)
+ zonal[j]=Math.cos(lat)
+ meridional[j]=Math.sin(lat)
+ for(let i=0;i<W;i++){
+  const lon=da*(i+.5-W*.5)
+  coord.push(meridian.clone().multiplyScalar(Math.cos(lon)*zonal[j]).addScaledVector(east,Math.sin(lon)*zonal[j]).addScaledVector(axisPole,meridional[j]))
+ }
+}
+let air=new Float32Array(M*4),outAir=new Float32Array(M*4)
+let tick=0,seedWeather,available=0,discharge=null
+function rnd(){
+ seedWeather=(Math.imul(seedWeather,1664525)+1013904223)>>>0
+ return seedWeather/4294967296
+}
+const bounded=x=>Math.min(1,Math.max(0,x))
+function plume(pos,width,strength,initialCharge,initial=false){
+ // Deep sources replenish the lower atmosphere under shifting jet streams.
+ for(let i=0;i<M;i++){
+  const r=1-pos.dot(coord[i])
+  if(r>width*width*5)continue
+  const m=Math.exp(-r/(width*width))
+  const k=i*4
+  air[k]=Math.max(air[k],strength*m)
+  air[k+1]=Math.max(air[k+1],.47+.50*m)
+  if(initial){
+   air[k+2]=Math.max(air[k+2],.13+.63*m)
+   air[k+3]=Math.max(air[k+3],initialCharge*m)
+  }
+ }
+}
+function resetAir(){
+ seedWeather=weatherSeed
+ tick=0;discharge=null;available=0
+ for(let i=0;i<M;i++){
+  const f=meridional[Math.floor(i/W)],k=i*4
+  air[k]=.10+.035*Math.sin(26*f)+.045*rnd()
+  air[k+1]=.46+.12*Math.cos(21*f)+.08*rnd()
+  air[k+2]=.12+.1*rnd()+.055*Math.sin(f*45)
+  air[k+3]=.11*rnd()
+ }
+ // Start inside a fully developed belt. Two partly charged complexes
+ // lie on opposite flanks. Their order, evolution and breakdown vary.
+ const side=rnd()<.5?1:-1
+ for(let j=0;j<2;j++){
+  const x=(j?-side:side)*(.49+.23*rnd()),y=-.30+.32*rnd()
+  const pos=front.clone().multiplyScalar(Math.sqrt(1-x*x-y*y)).addScaledVector(east,x).addScaledVector(north,y).normalize()
+  plume(pos,.128+.07*rnd(),.91+.08*rnd(),j?.55+.13*rnd():.80+.08*rnd(),true)
+ }
+ for(let j=0;j<17;j++){
+  const c=coord[Math.floor((.2+.6*rnd())*M)]
+  plume(c,.115+.125*rnd(),.56+.34*rnd(),.20+.21*rnd(),true)
+ }
+ publishAir()
+}
+function publishAir(){
+ const b=cloudMap.image.data
+ for(let i=0;i<b.length;i++)b[i]=Math.round(255*air[i])
+ cloudMap.needsUpdate=true
+}
+function stepAir(){
+ const t=++tick*dt
+ let peak=0,storm=-1
+ for(let j=0;j<H;j++){
+  const lat=meridional[j],c=zonal[j],f=Math.tanh(5*lat)
+  const jet=.0040+.0030*Math.sin(16*lat)+.0013*Math.sin(31*lat)
+  const row=j*W,below=Math.max(j-1,0)*W,above=Math.min(j+1,H-1)*W
+  for(let i=0;i<W;i++){
+   const id=row+i,k=id*4
+   const dx=air[(row+((i+1)&127))*4]-air[(row+((i+127)&127))*4]
+   const dy=air[(above+i)*4]-air[(below+i)*4]
+   // Jet, inflow down the pressure gradient and deflection by latitude.
+   const u=jet+c*(.009*dx+.028*f*dy),v=c*(.009*dy-.028*f*dx)
+   const X=i-u*dt/da,Y=Math.min(H-1,Math.max(0,j-v*dt/da))
+   const x0=Math.floor(X),y0=Math.floor(Y),fx=X-x0,fy=Y-y0
+   const a=(x0&127)*4,b=((x0+1)&127)*4,lo=y0*W*4,hi=Math.min(H-1,y0+1)*W*4
+   for(let l=0;l<4;l++){
+    const m=air[lo+a+l]*(1-fx)+air[lo+b+l]*fx
+    outAir[k+l]=m*(1-fy)+(air[hi+a+l]*(1-fx)+air[hi+b+l]*fx)*fy
+   }
+   let p=outAir[k],vap=outAir[k+1],cloud=outAir[k+2],charge=outAir[k+3]
+   const lift=Math.max(0,p-.28)*Math.max(0,vap-.37)
+   const condensation=.102*lift,precip=.069*Math.max(0,cloud-.57)
+   p=bounded(p+dt*(.18*condensation-.007*(p-.13)-.091*precip))
+   vap=bounded(vap+dt*(.073*(.76+.17*p-vap)-condensation))
+   cloud=bounded(cloud+dt*(condensation-precip-.013*(cloud-.12)))
+   charge=bounded(charge+dt*(.32*lift*cloud-.008*charge))
+   outAir[k]=p;outAir[k+1]=vap;outAir[k+2]=cloud;outAir[k+3]=charge
+   if(t>=available && charge>.76 && lift>.055 && cloud>.45){
+    const hazard=charge+.087*rnd()+lift*.035
+    if(hazard>peak){peak=hazard;storm=id}
+   }
+  }
+ }
+ const old=air;air=outAir;outAir=old
+ // New moist plumes feed nascent low-pressure systems on either hemisphere.
+ if(rnd()<.021)plume(coord[Math.floor((.19+.62*rnd())*M)],.156+.082*rnd(),.79+.21*rnd(),0)
+ if(discharge && t>discharge.start+discharge.span)discharge=null
+ if(storm>=0 && peak>.958 && rnd()<.43){
+  const cell=coord[storm].clone(),k=4*storm
+  const size=.055+.049*air[k+2]+.022*rnd(),power=.42+.44*air[k+3]+.14*rnd()
+  discharge=buildDischarge(t,cell,size,power,rnd()<.2,.89+.28*rnd())
+  available=t+discharge.span+.85+5*rnd()
+  for(let i=0;i<M;i++){
+   const r=1-cell.dot(coord[i])
+   if(r<.52)air[i*4+3]*=1-.986*Math.exp(-r/.14)
+  }
+ }
+}
+function followAir(time){
+ if(time+1e-6<tick*dt)resetAir()
+ const end=Math.floor((time+1e-6)/dt)
+ if(end<=tick)return
+ while(tick<end)stepAir()
+ publishAir()
+}
+resetAir()
+
+return {lightningAt,lightning,cloudField}
+})()
 const globe=new T.SphereGeometry(2.36,90,60)
 // Sample the atmosphere on the sphere so the bands stay continuous at the poles and seam.
 const moon=new T.Mesh(globe,new T.ShaderMaterial({
+ uniforms:lightning,defines:cloudField?{VOLUME:1}:{},
  vertexShader:`varying vec3 n,viewRay;
  void main(){n=normal;viewRay=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
  fragmentShader:`
  varying vec3 n,viewRay;
+ uniform vec4 cells[4];
+#ifdef VOLUME
+ uniform highp sampler3D fogField;
+ uniform vec4 frontCell;
+ uniform float fieldClock;
+ uniform int raySteps;
+ uniform sampler2D airMap;
+ uniform vec3 airPole,airEast,airPrime;
+ vec4 sampleAir(vec3 n){
+   vec2 lon=vec2(dot(n,airPrime),dot(n,airEast));
+   float u=.5+atan(lon.y,lon.x+.0000001)*.159154943;
+   float v=.5+asin(clamp(dot(n,airPole),-1.,1.))*.318309886;
+   return texture(airMap,vec2(u,v));
+ }
+ float cloudMass(vec3 p,bool fine){
+   float h=1.-length(p);
+   vec3 N=normalize(p);
+   vec4 air=sampleAir(N);
+   float t=fieldClock;
+   float lat=dot(airPole,N);
+   float rotation=(.004+.003*sin(lat*16.)+.0013*sin(lat*31.))*t;
+   // Follow the jet on the sphere, wrapping even at the dateline.
+   // Bound the differential shear to keep small structures coherent.
+   rotation=.004*t+sin((rotation-.004*t)*6.)*.166667;
+   vec3 parcel=N*cos(rotation)-cross(airPole,N)*sin(rotation)+airPole*lat*(1.-cos(rotation));
+   vec3 uv=parcel*1.16+airPole*lat*1.02+vec3(1.71,-.65,1.95)*h;
+   uv+=vec3(.011,.048,-.014)*air.r+.012*air.b;
+   vec2 anvil=texture(fogField,uv+vec3(-.0027*t,0.,.0021*t)).rg;
+   vec2 curl=texture(fogField,uv.yzx*2.61+anvil.rrg*.061+vec3(.0012*t,-.003*t,0.)).rg;
+   float lobes=.82*anvil.r+.24*anvil.g+.52*curl.g-.27*curl.r;
+   float lift=.16*sin(lat*118.+2.1*sin(dot(parcel,airEast)*13.+t*.056)+curl.g*2.);
+   float deck=.33+lift+.27*anvil.g+smoothstep(.025,.07,h)*.63;
+   float v=lobes+deck-.991+.164*air.b+.038*air.g+.015*air.r;
+   // The main deck and advecting anvils have different optical depths.
+   v+=.19*exp(-pow(abs(h-.02)*102.,2.))-.48*exp(-pow(abs(h-.034)*142.,2.));
+   if(fine){
+     vec3 wind=p.zyx*vec3(-5.2,6.1,6.8)+vec3(.031*t,.003*t,.008*t);
+     vec2 breakup=texture(fogField,wind+uv*.83+curl.grr*.047).rg;
+     vec2 veil=texture(fogField,uv*.53+vec3(.014*t,.009*t,.008*t)).rg;
+     v+=.35*breakup.r-.33*breakup.g-.11+.26*(veil.x-veil.y);
+     if(raySteps>12){
+       vec2 rip=texture(fogField,wind.zyx*2.63+uv.zxy*2.51+breakup.ggr*.068-vec3(.001*t,.011*t,.0036*t)).rg;
+       v+=.23*(rip.r-rip.g);
+     }
+   }
+   return smoothstep(.001,.011,h)*(1.-smoothstep(.073,.095,h))*smoothstep(-.09,.33,v);
+ }
+ vec3 twilight(vec3 N,float solar){
+   float lid=cloudMass(N*.981,false);
+   float deck=cloudMass(N*.948,false);
+   float light=.28*lid+.67*deck*(1.-.82*lid);
+   vec3 sun=normalize(vec3(-.49,1.,.035));
+   float block=cloudMass(N*.948+sun*.027,false);
+   vec3 dark=vec3(.010,.015,.065)*light+vec3(.005,.002,.012)*deck*(1.-lid);
+   vec3 silver=vec3(.013,.053,.084)*lid*(1.-.53*block);
+   vec3 shadow=vec3(.015,.049,.073)*block*(1.-.78*lid);
+   return (1.-smoothstep(.06,.55,solar))*dark+(silver-shadow)*solar;
+ }
+
+ vec3 stormRadiance(vec3 n,vec3 view,vec3 wind,float solar){
+   if(frontCell.w<.001)return vec3(0.);
+   vec3 pole=frontCell.xyz;
+   float radius=frontCell.w;
+   vec3 delta=n-pole;
+   // Analytic ray intersection with the storm and inner shell. Without
+   // this cutoff marching the complete sphere would waste most of the work.
+   float mu=max(dot(view,n),0.);
+   float limit=mu-sqrt(max(0.,mu*mu-.184));
+   float cap=radius*2.33+.144;
+   float centerZ=dot(delta,view);
+   float chord2=cap*cap-dot(delta,delta)+centerZ*centerZ;
+   if(chord2<=0.)return vec3(0.);
+   float span=sqrt(chord2);
+   float start=max(0.,centerZ-span),stop=min(limit,centerZ+span);
+   if(stop<=start)return vec3(0.);
+   vec3 e=normalize(cross(wind,pole));
+   mat3 tangent=transpose(mat3(e,cross(pole,e),pole));
+   vec3 q=tangent*delta;
+   vec3 direction=tangent*view;
+   vec3 lights[4];
+   for(int k=0;k<4;k++){
+     vec4 s=cells[k];
+     lights[k]=tangent*(s.xyz*(.955-.005*(1.+sin(s.z*196.+s.x*86.)))/max(length(s.xyz),.0001)-pole);
+   }
+   float ds=(stop-start)/float(raySteps);
+   vec3 throughput=vec3(1.), glow=vec3(0.);
+   vec3 extinction=vec3(84.,74.,61.);
+   float jiggle=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+   float walk=start+ds*(.41+.18*jiggle);
+   for(int i=0;i<20;i++){
+     if(i>=raySteps||throughput.b<.009)break;
+     vec3 W=n-walk*view;
+     vec3 P=q-walk*direction;
+     walk+=ds;
+     float rho=cloudMass(W,true);
+     if(rho<.006)continue;
+     vec3 access=exp(-rho*ds*extinction);
+     float fade=1.-smoothstep(.63*cap,cap,length(P));
+     vec3 scattered=vec3(0.);
+     for(int j=0;j<4;j++){
+       if(cells[j].w<=0.)continue;
+       vec3 src=lights[j]-P;
+       float distanceToFlash=length(src);
+       // Intervening banks cast shadows through the cloud, including the
+       // near-side ceiling between the observer and individual source.
+       vec3 incident=transpose(tangent)*src;
+       float shadow=cloudMass(W+incident*.17,false)+cloudMass(W+incident*.48,false);
+       if(raySteps>12)shadow+=cloudMass(W+incident*.78,false);
+       shadow*=distanceToFlash*(raySteps>12?.333333:.5);
+       vec3 transmission=exp(-extinction*shadow*.56);
+       vec3 to=src*vec3(.81,1.31,1.);
+       float spread=length(cells[j].xyz)*.34+.018;
+       float falloff=1./(1.+dot(to,to)/(spread*spread));
+       float excitation=cells[j].w*falloff;
+       float plasma=excitation*falloff*exp(-abs(to.z)*49.);
+       float costheta=-dot(src,direction)/max(.0001,distanceToFlash);
+       float phase=.6+.17/pow(max(.18,1.25-costheta),1.5);
+       // Wide, softer multiple-scattering approximation, with the bright
+       // inner single-scattering layer transmitted through real optical depth.
+       vec3 single=transmission*phase*excitation*8.3;
+       vec3 broad=src*vec3(.65,1.95,1.);
+       vec3 diffuse=exp(-shadow*12.)*vec3(.49,.56,.94)*cells[j].w/(1.+dot(broad,broad)*100.);
+       // Near-side ice scatters a dim return from higher clouds.
+       diffuse+=vec3(.055,.1,.17)*exp(-dot(broad,broad)*48.)*cells[j].w;
+       vec3 corona=plasma*vec3(3.8,4.3,5.6)*exp(-shadow*57.)*(1.3-rho);
+       scattered+=(single*vec3(.30,.82,1.15)+diffuse*vec3(.44,.34,1.17)+corona*vec3(2.43,1.07,.54));
+     }
+     glow+=throughput*(1.-access)*scattered*fade;
+     throughput*=access;
+   }
+   vec3 flash=glow*vec3(.72,.79,1.);
+   vec3 emitted=(1.-exp(-flash*1.8))*vec3(1.,.965,1.)*(1.-.72*solar);
+   // Distance rolloff, applied only to bright storm emission, after scattering.
+   float peak=max(emitted.r,max(emitted.g,emitted.b));
+   return emitted*(1.-.195*smoothstep(.29,1.,peak));
+ }
+#endif
+
  float hash(vec3 p){
    p=fract(p*.1031);
    p+=dot(p,p.yzx+33.33);
@@ -293,11 +683,16 @@ const moon=new T.Mesh(globe,new T.ShaderMaterial({
    float limb=pow(1.-abs(dot(N,normalize(viewRay))),3.);
    vec3 color=vec3(.002,.004,.012)+gas*(.021+vec3(1.08,1.21,1.31)*day);
    color+=vec3(.065,.27,.55)*limb*(.066+.51*day);
+#ifdef VOLUME
+   color+=twilight(N,day)+stormRadiance(N,normalize(viewRay),axis,day);
+#endif
+
    gl_FragColor=vec4(color,1.);
  }`}))
 // Thin optical shell. The tangent altitude controls the column of gas
 // along each sightline, with a much shorter path over the visible disk.
 const atmosphere=new T.Mesh(globe,new T.ShaderMaterial({
+ uniforms:lightning,defines:cloudField?{VOLUME:1}:{},
  // Add radiance without increasing the layer's coverage over the distant sky.
  transparent:true,depthWrite:false,blending:T.CustomBlending,
  blendSrc:T.OneFactor,blendDst:T.OneFactor,
@@ -311,6 +706,7 @@ const atmosphere=new T.Mesh(globe,new T.ShaderMaterial({
  }`,
  fragmentShader:`
  varying vec3 ray,center;
+ uniform vec4 sprite;
  void main(){
    vec3 sight=normalize(ray);
    vec3 tangent=sight*dot(center,sight)-center;
@@ -323,7 +719,31 @@ const atmosphere=new T.Mesh(globe,new T.ShaderMaterial({
    float phase=.75*(1.+mu*mu);
    float column=exp(-max(altitude,0.)*159.+min(altitude,0.)*105.);
    vec3 scatter=1.-exp(-vec3(.23,.52,1.)*column*1.48);
-   gl_FragColor=vec4(scatter*phase*(.065+.96*light),0.);
+   // Resolve an ionization plume radially above a single cell in 3D.
+   // Distance from the camera ray to the plume axis gives its transverse
+   // coordinate; nearest radius along that axis gives its altitude.
+   vec3 resonance=vec3(0.);
+   if(sprite.w>0.){
+     vec3 N=sprite.xyz;
+     vec3 side=cross(N,sight);
+     float denom=max(.000001,dot(side,side));
+     float lateral=dot(side,center)*inversesqrt(denom)/2.36;
+     float rise=dot(tangent,N)/(2.36*denom);
+     float h=(rise-1.)/.034;
+     if(abs(lateral)<.055 && h>0. && h<1. && dot(N,sight)<0.){
+       float band=lateral+.0024*sin(h*9.)+.0008*sin(h*24.);
+       float spread=.006+.025*h*h;
+       float plume=exp(-band*band/(spread*spread));
+       float filaments=.52+.48*pow(.5+.5*sin(15.*band/spread+2.6*sin(h*5.)),2.);
+       float tip=smoothstep(.03,.45,h)*(1.-smoothstep(.53,1.,h));
+       resonance=mix(vec3(.52,.5,1.),vec3(.98,.27,.43),smoothstep(.1,.7,h))*
+                 plume*filaments*tip*sprite.w*.64;
+       float peak=max(resonance.r,max(resonance.g,resonance.b));
+       resonance*=1.-.195*smoothstep(.18,.62,peak);
+     }
+   }
+
+   gl_FragColor=vec4(scatter*phase*(.065+.96*light)+resonance,0.);
  }`
 }))
 atmosphere.scale.setScalar(1.035)
@@ -449,6 +869,7 @@ return {draw(ctx,w,h,time,travel,wide,turn,pitch,study,zoom=1){
  const center=.345+.055*(1-T.MathUtils.smoothstep(ratio,.45,.86))/zoom
  cam.position.y+=center;cam.lookAt(0,center,0)
  shimmer(time)
+ lightningAt(time)
  stepTime.value=(time+1.35)%10.5
  if(group.visible) window.galacticSky.draw(ctx,w,h,time,skyRotation.setFromAxisAngle(up,-group.rotation.y).multiply(cam.quaternion),h/(2*skyHalfHeight(ratio)),.86)
  paint()
