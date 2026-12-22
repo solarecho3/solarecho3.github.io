@@ -73,6 +73,7 @@ wire.visible=false;scene.add(wire)
 const dish=new T.Group(),waves=new T.Group(),env=new T.Group();scene.add(dish,env);env.add(waves)
 
 for(const [name,g] of Object.entries(parts)){
+ if(['Spinal bus','Signal harness','Band clamps','Spinal port','Coax jumpers'].includes(name))continue
  const wave=/Wave|Capillary/.test(name), mesh=name.startsWith('Reflector')
  const points=[]
  for(const line of g.lines)for(let j=1;j<line.length;j++)points.push(...line[j-1],...line[j])
@@ -135,7 +136,26 @@ const sockets=[-1,1].map(side=>{
   .applyQuaternion(pose).add(skin.uniforms.base.value)
  return haze
 })
-const harness=new T.CatmullRomCurve3(parts['Spinal bus'].lines[0].map(p=>new T.Vector3(...p)))
+// Use the actual upper truss, anchor pad, panel channel and pedestal
+// coordinates. One continuous return path, including the concealed sections.
+const vec=p=>new T.Vector3(...p)
+const [shoe,throat]=parts['Feed supports'].lines[1].map(vec)
+const panel=parts['Panel conduit'].lines[1].map(vec).reverse()
+const [foot,knee,hub]=parts.Pedestal.lines[1].map(vec)
+const socket=foot.clone().lerp(knee,.15)
+const horn=new T.Vector3(0,1.12+.69*.292372,-.84+.69*.956305)
+const harness=new T.CurvePath()
+const route=[horn,throat,shoe,...panel,hub,knee,socket]
+for(let i=1;i<route.length;i++) harness.add(new T.LineCurve3(route[i-1],route[i]))
+// Flush ferrule on the existing foot. No freestanding receiver or bridge.
+const axis=knee.clone().sub(foot).normalize()
+for(const [h,r,col] of [[0,.014,0x83afed],[.008,.012,0xffb070],[.016,.01,0x87abd6]]){
+ const ferrule=new T.Mesh(new T.CylinderGeometry(r,r,.007,16),new T.MeshBasicMaterial({color:col}))
+ ferrule.position.copy(socket).addScaledVector(axis,h)
+ ferrule.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis)
+ dish.add(ferrule)
+}
+
 const signals=new T.Group();scene.add(signals)
 const pulse=Array.from({length:32},(_,i)=>lamp(signals,i===0?.094:.035,rx))
 const foc=lamp(signals,.23,rx);foc.position.copy(harness.getPointAt(0))
