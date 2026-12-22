@@ -6,7 +6,7 @@ window.arcanaDrawings=(()=>{
     5:['v',12,'harmonic']
   };
   const times=new Map();
-  const root=new URL('./',document.currentScript.src);
+  const loader=new URL(document.currentScript.src);
   const modes=matchMedia('(prefers-reduced-motion: reduce)');
   const refresh=()=>document.dispatchEvent(new Event('figure-ready'));
   let active=null;
@@ -36,7 +36,9 @@ window.arcanaDrawings=(()=>{
     stop();
     const [id,length]=cards[card];
     const state=active={card,length,t:times.get(card)??0,start:null};
-    import(new URL(id+'/'+id+'.js',root)).then(async mod=>{
+    const moduleURL=new URL(id+'/'+id+'.js',loader);
+    moduleURL.search=loader.search;
+    import(moduleURL).then(async mod=>{
       if(state!==active)return;
       const scene=await mod.default();
       if(state!==active){scene.dispose?.();return;}

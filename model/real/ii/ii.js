@@ -11,6 +11,11 @@ const image=src=>{
  return im.decode().then(()=>im);
 };
 let photos;
+// Crop the completed scene as one layer so the eye, light and dust stay registered.
+function fillFrame(ctx,source,w,h,ratio){
+ const width=Math.max(w,h*ratio),height=Math.max(h,w/ratio);
+ ctx.drawImage(source,(w-width)/2,(h-height)/2,width,height);
+}
 function matte(im,portrait){
  const mask=fresh();
  mask.width=im.width;mask.height=im.height;
@@ -95,8 +100,7 @@ function renderer(gl,images) {
    if(cost>62&&cost<180)budget=Math.max(56000,budget*.84);
    else if(cost<39&&cost>14)budget=Math.min(mobile?162000:360000,budget*1.012);
    const view=+portrait,im=images[view],ratio=im.width/im.height;
-   const rw=Math.min(w,h*ratio),rh=rw/ratio;
-   const sc=Math.min(1.12,rw*ctx.getTransform().a/im.width);
+   const sc=Math.min(1.12,Math.max(w/im.width,h/im.height)*ctx.getTransform().a);
    const pw=Math.round(im.width*sc),ph=Math.round(im.height*sc);
    const target=gl.canvas;
    if(pw!==target.width||ph!==target.height){target.width=pw;target.height=ph;}
@@ -116,7 +120,7 @@ function renderer(gl,images) {
    compose({...args,size:[pw,ph]});quad();
    dust({...args,pointScale:sc});gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
    gl.drawArrays(gl.POINTS,0,79000);gl.disable(gl.BLEND);
-   ctx.drawImage(target,(w-rw)/2,(h-rh)/2,rw,rh);
+   fillFrame(ctx,target,w,h,ratio);
  };
 }
 export default async function create(){
@@ -129,7 +133,10 @@ export default async function create(){
  surface.addEventListener('webglcontextrestored',()=>{if(!done){paint=renderer(gl,images);document.dispatchEvent(new Event('figure-ready'))}});
  return {
   draw(ctx,w,h,t,portrait){
-   if(gl.isContextLost())ctx.drawImage(images[+portrait],0,0,w,h);
+   if(gl.isContextLost()){
+    const im=images[+portrait];
+    fillFrame(ctx,im,w,h,im.width/im.height);
+   }
    else paint(ctx,w,h,t,portrait);
   },
   dispose(){done=true;gl.getExtension('WEBGL_lose_context')?.loseContext();}
