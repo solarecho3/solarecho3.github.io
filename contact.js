@@ -3,6 +3,7 @@ let isStar = document.body.dataset.figure === "17";
 let isMagician = document.body.dataset.figure === "1";
 let starStudy = 0, foolStudy = 0;
 let isPriestess=document.body.dataset.figure==="2", priestessStudy=0;
+let isEmpress=document.body.dataset.figure==="3";
 let isEmperor=document.body.dataset.figure==="4", emperorStudy=0;
 let isFool = document.body.dataset.figure === "0";
 const ctx = canvas.getContext("2d");
@@ -127,7 +128,7 @@ function drawLeads(originX, originY, width, height, pulseTime, pulseColor, scale
     } else {
       const y = clamp(originY + 35, Math.max(12, top + 12), Math.min(height - 12, bottom - 12)) + offset;
       const gutter = Math.max(3, left - 24 - Math.abs(offset) * .4);
-      if ((isStar || isFool || isPriestess || isEmperor) && gutter > originX + 28) {
+      if ((isStar || isFool || isPriestess || isEmperor || isEmpress) && gutter > originX + 28) {
         const rail = Math.min(height-10,originY+1.12*scale)+offset;
         const elbow = Math.min(gutter-5,originX+1.15*scale);
         points = [[originX,originY],[elbow,rail],[gutter,rail],[gutter,y],[left+1,y]];
@@ -590,6 +591,14 @@ function draw(){
   const travel = reducedMotion.matches ? Number(!cover || Boolean(phase && phase !== "top")) : scroll * scroll * (3 - 2 * scroll);
   const wide = innerWidth > 860;
   const magnification = 1 + (zoom-1)*(1-travel);
+  if (isEmpress) {
+    if (!window.empressScene) return;
+    const seconds=reducedMotion.matches ? 21 : motionTime;
+    const eye=window.empressScene.draw(ctx,w,h,seconds,travel,wide,yaw+.21,pitch,magnification,reducedMotion.matches);
+    finishOpening(3);
+    if (frames.length) drawLeads(eye.x,eye.y,w,h,eye.phase-22.55,"#e5b265",eye.scale);
+    return;
+  }
   if (isEmperor) {
     if (!window.emperorScene) return;
     const seconds=reducedMotion.matches?3:motionTime;
@@ -724,7 +733,7 @@ let frame=0;
 window.addEventListener("sky-ready",queue);
 function queue(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
 const figureStage = cover?.querySelector(".stage");
-if (figureStage && (isStar || isMagician || isFool || isPriestess || isEmperor)) {
+if (figureStage && (isStar || isMagician || isFool || isPriestess || isEmperor || isEmpress)) {
   const control = target => target.closest("a,button,nav,video,input,iframe,#listening-dock");
   cover.addEventListener("dragstart",event=>event.preventDefault());
   let drag;
@@ -825,7 +834,7 @@ const layoutObserver = new ResizeObserver(() => {
 layoutObserver.observe(canvas);
 for (const frame of frames) layoutObserver.observe(frame);
 draw();
-if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor)) {
+if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor || isEmpress)) {
   const control = document.querySelector("#motion-toggle");
   let paused = false;
   let animation = 0;
@@ -860,7 +869,7 @@ if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor)) {
   // The hidden menu starts individual encounters on the live animation clock.
   const menu = document.createElement("div");
   menu.setAttribute("role","group");
-  menu.setAttribute("aria-label",isEmperor ? "Emperor studies" : isPriestess ? "High Priestess studies" : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
+  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : isEmperor ? "Emperor studies" : isPriestess ? "High Priestess studies" : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
   menu.style.cssText="position:fixed;right:4vw;bottom:10vh;z-index:1000;padding:6px;background:#030912f5;border:1px solid #447286";
   menu.style.maxHeight="78dvh";
   menu.style.overflowY="auto";
@@ -868,8 +877,8 @@ if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor)) {
   document.body.append(menu);
   function trigger(kind) {
     menu.hidden=true;
-    if (isStar || isFool || isPriestess || isEmperor) {
-      if(isEmperor) emperorStudy=[0,1,3][kind]; else if(isPriestess) priestessStudy=kind; else if(isFool) foolStudy=kind; else starStudy=kind;
+    if (isStar || isFool || isPriestess || isEmperor || isEmpress) {
+      if(isEmpress) motionTime=window.empressScene.moment(motionTime,[0,20,24.7,31][kind]); else if(isEmperor) emperorStudy=[0,1,3][kind]; else if(isPriestess) priestessStudy=kind; else if(isFool) foolStudy=kind; else starStudy=kind;
       queue();
       return;
     }
@@ -889,8 +898,8 @@ if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor)) {
   function buildMenu(){
   menu.hidden=true;
   menu.replaceChildren();
-  menu.setAttribute("aria-label",isEmperor ? "Emperor studies" : isPriestess ? "High Priestess studies" : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
-  labels=isEmperor ? ["The Emperor","Figure","Wireframe"] : isPriestess ? ["The High Priestess","Figure","Jade","Wireframe"] : isFool ? ["The Fool","Jade","Figure","Wireframe"] : isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
+  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : isEmperor ? "Emperor studies" : isPriestess ? "High Priestess studies" : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
+  labels=isEmpress ? ["Headwaters","Wetlands","Flood","Recession"] : isEmperor ? ["The Emperor","Figure","Wireframe"] : isPriestess ? ["The High Priestess","Figure","Jade","Wireframe"] : isFool ? ["The Fool","Jade","Figure","Wireframe"] : isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
   labels.forEach((label,i)=>{
     const button=document.createElement("button");
     button.type="button";
@@ -903,7 +912,8 @@ if (cover && (isStar || isMagician || isFool || isPriestess || isEmperor)) {
   buildMenu();
   const views=new Map();
   document.addEventListener("figure-change",()=>{
-    views.set(isEmperor?4:isPriestess?2:isFool?0:isStar?17:1,{yaw,pitch,zoom,time:motionTime});
+    views.set(isEmpress?3:isEmperor?4:isPriestess?2:isFool?0:isStar?17:1,{yaw,pitch,zoom,time:motionTime});
+    isEmpress=document.body.dataset.figure==="3";
     isEmperor=document.body.dataset.figure==="4";
     isStar=document.body.dataset.figure==="17";
     isFool=document.body.dataset.figure==="0";

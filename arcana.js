@@ -4,7 +4,7 @@
     ["0", "The Fool", "M3 30H15V37M11 26L19 16L28 18M17 15L12 9M30 5V15M25 10H35M25 32H26M31 28H32", "fool-study.png","?figure=0#top"],
     ["I", "The Magician", "M20 20C-2 -8 -2 48 20 20C42 -8 42 48 20 20ZM20 3V12M20 28V37M16 33H24", "magician-study.png", "?figure=1#top"],
     ["II", "The High Priestess", "M5 6V34M9 6V34M31 6V34M35 6V34M24 10A11 11 0 1 0 24 30A15 15 0 0 1 24 10Z","priestess-study.png?v=lap1","?figure=2#top"],
-    ["III", "The Empress", "M20 37V17M20 26Q4 25 5 10Q20 10 20 26ZM20 31Q36 29 35 15Q20 15 20 31ZM20 17L15 10L20 3L25 10Z"],
+    ["III", "The Empress", "M20 37V17M20 26Q4 25 5 10Q20 10 20 26ZM20 31Q36 29 35 15Q20 15 20 31ZM20 17L15 10L20 3L25 10Z","empress-study.png?v=watershed03","?figure=3#top"],
     ["IV", "The Emperor", "M6 34V15L20 5L34 15V34ZM6 15H34M11 18V30M17 18V30M23 18V30M29 18V30M4 34H36", "emperor-study.png?v=plate2","?figure=4#top"],
     ["V", "The Hierophant", "M20 3V37M14 9H26M10 15H30M6 21H34M6 26L20 34L34 26M6 31L16 37M34 31L24 37"],
     ["VI", "The Lovers", "M26 20A11 11 0 1 0 4 20A11 11 0 1 0 26 20M36 20A11 11 0 1 0 14 20A11 11 0 1 0 36 20M20 5V35"],
@@ -71,6 +71,7 @@
     0: ["model/fool-data.js","model/fool.js?v=sky2"],
     1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=waves1"],
     2: ["model/priestess-data.js?v=aster4","model/priestess.js?v=vesper1"],
+    3: ["model/empress.js?v=watershed03"],
     4: ["model/emperor-data.js?v=hands14","model/emperor.js?v=sky1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=sky1"]
   };
@@ -133,7 +134,7 @@
     document.body.dataset.figure=String(i);
     document.querySelector(".figure-title").textContent=number+" · "+name;
     document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
-    document.querySelector("#human").setAttribute("aria-label",i===4 ? "The Emperor holding an orrery above his throne" : i===2 ? "The High Priestess beneath a swirling orbital cloud" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
+    document.querySelector("#human").setAttribute("aria-label",i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor holding an orrery above his throne" : i===2 ? "The High Priestess beneath a swirling orbital cloud" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
       "The Star receiving a signal and pouring light into a pool" :
       "The Magician reaching toward a singularity above a terrain table");
   }
@@ -565,6 +566,13 @@
       "P(x) is your belief before the flash. Multiply by the chance of seeing it if x is true. Divide by the overall chance of the flash. That gives your revised belief, P(x|y).",
       "A dip in starlight can betray a planet. A pause can betray a feeling.",
       "Leave room for the next sign to change your mind."
+    ],
+    3: [
+      "Follow one red stream from her eye. Watch the banks.",
+      "Water cuts a path. The next drop follows it and cuts a little deeper. A thousand small choices draw a river through the face of the Empress.",
+      "Look for the ripples in the flood. The distance from one crest to the next is λ. A full wave turns through 2π radians. Divide by k, the radians per metre, to find that distance.",
+      "Water carries seeds and silt. When it recedes, a new garden takes root in the bed of the old one. This is her gift of creation.",
+      "What did the last flood leave you to grow?"
     ],
     4: [
       "Follow the sphere above his palm. Watch for the moment the wheels align.",
