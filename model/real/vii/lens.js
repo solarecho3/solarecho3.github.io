@@ -21,7 +21,17 @@ export function pose(t) {
    let v=sub(sub(p[i],contact),rotate(q[i],pivots[i]));
    data.push(...q[i],...mul([...v,0],q[i]).map(x=>x*.5))
  }
- return {p:p.map(v=>sub(v,contact)),data}
+ // Bind-space median of the Hand.L surface 40–54% along the hand bone.
+ // Use the same global quaternion as the renderer, including wrist rotation.
+ const hand=rig.bones.indexOf('Hand.L');
+ const palm=add(p[hand],rotate(q[hand],sub([.42832179,.01349948,.84468911],pivots[hand])));
+ return {p:p.map(v=>sub(v,contact)),data,palm:sub(palm,contact)}
+}
+function landmarks(p,palm,foot){
+ const project=([x,y,z])=>[foot+29+rig.scale*x,826-rig.scale*y,z];
+ const points=p.map(project);
+ points.leftPalm=project(palm);
+ return points
 }
 const vs=`#version 300 es
 precision highp float;
@@ -135,20 +145,20 @@ export async function createObserver(handheld=false){
  return {
   gl,
   body(t,foot,m){
-   let {data,p}=pose(t);
+   let {data,p,palm}=pose(t);
    gl.useProgram(program);gl.bindVertexArray(vao);
    gl.uniform4fv(joints,data);gl.uniform1f(phase,t*Math.PI/3);
    gl.uniform4f(gl.getUniformLocation(program,'plateMap'),m[0],m[1],m[2]+m[0]*(foot+29),m[3]-m[1]*826);
    gl.drawElements(gl.TRIANGLES,3*geometry.faces,gl.UNSIGNED_SHORT,0);
-   return p.map(([x,y,z])=>[foot+29+rig.scale*x,826-rig.scale*y,z])
+   return landmarks(p,palm,foot)
   },
   paint(ctx,t,foot){
-   let {data,p}=pose(t);
+   let {data,p,palm}=pose(t);
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.uniform4fv(joints,data);gl.uniform1f(phase,t*Math.PI/3);
    gl.drawElements(gl.TRIANGLES,3*geometry.faces,handheld?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT,0);
    ctx.drawImage(canvas,foot+29-707,826-411,800,480);
-   return p.map(([x,y,z])=>[foot+29+rig.scale*x,826-rig.scale*y,z])
+   return landmarks(p,palm,foot)
   },
   dispose(){
    canvas.removeEventListener('webglcontextrestored',build);canvas.removeEventListener('webglcontextlost',lose);

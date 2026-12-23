@@ -1,4 +1,4 @@
-import {createObserver} from './lens.js?v=motion-2';
+import {createObserver} from './lens.js?v=palm-1';
 // VII · Crystallize. All drawing coordinates are in the original 896×1344 study plane.
 const {sin,cos,exp,sqrt,PI,abs,min,max,pow}=Math,T=2*PI;
 const aqua='#47a9ff', cobalt='#1660ff', gilt='#ffc366', pearl='#d8efff', coral='#ff3925';
@@ -105,6 +105,11 @@ export default async function create(){
    approachStars.push([cos(bearing),sin(bearing),range,depth,rnd(),k,rnd()<.17?gilt:rnd()<.51?aqua:pearl]);
  }
  const gpu=phone?painter(hero,sky.canvas,wheel):null,grid=phone?new Float32Array(2*47*27):null;
+ // Plate-space projection only. The shared scene host applies zoom and pan.
+ function handLead(points,w,h,sc,t){
+   const [x,y]=points.leftPalm;
+   return {x:w/2+(x-440)*sc,y:h/2+(y-677)*sc,pulse:t%6,color:'#ffb776'}
+ }
  function quick(c,w,h,t){
    const a=((t%24)+24)%24*T/24,span=max(1325,923*h/w),sc=max(w/4560,h/span,h/2410);
    const pulse=(.5+.5*cos(3*a-.32))**6,drift=sin(a)*25,foot=688+drift;
@@ -229,7 +234,7 @@ export default async function create(){
    glow(foot+50,814,173,114,cobalt,.64);glow(foot+41,824,109,52,gilt,.39+pulse*.29);
    light(foot+29,826,4.2+pulse*2.1,pearl,.88);
    gpu.finish(c);
-   return {x:w/2+(foot+29-440)*sc,y:h/2+(826-677)*sc,pulse:t%6,color:'#ffb776'}
+   return handLead(points,w,h,sc,t)
  }
 
  function draw(c,w,h,t,portrait){
@@ -382,7 +387,7 @@ export default async function create(){
    glow(c,foot+50,814,173,114,cobalt,.64);glow(c,foot+41,824,109,52,gilt,.39+pulse*.29);
    light(c,foot+29,826,4.2+pulse*2.1,pearl,.88);
    c.restore()
-   return {x:w/2+(foot+29-440)*sc,y:h/2+(826-677)*sc,pulse:t%6,color:'#ffb776'}
+   return handLead(points,w,h,sc,t)
  }
  return {draw:phone?quick:draw,dispose(){gpu?.dispose();wheel.width=sky.canvas.width=1;hero.dispose()}}
 }
