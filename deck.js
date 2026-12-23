@@ -11,7 +11,8 @@
     {"title":"Navigator (Techno Viking)","artist":"Can-D-Music","url":"https://soundcloud.com/ricardo-hiroki-1/can-d-music-navigator-aka-techno-viking"},
     {title:"Murder Was the Bass",artist:"DK8",url:"https://soundcloud.com/user-856934841/dk8-murder-was-the-bass"},
     {title:"Untold (Original Mix)",artist:"Keith Carnal",url:"https://soundcloud.com/keithcarnal/keith-carnal-untold-original-mix-16bit-m1-conorglowcast-kopie"},
-    {title:"Protocol",artist:"Macroblank",url:"https://soundcloud.com/vaporwavearchive/macroblank-protocol-1"}
+    {title:"Protocol",artist:"Macroblank",url:"https://soundcloud.com/vaporwavearchive/macroblank-protocol-1"},
+    {title:"A New Morning",artist:"Eirik Suhrke",url:"https://soundcloud.com/devolverdigital/eirik-suhrke-a-new-morning-1",external:true}
   ];
   const deck=document.querySelector("#deck");
   const toggle=deck.querySelector(".transport");
@@ -45,6 +46,7 @@
       b.append(span);
     }
     b.onclick=()=>{
+      if(track.external){window.open(track.url,"_blank","noopener,noreferrer");return}
       if(i===index)transport();
       else select(i,true);
     };
@@ -72,7 +74,7 @@
     rows.forEach((row,i)=>{
       if(i===index)row.setAttribute("aria-current","true");
       else row.removeAttribute("aria-current");
-      row.setAttribute("aria-label",(i===index && wanted?"Pause ":"Play ")+tracks[i].title+" by "+tracks[i].artist);
+      row.setAttribute("aria-label",tracks[i].external?"Open "+tracks[i].title+" on SoundCloud":(i===index && wanted?"Pause ":"Play ")+tracks[i].title+" by "+tracks[i].artist);
     });
     toggle.setAttribute("aria-label",(wanted?"Pause":"Play")+" "+track.title+" by "+track.artist);
   }
@@ -114,6 +116,14 @@
     deck.querySelector(".video").replaceChildren();
     const ticket=++generation;
     player=null;
+    if(current().external){
+      clearTimeout(timer);
+      loading=false;
+      toggle.removeAttribute("aria-busy");
+      display(false);
+      status.textContent="Open this track on SoundCloud";
+      return;
+    }
     loading=true;
     bounds();
     label();
@@ -176,6 +186,7 @@
     widget.play();
   }
   function transport(){
+    if(current().external){window.open(current().url,"_blank","noopener,noreferrer");return}
     if(!wanted && finished){select(0,true);return}
     wanted=!wanted;
     paint(false);

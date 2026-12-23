@@ -71,15 +71,15 @@
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=returns-2"],
-    1: ["model/real/drawings.js?v=vault-1"],
-    2: ["model/real/drawings.js?v=vault-1"],
-    3: ["model/empress.js?v=crown-1"],
-    4: ["model/real/drawings.js?v=vault-1"],
-    5: ["model/real/drawings.js?v=vault-1"],
-    6: ["model/real/drawings.js?v=vault-1"],
-    7: ["model/real/drawings.js?v=vault-1"],
-    8: ["model/real/drawings.js?v=vault-1"],
-    9: ["model/real/drawings.js?v=vault-1"],
+    1: ["model/real/drawings.js?v=tidy24"],
+    2: ["model/real/drawings.js?v=tidy24"],
+    3: ["model/empress.js?v=flow24"],
+    4: ["model/real/drawings.js?v=tidy24"],
+    5: ["model/real/drawings.js?v=tidy24"],
+    6: ["model/real/drawings.js?v=tidy24"],
+    7: ["model/real/drawings.js?v=tidy24"],
+    8: ["model/real/drawings.js?v=tidy24"],
+    9: ["model/real/drawings.js?v=tidy24"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=pedestal-1"]
   };
   const loads=new Map(), loaded=new Set();
@@ -117,7 +117,7 @@
     return loads.get(i);
   }
 
-  function figurePlate(i) {
+  function figurePlate(i, waiting = false) {
     const [number,name,,art,page] = items[i];
     const [family,domain,,equation,quantity] = physics[i];
     const node = document.querySelector("#figure-plate").content.firstElementChild.cloneNode(true);
@@ -129,8 +129,25 @@
     if (art) {
       const image = new Image();
       image.alt = "";
+      const scene=node.querySelector(".figure-scene");
+      if (waiting) {
+        // A detached plate owns its own progress state, even during fast hover changes.
+        scene.classList.add("await-cover");
+        const dial=window.arcanaDial?.preview(items[i][2]);
+        if(dial)scene.append(dial);
+        const finish=()=>{
+          dial?.remove();
+          scene.classList.remove("await-cover");
+          if (!image.naturalWidth) {
+            image.remove();
+            scene.textContent="Preview unavailable";
+          }
+        };
+        image.onload=()=>image.decode ? image.decode().then(finish,finish) : finish();
+        image.onerror=finish;
+      }
+      scene.append(image);
       image.src = "media/" + art;
-      node.querySelector(".figure-scene").append(image);
     }
     return node;
   }
@@ -204,7 +221,7 @@
       layout();
       if (!placed) {
         placed = true;
-        savedOffset = Math.max(0, current * step - (rail.clientHeight - step) / 2);
+        savedOffset = Math.max(0, (current+1) * step - (rail.clientHeight - step) / 2);
       }
       rail.scrollTop = savedOffset;
       render();
@@ -226,6 +243,23 @@
   });
   const track = document.createElement("div");
   rail.append(track);
+  // One navigation row precedes the numbered cards. It never becomes a figure.
+  const archive = document.createElement("a");
+  archive.className = "cycle-door";
+  archive.href = document.querySelector(".arcana-link")?.href || "/arcana/";
+  archive.title = "Arcana";
+  archive.setAttribute("aria-label","Open Arcana");
+  archive.draggable = false;
+  archive.tabIndex = -1;
+  archive.innerHTML = `<svg aria-hidden="true" viewBox="0 0 40 40" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30.6 9.2C22.2.3 5 6 4.5 19.1C4 31.5 17.9 39.6 28.5 32.6C35.1 28.3 37.5 19.9 33.6 13L30.9 10.3C35.1 21.5 28.1 30.1 20.4 30C11 29.9 7.5 18.4 13.4 12.6C16 10.1 20.4 9.1 23.5 10.5L26.9 13.7L33 14L30.6 9.2Z"/>
+    <path d="M6.1 13.5L11.2 16.5M4.5 19L10.4 21M5.7 25.1L12.1 25.5M9.3 30.7L15.2 28.8M15.6 34.1L20 30M22.1 34.8L25.3 29M28.5 32.5L29.7 25.3M12.2 7.5L15.4 11.2M18.7 5L20 10"/>
+    <circle cx="27.6" cy="10" r="1.05" fill="currentColor" stroke="none"/>
+  </svg>`;
+  archive.onfocus=()=>{hide();choose(-1)};
+  archive.onpointerenter=e=>{if(e.pointerType==="mouse")hide()};
+  archive.onclick=e=>{if(moved && e.detail)e.preventDefault()};
+  track.append(archive);
   const [up, down] = ["up","down"].map(direction => {
     const cue = document.createElement("span");
     cue.className = "figure-cue " + direction;
@@ -282,7 +316,7 @@
       // A visibility:hidden ancestor would hide this card with the interests line.
       if (preview.parentElement !== document.body) document.body.append(preview);
       if (preview.hidden || preview.dataset.card !== String(i)) {
-        preview.replaceChildren(figurePlate(i));
+        preview.replaceChildren(figurePlate(i,true));
         preview.dataset.card = String(i);
       }
       preview.hidden = false;
@@ -397,12 +431,13 @@
   });
   function choose(i) {
     active = i;
+    archive.tabIndex = i===-1 ? 0 : -1;
     mounted.forEach((link,j) => link.tabIndex = j === i ? 0 : -1);
   }
   function render() {
     if (rail.hidden) return;
-    const first = Math.max(0,Math.floor(rail.scrollTop / step));
-    const end = Math.ceil((rail.scrollTop + rail.clientHeight) / step);
+    const first = Math.max(0,Math.floor(rail.scrollTop / step))-1;
+    const end = Math.ceil((rail.scrollTop + rail.clientHeight) / step)-1;
     up.hidden = rail.scrollTop <= 1;
     down.hidden = rail.scrollTop + rail.clientHeight >= rail.scrollHeight - 1;
     if (!rail.contains(document.activeElement) && (active < first || active >= end)) choose(first);
@@ -419,7 +454,7 @@
         mounted.set(i,link);
         track.append(link);
       }
-      mounted.get(i).style.top = i * step + "px";
+      mounted.get(i).style.top = (i+1) * step + "px";
     }
   }
   function layout() {
@@ -427,14 +462,14 @@
     const stick=tapped;
     if (!stick) hide();
     const gap = Math.max(1,spine.clientHeight - 28);
-    const fit = Math.floor(gap / items.length);
+    const fit = Math.floor(gap / (items.length+1));
     step = matchMedia("(pointer: fine)").matches && fit >= 40 ? Math.min(fit,44) : 44;
-    const height = Math.min(items.length * step, gap);
+    const height = Math.min((items.length+1) * step, gap);
     const start = Math.floor((spine.clientHeight-height)/2);
     rail.style.setProperty("--step", step + "px");
     rail.style.top = start + "px";
     rail.style.height = height + "px";
-    track.style.height = items.length * step + "px";
+    track.style.height = (items.length+1) * step + "px";
     up.style.top = start - 9 + "px";
     down.style.top = start + height + 6 + "px";
     render();
@@ -458,15 +493,15 @@
   });
   rail.onkeydown = e => {
     if (e.key === "Escape") return hide();
-    const target = {ArrowDown:active+1, ArrowUp:active-1, Home:0, End:items.length-1}[e.key];
+    const target = {ArrowDown:active+1, ArrowUp:active-1, Home:-1, End:items.length-1}[e.key];
     if (target === undefined) return;
     e.preventDefault();
     e.stopPropagation();
     stop();
-    choose(Math.max(0,Math.min(items.length-1,target)));
-    rail.scrollTop = Math.max((active+1)*step - rail.clientHeight, Math.min(active*step,rail.scrollTop));
+    choose(Math.max(-1,Math.min(items.length-1,target)));
+    rail.scrollTop = Math.max((active+2)*step - rail.clientHeight, Math.min((active+1)*step,rail.scrollTop));
     render();
-    mounted.get(active).focus({preventScroll:true});
+    (active===-1 ? archive : mounted.get(active)).focus({preventScroll:true});
   };
 
   // Touch uses native inertial scrolling. Mouse dragging gets the same release glide.

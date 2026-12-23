@@ -13,7 +13,8 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const tau = Math.PI*2;
 let yaw = -.21;
 // IV opens ten degrees above the former -0.035 radian view.
-const openingPitch = () => isEmpress ? Math.PI / 2 - .64 : 0;
+// The face rests ten degrees off the overhead pole, including on reset.
+const openingPitch = () => isEmpress ? (80/180)*Math.PI - .64 : 0;
 let pitch = openingPitch(), zoom = 1;
 let exhibit = 3;
 let motionTime = 0;
@@ -615,13 +616,16 @@ function draw(){
   }
   if (drawnCard) {
     ctx.save()
-    const slide=wide&&card===8 ? Math.min(1,travel*2.3) : 0
-    const dx=framing.x*w*(1-slide),dy=framing.y*h*(1-slide)
+    const slide=wide&&[2,4,5,8].includes(card) ? Math.min(1,travel*2.3) : 0
+    // Widen the view into the drawing's source sheet as the panel comes in.
+    // Strength has a procedural sky and handles this displacement internally.
+    const extend=w*slide*(card===2 ? .45 : card===4||card===5 ? .24 : 0)
+    const dx=framing.x*w*(1-slide)-extend,dy=framing.y*h*(1-slide)
     const size=1+(zoom-1)*(1-slide)
     ctx.translate(dx,dy)
     ctx.scale(size,size)
     // Each drawing locates its own lead in the same frame used to render the artwork.
-    const lead=window.arcanaDrawings?.draw(ctx, card, w, h, reducedMotion.matches, drawingActive,slide)
+    const lead=window.arcanaDrawings?.draw(ctx, card, w+extend, h, reducedMotion.matches, drawingActive,slide)
     ctx.restore()
     if (lead) finishOpening(card)
     if (frames.length && Number.isFinite(lead?.x) && Number.isFinite(lead?.y)) {
@@ -755,19 +759,46 @@ if (figureStage && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
   figureStage.style.touchAction = "pan-y";
   let pinch,origin,tapStart,lastTap
   const center=([a,b])=>framePoint((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2)
-  figureStage.addEventListener("touchstart",e=>{
-    tapStart=drawnCard&&e.touches.length===1&&!control(e.target)?[e.touches[0].clientX,e.touches[0].clientY,performance.now()]:null
-    if(!tapStart)lastTap=null
+  // Recognize one local sequence, not three unrelated touches. A drawing
+  // still resets on tap two without having to wait for a possible third.
+  function cancelTaps(){tapStart=lastTap=null}
+  document.addEventListener("touchstart",e=>{
+    if(!figureStage.contains(e.target)||control(e.target)||e.touches.length!==1){
+      cancelTaps()
+      return
+    }
+    const b=e.touches[0]
+    tapStart={x:b.clientX,y:b.clientY,t:e.timeStamp,id:b.identifier}
+  },{passive:true,capture:true})
+  const moved=b=>b.identifier!==tapStart.id||Math.hypot(b.clientX-tapStart.x,b.clientY-tapStart.y)>9
+  figureStage.addEventListener("touchmove",e=>{
+    if(tapStart&&(e.touches.length!==1||moved(e.touches[0])))cancelTaps()
   },{passive:true})
+  for(const type of ["touchcancel","figure-change","visibilitychange","scroll"])
+    document.addEventListener(type,cancelTaps,{passive:true,capture:true})
+  window.addEventListener("resize",cancelTaps)
   figureStage.addEventListener("touchend",e=>{
-    if(!tapStart||!drawnCard)return
-    const [x,y,t]=tapStart,b=e.changedTouches[0]
+    if(!tapStart)return
+    const {x,y,t}=tapStart
+    if(e.touches.length||e.timeStamp-t>260||moved(e.changedTouches[0])){
+      cancelTaps()
+      return
+    }
     tapStart=null
-    if(performance.now()-t>260||Math.hypot(b.clientX-x,b.clientY-y)>9){lastTap=null;return}
-    if(lastTap&&t-lastTap.t<340&&Math.hypot(lastTap.x-x,lastTap.y-y)<32){
-      adjustDrawing(1,framePoint(x,y));lastTap=null
-    }else lastTap={x,y,t}
-  },{passive:true})
+    if(!lastTap||t-lastTap.t>=340||Math.hypot(lastTap.x-x,lastTap.y-y)>=32){
+      lastTap={x,y,t,count:1}
+      return
+    }
+    if(e.cancelable)e.preventDefault()
+    lastTap.t=t
+    if(++lastTap.count===2){
+      if(drawnCard)adjustDrawing(1,framePoint(x,y))
+      else resetView()
+    }else{
+      cancelTaps()
+      document.dispatchEvent(new Event("arcana-moments"))
+    }
+  },{passive:false})
   const span=([a,b])=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
   figureStage.addEventListener("touchstart",e=>{
     if(e.touches.length!==2 || [...e.touches].some(t=>control(t.target))) return;
@@ -819,13 +850,13 @@ if (figureStage && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
     zoom=Math.max(.55,Math.min(3,zoom*Math.exp(-delta*.0016)));
     queue();
   },{passive:false});
-  figureStage.addEventListener("dblclick",e=>{
-    if (control(e.target)) return;
+  function resetView(){
     yaw=-.21;
     pitch=openingPitch();
     zoom=1;framing={x:0,y:0};
     queue();
-  });
+  }
+  figureStage.addEventListener("dblclick",e=>{if(!control(e.target))resetView()});
 }
 // The cover and archive scroll with the document, independently of the card tray.
 let leftCoverTop = scrollY > 0;
@@ -877,7 +908,8 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
     const dt = now - last;
     const interval = 1000/30;
     if (dt < interval - .5) return;
-    motionTime += Math.min(dt, 160) / 1000;
+    // A slow phone still owes the watershed the full elapsed foreground time.
+    motionTime += (isEmpress ? dt : Math.min(dt, 160)) / 1000;
     last = now;
     queue();
   }
@@ -905,46 +937,96 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
   document.addEventListener("visibilitychange", syncMotion);
   syncMotion();
 
-  // The hidden menu starts individual encounters on the live animation clock.
-  const menu = document.createElement("div");
-  menu.setAttribute("role","group");
-  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : drawnCard===9 ? "The Hermit · Vault" : drawnCard===6 ? "Counterweave" : drawnCard===7 ? "Aphelion" : drawnCard===1 ? "Eclipse · Umbra" : drawnCard===8 ? "Counterorbit" : drawnCard===4 ? "Regalia" : drawnCard ? (drawnCard===2 ? "First Light" : "Harmonic") : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
-  menu.style.cssText="position:fixed;right:4vw;bottom:10vh;z-index:1000;padding:6px;background:#030912f5;border:1px solid #447286";
-  menu.style.maxHeight="78dvh";
-  menu.style.overflowY="auto";
-  menu.hidden=true;
-  document.body.append(menu);
-  function trigger(kind) {
-    menu.hidden=true;
-    if (isStar || isFool || drawnCard || isEmpress) {
-      if(isEmpress) motionTime=window.empressScene.moment(motionTime,[0,20,24.7,31][kind]); else if(drawnCard) window.arcanaDrawings?.seek((drawnCard===9 ? [0,6,12,18,21] : drawnCard===6 ? [0,5,12,18] : drawnCard===7 ? [0,1.5,3,4.5] : drawnCard===1 ? [0,2.45,8.25,20.88] : drawnCard===8 ? [0,5,8,14] : drawnCard===4 ? [0,6.92,12,18.92] : drawnCard===2 ? [0,7,14,21] : [1.15,4.37,7.65,8.4])[kind]); else if(isFool) foolStudy=kind; else starStudy=kind;
-      queue();
-      return;
-    }
-    if (kind===7) {
-      document.dispatchEvent(new Event("soundtrack"));
-      return;
-    }
-    if (kind===6) suppressVisionUntil=-1;
-    triggeredAt.set(kind,motionTime);
-    queue();
+  // D and the third tap share one per-card list. The two model studies
+  // select render modes. Other entries use the scene's own moving clock.
+  const moments={
+    0:["0","The Fool",["Circuit II",0],["Jade",1],["Explorer alone",2],["Wireframe",3]],
+    1:["I","The Magician",["Contact",0],["First infall",2.45],["Streams collide",8.25],["Far-side infall",15.42],["Last collision",20.88]],
+    2:["II","High Priestess",["First sweep",3.04],["Eye flare",3.37],["Scattered light",6.56],["Second pulse",10.50],["Dust wall",11.79]],
+    3:["III","The Empress",["Headwaters",0],["Tributaries",9],["Wetlands",20],["Flood",24.7],["Recession",31]],
+    4:["IV","The Emperor",["First turn",0],["Orrery lock",6],["Counterturn",12],["Second alignment",18]],
+    5:["V","The Hierophant",["First signal",1.45],["Second signal",3.4],["Staff at full power",5.35],["Raised signet",7.29],["Listeners",8.4]],
+    6:["VI","The Lovers",["Shared gaze",0],["Lower weave",4],["Midline",8],["Twin flare",12]],
+    7:["VII","The Chariot",["Ignition",.41],["Outer turn",6],["Crystal wake",8.41],["Inner turn",18]],
+    8:["VIII","Strength",["Stillpoint",0],["Rising stone",5],["Peak separation",8],["Descent",11],["Rest",20]],
+    9:["IX","The Hermit",["Ember",0],["Inner vault",6],["Rising front",12],["Outer ribs",18],["Highest arch",21]],
+    17:["XVII","The Star",["Full constellation",0],["Figure alone",1],["Dish and feed",2],["Wireframe",3]]
   }
-  let labels;
+  const menu=document.createElement("section")
+  menu.id="arcana-moments"
+  menu.hidden=true
+  menu.setAttribute("aria-labelledby","moments-title")
+  const rules=document.createElement("style")
+  rules.textContent=`
+    #arcana-moments {
+      position:fixed; right:max(16px,env(safe-area-inset-right)); bottom:calc(82px + env(safe-area-inset-bottom));
+      box-sizing:border-box; width:min(260px,80vw); max-height:calc(100dvh - 102px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+      overflow:auto; overscroll-behavior:contain; z-index:1000; background:#03090efa; color:#cbeaf1;
+      border:1px solid #395866; font:12px/1.35 var(--data,monospace); text-transform:uppercase;
+    }
+    #moments-title {display:flex; align-items:center; gap:12px; padding-left:14px; color:#f4dfa9; border-bottom:1px solid #293e48}
+    #arcana-moments button {
+      display:flex; align-items:center; gap:12px; min-height:44px; border:0; margin:0; padding:0 14px; width:100%;
+      background:transparent; font:inherit; text-transform:inherit; text-align:left; color:inherit; cursor:pointer;
+    }
+    #moments-title button {width:44px; margin-left:auto; justify-content:center; font-size:18px}
+    #arcana-moments button span {color:#75a7b8}
+    #arcana-moments button:is(:focus-visible,:hover,[aria-pressed=true]) {color:white; background:#142331}
+    #arcana-moments button:focus-visible {outline:1px solid #beeaff; outline-offset:-2px}
+    @media(max-height:430px){#arcana-moments{bottom:max(10px,env(safe-area-inset-bottom));max-height:calc(100dvh - 20px - env(safe-area-inset-bottom))}}
+  `
+  document.head.append(rules)
+  document.body.append(menu)
+  let entries,previousFocus
+  function dismiss(){
+    const restore=menu.contains(document.activeElement)
+    menu.hidden=true
+    if(restore&&previousFocus?.isConnected)previousFocus.focus({preventScroll:true})
+  }
+  function trigger(kind){
+    if(reducedMotion.matches||!entries[kind])return
+    const value=entries[kind][1]
+    dismiss()
+    if(isEmpress&&window.empressScene)motionTime=window.empressScene.moment(motionTime,value)
+    else if(drawnCard)window.arcanaDrawings?.seek(value)
+    else if(isFool)foolStudy=value
+    else if(isStar)starStudy=value
+    queue()
+  }
   function buildMenu(){
-  menu.hidden=true;
-  menu.replaceChildren();
-  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : drawnCard===9 ? "The Hermit · Vault" : drawnCard===6 ? "Counterweave" : drawnCard===7 ? "Aphelion" : drawnCard===1 ? "Eclipse · Umbra" : drawnCard===8 ? "Counterorbit" : drawnCard===4 ? "Regalia" : drawnCard ? (drawnCard===2 ? "First Light" : "Harmonic") : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
-  labels=drawnCard===9 ? ["Ember","Inner vault","Rising front","Outer ribs","Highest arch"] : isEmpress ? ["Headwaters","Wetlands","Flood","Recession"] : drawnCard===6 ? ["Memory","Recognition","Pair","Distance"] : drawnCard===7 ? ["Glide","Tuck","Transfer","Release"] : drawnCard===1 ? ["Opening","Infall","Confluence","Afterglow"] : drawnCard===8 ? ["Balance","Lifting","Separation","Return"] : drawnCard===4 ? ["Opening","Alignment","Second turn","Return"] : drawnCard ? (drawnCard===2 ? ["Opening","Quarter cycle","Half cycle","Three quarters"] : ["Seal","Eyes","Wave","Listeners"]) : isFool ? ["The Fool","Jade","Figure","Wireframe"] : isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
-  labels.forEach((label,i)=>{
-    const button=document.createElement("button");
-    button.type="button";
-    button.textContent=(i+1)+"  "+label;
-    button.style.cssText="display:block;width:100%;padding:10px 14px;text-align:left;color:#b2e9f5;background:transparent;border:0;font:12px monospace;cursor:pointer";
-    button.onclick=()=>trigger(i);
-    menu.append(button);
-  });
+    dismiss()
+    const [number,name,...choices]=moments[Number(document.body.dataset.figure)]||[]
+    entries=choices
+    menu.replaceChildren()
+    const title=document.createElement("div"),close=document.createElement("button")
+    title.id="moments-title"
+    title.textContent=number+"  /  "+name
+    close.type="button";close.textContent="×";close.setAttribute("aria-label","Close")
+    close.onclick=dismiss
+    title.append(close)
+    menu.append(title)
+    entries.forEach(([label,value],i)=>{
+      const button=document.createElement("button"),index=document.createElement("span")
+      index.textContent=String(i+1).padStart(2,"0")
+      button.type="button"
+      button.append(index,label)
+      if(isStar||isFool)button.setAttribute("aria-pressed",String(value===(isStar?starStudy:foolStudy)))
+      button.onclick=()=>trigger(i)
+      menu.append(button)
+    })
   }
-  buildMenu();
+  function toggleMenu(keyboard){
+    if(!menu.hidden){dismiss();return}
+    if(reducedMotion.matches||!entries.length)return
+    previousFocus=document.activeElement
+    buildMenu()
+    menu.hidden=false
+    menu.scrollTop=0
+    if(keyboard)menu.querySelector(":scope > button")?.focus({preventScroll:true})
+  }
+  document.addEventListener("arcana-moments",()=>toggleMenu(false))
+  document.addEventListener("pointerdown",e=>{if(!menu.hidden&&!menu.contains(e.target))dismiss()})
+  buildMenu()
   const views=new Map();
   document.addEventListener("figure-change",()=>{
     views.set(isEmpress?3:drawnCard?drawnCard:isFool?0:isStar?17:1,{yaw,pitch,zoom,framing:{...framing},time:motionTime});
@@ -969,12 +1051,12 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
   document.addEventListener("keydown",event=>{
     if (reducedMotion.matches || event.repeat || event.altKey || event.ctrlKey || event.metaKey ||
         event.target.closest("input,textarea,select,[contenteditable]")) return;
-    if (event.key.toLowerCase()==="d") menu.hidden=!menu.hidden;
-    else if (event.key==="Escape" && !menu.hidden) menu.hidden=true;
+    if (event.key.toLowerCase()==="d") toggleMenu(true);
+    else if (event.key==="Escape" && !menu.hidden) dismiss();
     else if (isMagician && event.key==="Escape" && encounterAge(6,motionTime,32)>=0) cancelTranscendence();
-    else if (/^[1-8]$/.test(event.key) && (isMagician || (!menu.hidden && Number(event.key)<=labels.length))) trigger(Number(event.key)-1);
+    else if (/^[1-8]$/.test(event.key) && !menu.hidden && Number(event.key)<=entries.length) trigger(Number(event.key)-1);
     else return;
     event.preventDefault();
   });
-  reducedMotion.addEventListener("change",()=>{ menu.hidden=true; });
+  reducedMotion.addEventListener("change",dismiss);
 }

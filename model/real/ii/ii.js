@@ -11,6 +11,7 @@ const image=src=>{
  return im.decode().then(()=>im);
 };
 let photos;
+const eyePosition=portrait=>portrait?[448,906]:[839,338];
 // Crop the completed scene as one layer so the eye, light and dust stay registered.
 function fillFrame(ctx,source,w,h,ratio){
  const width=Math.max(w,h*ratio),height=Math.max(h,w/ratio);
@@ -105,7 +106,7 @@ function renderer(gl,images) {
    const target=gl.canvas;
    if(pw!==target.width||ph!==target.height){target.width=pw;target.height=ph;}
    const fw=16*Math.ceil(Math.sqrt(budget*ratio)/16),fh=Math.round(fw/ratio);
-   const args={eye:portrait?[448,906]:[839,338],scale:portrait?357:670,box,
+   const args={eye:eyePosition(portrait),scale:portrait?357:670,box,
      theta:Math.PI*(t-2.1)/7,art:0,profile:1,nebula:2,field:3};
    bind(0,D,plates[view][0]);bind(1,D,plates[view][1]);bind(3,D,field);
    gl.bindFramebuffer(F,fb);
@@ -138,6 +139,12 @@ export default async function create(){
     fillFrame(ctx,im,w,h,im.width/im.height);
    }
    else paint(ctx,w,h,t,portrait);
+   const im=images[+portrait], [x,y]=eyePosition(portrait);
+   const scale=Math.max(w/im.width,h/im.height);
+   const theta=(t-2.1)*Math.PI/7;
+   const pulse=(angle)=>(theta-angle+4*Math.PI)%(2*Math.PI)*7/Math.PI;
+   return {x:w/2+(x-im.width/2)*scale,y:h/2+(y-im.height/2)*scale,
+     pulse:Math.min(pulse(.57),pulse(3.77)),color:'#ace1ff'};
   },
   dispose(){done=true;gl.getExtension('WEBGL_lose_context')?.loseContext();}
  };

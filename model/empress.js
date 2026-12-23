@@ -440,7 +440,10 @@ function reservoir(sample){
  const pixels=new Uint8Array(count*4)
  const surface=new T.DataTexture(pixels,n,n,T.RGBAFormat,T.UnsignedByteType)
  surface.minFilter=surface.magFilter=T.LinearFilter
- let step=0
+ // Only the two tear sources receive an external impulse. Use the season
+ // number so seeking, rotating and returning produce the same wave.
+ let step=0,event=-1,pressure=1,xKick=0,zKick=0
+ const sources=[]
  const first=n+1,end=count-first
  for(let k=0;k<count;k++){
   const x=(k%n-m)*dx,z=(Math.floor(k/n)-m)*dx,r=hypot(x,z)
@@ -450,6 +453,7 @@ function reservoir(sample){
   terrain[k]=.36*(y-92)-.81*cut
   const d=hypot((abs(x)-34)*.83,z+9)
   spring[k]=(1-sm(7,25,d))*(.5+.5*sm(7,24,abs(x)))
+  if(spring[k])sources.push(k)
   const wall=188+9*cos(.041*x+.012*z)+7*sin(.026*x-.073*z)+3*sin(z*.188)
   const v=sm(wall-22,wall+48,r)
   berm[k]=v;drag[k]=1/(1+dt*(.37+1.56*v))
@@ -458,16 +462,16 @@ function reservoir(sample){
  // Conservative local-inertia update. The higher sill of every shared
  // edge prevents uphill leaks over dry ridges; the pressure gradient can
  // reverse the signed flux along a blocked bank as the head rises.
- function flux(k,j,F){
+ function flux(k,j,F,kick=0){
   const h=max(0,max(stage[k],stage[j])-max(floor[k],floor[j]))
   if(h<.0001)return 0
   const momentum=.72*F[k]+.14*(F[2*k-j]+F[j])
-  const q=(momentum+G*ratio*min(15,h)*(stage[k]-stage[j]))*min(drag[k],drag[j])
+  const q=(momentum+kick+G*ratio*min(15,h)*(stage[k]-stage[j]))*min(drag[k],drag[j])
   const limit=h*52
   return max(-limit,min(limit,q))
  }
  function advance(){
-  const t=step*dt, power=(48*exp(-((t-.23)**2)/.076)+7.8*(1-sm(2.2,5.8,t))+9*exp(-((t-1.35)**2)/.09))*dt
+  const t=step*dt, power=pressure*(48*exp(-((t-.23)**2)/.076)+7.8*(1-sm(2.2,5.8,t))+9*exp(-((t-1.35)**2)/.09))*dt
   const sink=dt*(.033+sm(5.55,11.3,t)*1.57)
   for(let k=first;k<end;k++){
    const h=H[k],add=power*spring[k],remove=min(h,sink*(h+.058))
@@ -477,6 +481,13 @@ function reservoir(sample){
   for(let k=first;k<end;k++){
    east[k]=(k%n!==n-2&&k%n)?flux(k,k+1,lastX):0
    south[k]=k<end-n?flux(k,k+n,lastZ):0
+  }
+  // Add inlet momentum before the existing speed and donor-volume caps.
+  // Each signed flux is still shared by the two adjacent water columns.
+  if(power>0)for(const k of sources){
+   const volume=power*spring[k]
+   east[k]=flux(k,k+1,lastX,volume*xKick)
+   south[k]=flux(k,k+n,lastZ,volume*zKick)
   }
   for(let k=first;k<end;k++){
    const demand=ratio*(max(0,east[k])+max(0,-east[k-1])+max(0,south[k])+max(0,-south[k-n]))
@@ -506,9 +517,16 @@ function reservoir(sample){
   for(const a of [touch,H,stage,east,south,crest,aeration,speedX,speedZ])a.fill(0)
   step=0
  }
- function seek(t){
+ function seek(t,season){
   const target=max(0,Math.round((t-22.14)/dt))
-  if(target<step)reset()
+  if(season!==event){
+   reset()
+   event=season
+   const azimuth=tau*(.074+.38196601125*event),speed=12+3*sin(event*1.37)
+   pressure=1+.083*cos(event*2.07+.35)
+   xKick=speed*cos(azimuth)
+   zKick=speed*sin(azimuth)
+  }else if(target<step)reset()
   if(target===step&&target)return
   while(step<target)advance()
   for(let k=0;k<count;k++){
@@ -862,9 +880,9 @@ function succession(W,land,streams,anchor){
  }`,soft,shine),5,true)
  W.userData.ecosystem={leaves:vegetation.length/110,buds:blooms.length/10,marsh:marsh.length,banks:riparian.length,silt:silt.length/10}
 
- W.seasonal=t=>{
+ W.seasonal=(t,season)=>{
   sheet.visible=t>22.14&&t<33.75
-  if(sheet.visible)W.userData.river.seek(t)
+  if(sheet.visible)W.userData.river.seek(t,season)
   else if(W.userData.river.wet())W.userData.river.reset()
   leaves.visible=buds.visible=t>4.7&&t<30
   fans.visible=t>9&&t<30
@@ -1135,22 +1153,14 @@ function watershed(buffer){
 }
 
 // A season is measured in seconds of visible, unpaused card time.
-// The first interval starts on arrival. Subsequent ones run crest to crest.
-function weather(random){
- const crests=[], origin=22.55, tail=36-origin
- function next(){
-  let i=Math.floor(random()*11)
-  // Half of the draws get a second chance to stay in bloom.
-  if(random()<.5)i=max(i,Math.floor(random()*11))
-  crests.push((crests.at(-1)||0)+30+15*i)
- }
+// Animation seconds, not wall time. Preserve the authored 36-phase flood,
+// sediment transport and recession. Fit the growth period between crests.
+function weather(){
+ const crestInterval=25, origin=22.55, tail=36-origin
  function seasonAt(t){
-  while(!crests.length || t>=crests.at(-1)+tail)next()
-  let i=crests.length-1
-  while(i>0&&t<crests[i-1]+tail)i--
-  const start=i?crests[i-1]+tail:0
-  const extra=crests[i]-origin-start
-  return {start,extra}
+  const n=Math.max(0,Math.floor((t-tail)/crestInterval))
+  const start=n ? n*crestInterval+tail : 0
+  return {n,start,extra:(n+1)*crestInterval-origin-start}
  }
  function phase(t){
   const {start,extra}=seasonAt(t)
@@ -1174,9 +1184,9 @@ function weather(random){
   }
   return stage?b:start
  }
- return {phase,moment}
+ return {phase,moment,seasonAt}
 }
-const seasons=weather(Math.random)
+const seasons=weather()
 
 
 
@@ -1203,7 +1213,7 @@ function draw(ctx,w,h,seconds,travel,wide,angle,pitch,zoom,still=false){
  // Keep screen-up tangent to the orbit at the overhead pole.
  camera.up.set(-sin(el)*sin(az),cos(el),-sin(el)*cos(az))
  camera.lookAt(0,96,-6)
- world.seasonal(time);uniforms.hydroPhase.value=time
+ world.seasonal(time,seasons.seasonAt(seconds).n);uniforms.hydroPhase.value=time
  uniforms.time.value=time
  uniforms.tide.value=seconds
  illuminate(seconds)

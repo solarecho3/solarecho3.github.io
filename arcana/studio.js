@@ -12,7 +12,7 @@ if(!offline){
 const nav=q('header nav')
 const slot=(url,title,id,sel=false)=>'<a id="'+id+'" href="'+url+'"'+(sel?' class="sel" aria-current="page"':'')+'>'+title+'</a>'
 nav.innerHTML=slot(target+'#home','Archive','archive')+(offline?'':slot(target+'#live','Live <b></b>','arrivals'))+
- slot(show+'#0','Card Guide','brief')+slot(show+'#counterorbit','Screening Room','room')+
+ slot(show+'#0','Card Guide','brief')+slot(show+'#screening','Screening Room','room')+
  slot(home+'workflow.html','Workflow','ledger',studio)+slot(target+'#shipped','Shipped','shipped')+
  (offline?'':slot(home+'activity.html','Activity','activity',!!q('#chart')))
 // Guide hashes are card numbers, independent of the installed artwork and release state.

@@ -96,7 +96,7 @@
   </script>
 <link rel="stylesheet" href="manual.css?v=draw-1">
 <link rel="stylesheet" href="encounters.css">
-<link rel="stylesheet" href="deck.css?v=draw-1"><link rel="stylesheet" href="arcana.css?v=glint5"><link rel="author" href="model/priestess-credits.txt?v=aster4" title="High Priestess model credits">
+<link rel="stylesheet" href="deck.css?v=draw-1"><link rel="stylesheet" href="arcana.css?v=tidy24"><link rel="author" href="model/priestess-credits.txt?v=aster4" title="High Priestess model credits">
 <link rel="author" href="model/emperor-credits.txt" title="Emperor model credits">
 <style>.atlas .stage .chapter{right:calc(3vw + 255px)}@media(max-width:600px){.atlas .stage .chapter{right:3vw;top:calc(var(--cover-header-top) + 42px)}}.atlas .scene-nav a.arcana-link{border-left:1px solid #655842;padding-left:13px}@media(max-width:400px){.atlas .scene-nav{gap:10px;padding-inline:10px}.atlas .scene-nav a.arcana-link{padding-left:10px}}.atlas .scene-nav a.arcana-link{color:#dec698}.atlas .scene-nav a.arcana-link:hover,.atlas .scene-nav a.arcana-link:focus-visible{color:#fff}.spine h1 a{font:inherit;color:inherit;letter-spacing:inherit;text-decoration:none}</style></head>
 <body class="atlas" data-figure="0">
@@ -580,6 +580,13 @@
       opacity(0, 158, () => show(run));
     }
     window.arcanaDial = {
+      preview(path) {
+        const icon = dial.firstElementChild.cloneNode(true);
+        icon.classList.add("study-dial");
+        icon.setAttribute("aria-hidden","true");
+        icon.querySelector(".glyph").setAttribute("d",path);
+        return icon;
+      },
       begin,
       wait(card) { return active?.card === card ? active.ready : undefined; },
       canDraw(card) { return !active || card === painted || (card === active.card && active.canPaint); },
@@ -605,6 +612,6 @@
 <script src="anatomy.js"></script>
 <script src="ideologies/three.min.js"></script>
 <script src="sky.js?v=2"></script>
-<script src="arcana.js?v=vault-1"></script>
-<script src="phase/field.js"></script><script src="phase-wave.js"></script><script src="contact.js?v=vault-1"></script><script src="instruments.js"></script><script src="encounters.js"></script><script src="deck.js?v=manual11"></script></body>
+<script src="arcana.js?v=tidy24"></script>
+<script src="phase/field.js"></script><script src="phase-wave.js"></script><script src="contact.js?v=tidy24"></script><script src="instruments.js"></script><script src="encounters.js"></script><script src="deck.js?v=morning"></script></body>
 </html>

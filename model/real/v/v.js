@@ -408,6 +408,7 @@ function seal(){
  });
  for(let i=0;i<3;i++){let y=225+285*(t-1.45-i*1.95);if(y>211&&y<723)light(641,y,7,'#b58fff',(.58+i*.15)*cl((720-y)/42))}
 }
+let signet;
 function gesture(){
  const lift=key([0,0,1.25,.16,2.6,.51,3.6,.34,5.8,1,7.4,.91,9.3,.2,11.4,0,12,0]);
  const wrist=key([0,-.18,1.7,-.12,3.5,.046,4.25,.026,6.5,.155,7.9,.05,10.7,-.21,12,-.18]);
@@ -447,6 +448,8 @@ function gesture(){
   p('M-13 -63Q-20 -85 -3 -93L14 -100Q26 -100 25 -91L11 -76L8 -69L22 -67L25 -55M-13 -59L8 -63L20 -56L17 -49L3 -44M27 -25Q28 -48 48 -62',null,'#57323b',1);
   p('M-12 -70Q-6 -73 12 -74M30 -39Q43 -52 50 -78M-13 -21Q-12 -9 -9 -4M16 -13L23 -27L45 -52',null,'#aa694f',.74);
   for(let i=0;i<10;i++)line(-12+i,-58,-4+i,-53,i%2?'#7c343e':'#2d4b80',.52);
+  // Sample the jewel inside both the moving forearm and wrist transforms.
+  signet=c.getTransform().transformPoint({x:-6,y:-80});
   scroll(-6,-80,9.2);darkMetal(-6,-80,7.7,a,'#ff7816');light(-6,-80,4,gold,drive(1.94));
  });
  bracelet();
@@ -1240,13 +1243,16 @@ function draw(ctx,w,h,seconds,tall){
  const init=portrait!==!!tall;
  const ratio=tall?6/13:20/9;
  const height=max(h,w/ratio),width=height*ratio;
+ const anchor=()=>({x:(w-width)*.5+signet.x*width/W,
+   y:(h-height)*.5+signet.y*height/H,
+   pulse:t<5.34?t-3.39:t<7.29?t-5.34:t-7.29,color:'#ffbf77'});
  if(init){
   const m=ctx.getTransform();
   configure(!!tall,w*Math.hypot(m.a,m.b),h*Math.hypot(m.c,m.d));
  }
  if(!init&&seconds===lastTime){
   ctx.drawImage(canvas,(w-width)*.5,(h-height)*.5,width,height);
-  return;
+  return anchor();
  }
  lastTime=seconds;
  const now=performance.now();
@@ -1262,6 +1268,7 @@ function draw(ctx,w,h,seconds,tall){
   // time base, amplitudes, silhouette and embroidery in both modes.
   if(++measurements>=12&&budget>21)level=1;
  }
+ return anchor();
 }
 function dispose(){
  disposed=true;

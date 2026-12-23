@@ -113,6 +113,10 @@ export default async function create() {
     ctx.scale(side*cover/1024,side*cover/1024);
     processional(ctx,T,Math.exp((Math.cos(T-Math.PI)-1)*25));
     ctx.restore();
+    // Same instrument coordinates as illuminate() in light.js.
+    return {x:w/2+(342-512)*side*cover/1024,
+      y:(h-H*cover)/2+(top+255*side/1024)*cover,
+      pulse:(t+6)%12,color:'#ffd495'};
   }
   return {draw,dispose};
 }
