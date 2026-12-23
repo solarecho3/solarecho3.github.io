@@ -2,7 +2,7 @@
   // Numeral, title, symbol, optional cover, optional live page.
   const items = [
     ["0", "The Fool", "M3 30H15V37M11 26L19 16L28 18M17 15L12 9M30 5V15M25 10H35M25 32H26M31 28H32", "fool-study.png","?figure=0#top"],
-    ["I", "The Magician", "M20 20C-2 -8 -2 48 20 20C42 -8 42 48 20 20ZM20 3V12M20 28V37M16 33H24", "magician-study.png"],
+    ["I", "The Magician", "M20 20C-2 -8 -2 48 20 20C42 -8 42 48 20 20ZM20 3V12M20 28V37M16 33H24", "umbra-study.png","?figure=1#top"],
     ["II", "The High Priestess", "M5 6V34M9 6V34M31 6V34M35 6V34M24 10A11 11 0 1 0 24 30A15 15 0 0 1 24 10Z","first-light-study.png","?figure=2#top"],
     ["III", "The Empress", "M20 37V17M20 26Q4 25 5 10Q20 10 20 26ZM20 31Q36 29 35 15Q20 15 20 31ZM20 17L15 10L20 3L25 10Z","empress-study.png?v=watershed03-sky","?figure=3#top"],
     ["IV", "The Emperor", "M6 34V15L20 5L34 15V34ZM6 15H34M11 18V30M17 18V30M23 18V30M29 18V30M4 34H36", "regalia-study.png","?figure=4#top"],
@@ -69,12 +69,12 @@
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=returns-2"],
-    1: ["model/hyper-web.js","model/magician-data.js?v=observer1","survey.js","model/adaptive.js?v=sealed3","model/hyper-render.js?v=waves1"],
-    2: ["model/real/drawings.js?v=strength-1"],
+    1: ["model/real/drawings.js?v=umbra-1"],
+    2: ["model/real/drawings.js?v=umbra-1"],
     3: ["model/empress.js?v=crown-1"],
-    4: ["model/real/drawings.js?v=strength-1"],
-    5: ["model/real/drawings.js?v=strength-1"],
-    8: ["model/real/drawings.js?v=strength-1"],
+    4: ["model/real/drawings.js?v=umbra-1"],
+    5: ["model/real/drawings.js?v=umbra-1"],
+    8: ["model/real/drawings.js?v=umbra-1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=pedestal-1"]
   };
   const loads=new Map(), loaded=new Set();
@@ -127,7 +127,6 @@
       image.src = "media/" + art;
       node.querySelector(".figure-scene").append(image);
     }
-    if (i === 1 && current === 1) node.querySelector(".measurement").textContent = document.getElementById("uncertainty")?.textContent || "";
     return node;
   }
   const rail = document.getElementById("arcana");
@@ -138,7 +137,7 @@
     document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
     document.querySelector("#human").setAttribute("aria-label",i===8 ? "Strength holding a fragment in an open palm beneath opposing stellar orbits" : i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
       "The Star receiving a signal and pouring light into a pool" :
-      "The Magician reaching toward a singularity above a terrain table");
+      "The Magician pinching a point of light above a nebula cradled in an open hand");
   }
   identify(current);
   // Preserve the same case, title and navigation for future scenes without
@@ -556,11 +555,11 @@
       "Choose your next step. How much certainty do you really need?"
     ],
     1: [
-      "Watch his fingertip. When it meets the light, look below the table.",
-      "The ripples give away the Magician’s secret. He belongs to the world he measures.",
-      "Each pᵢ is the chance of one outcome. Shannon entropy counts uncertainty in bits. Two equally likely paths give you one bit.",
-      "One true answer can remove it. The same arithmetic works for a signal from space and a whispered reply.",
-      "Ask the question that would change your course."
+      "Find the point between the fingers. Now follow the dust into the open palm.",
+      "Light from the far side of the disk bends around the black hole. You can see the same material along more than one path.",
+      "Two equally likely possibilities leave one bit of uncertainty. A single clear answer can take it away.",
+      "The Magician chooses which question to ask.",
+      "What could you learn from the light that reaches you?"
     ],
     2: [
       "Watch her eye. A break in the dust lets a single point of light through.",

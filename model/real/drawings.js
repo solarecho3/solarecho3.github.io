@@ -1,6 +1,7 @@
 // The clock belongs to the card, not the viewport. Rotating only changes layout.
 window.arcanaDrawings=(()=>{
   const cards={
+    1:['i',24,'umbra'],
     2:['ii',28,'first-light'],
     4:['iv',24,'regalia'],
     5:['v',12,'harmonic'],
