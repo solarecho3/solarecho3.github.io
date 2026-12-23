@@ -1,4 +1,6 @@
-// XIX · Aperture. Distances in units of the reference's square field of view.
+import {build} from './ledge.js'
+import {pilgrim} from './figure.js'
+// XIX · Granulation. Distances in units of the reference's square field of view.
 // A periodic cellular basis sampled in spherical coordinates, with separate
 // flows for overturning surface layers, fast spicules and the coronal canopy.
 function basis(){
@@ -185,80 +187,59 @@ vec3 star(float longitude,float d,vec2 p,out float border){
  c+=silver*glow*.345*(1.+.33*fractal+.61*warble);
  return c;
 }
-// The ridge and human are authored contour geometry. No reference image is
-// composited into this scene. One source unit corresponds to 1024 landmarks.
-float crest(float x){
- float t0=max(0.,x-.36);
- float ridgeX=x>=0.?x:.13*tanh(x/.13);
- return .730+.043*(1.-exp(-7.1*ridgeX))+.042*x+
- .147*t0+.79*t0*t0+.047*smoothstep(.56,.71,x)+.004*sin(14.*x);
+uniform vec4 stage;
+vec3 ink(vec2 q){
+ vec2 cone=q-vec2(315.,249.);
+ cone.x-=cone.y*.51;
+ float luminous=gauss(cone.x/(123.-.12*cone.y))*gauss(cone.y/330.);
+ float fleck=rand(floor(q*.98)).g-.5;
+ vec3 air=vec3(.030,.024,.045)+vec3(.09,.33,.87)*luminous*(.63+.19*fb(.008*q));
+ air+=vec3(.08,.26,.57)*gauss(length(cone)/119.)*.48;
+ vec2 id=floor(q/13.);
+ vec2 star=(fract(q/13.)-rand(id).rg)*13.;
+ float bright=smoothstep(.79,.99,rand(id).b);
+ air+=mix(vec3(.47,.62,.99),vec3(.92,.67,.49),rand(id).a)*bright*gauss(length(star)/.76)*(.71+.25*sin(id.x+t*.31));
+ air+=vec3(.72,.65,.88)*fleck*(.073+.39*luminous);
+ return air;
 }
-float segment(vec2 p,vec2 a,vec2 b,float r,float h){
- vec2 l=b-a;
- float f=clamp(dot(p-a,l)/dot(l,l),0.,1.);
- return length(p-(a+l*f))-mix(r,h,f);
-}
-vec3 ground(vec2 p,vec3 sun){
- float x=p.x;
- float base=crest(x);
- float alt=p.y-base;
- if(alt<-.062)return sun;
- float r=abs(x-.375);
- float rough=fb(vec2(x*362.,alt*1461.));
- float jag=(.0028*rough+.004*fb(vec2(x*168.,8.4)))*smoothstep(.004,.045,r);
- float h=alt-jag;
- float cold=exp(-max(0.,h)*47.);
- vec2 q=vec2(x*279.,alt*1281.-rough*1.47);
- float gravel=fb(q*1.73)+.38*fb(q*.17+rough);
- float pool=gauss((x-.447)*5.9);
- float diffuse=.35+.79*pool+.38*attention;
- float light=clamp(.35+gravel*1.91+.96*rough+1.76*cold-1.,0.,2.);
- vec3 rock=vec3(.006,.004,.008)+vec3(.012,.008,.009)*(.5+gravel)+ice*sq(max(0.,gravel-.28))*.94;
- rock+=mix(ice,pearl,.16)*light*light*diffuse*(.028+1.54*pool)*cold;
- float shadow=x-.375+min(alt,.04)*4.27;
- rock*=1.-.96*gauss(shadow/(.0057+abs(alt)*.22))*smoothstep(-.001,.001,alt);
- vec3 col=mix(sun,rock,smoothstep(-px,px,h));
- if(r<.036){
-  // An aperture in the plasma. The arch, shoulders and train are the
-  // same family of open contours, with the light visible through their gaps.
-  vec2 a=vec2(x-.375,alt+.0405)*942.;
-  float y=a.y, u=clamp((y-7.)/31.,0.,1.);
-  float softness=max(.12,px*650.);
-  float pull=sin(t*.61+.57*sin(t*.4));
-  float lean=.92*sin(u*4.6+.26*pull)-.66+pull*.47;
-  float mantle=1.3+3.8*gauss((y-11.)/5.2)+2.45*u+3.15*pow(u,4.);
-  float arc=(a.x-lean)/mantle;
-  float edge=1.-smoothstep(-softness,softness,(abs(arc)-1.)*mantle);
-  float open=smoothstep(4.9,10.,y)*smoothstep(11.,35.,y)*.93;
-  vec3 night=vec3(.003,.006,.019);
-  float fabric=edge*smoothstep(4.,8.4,y)*(1.-smoothstep(37.,40.,y));
-  col=mix(col,night,fabric*(1.-open*.76));
-  for(int i=0;i<23;i++){
-    float id=float(i)/22.,k=id*2.-1.;
-    float theta=4.5*k+5.*u+.27*sin(t*.69+k);
-    float endcap=sin(1.4+u*3.14)*sin(t*.45+.6)*u;
-    float path=lean+k*mantle*(1.+.33*u*sin(theta))+.68*sin(theta)+endcap;
-    path+=u*u*u*(1.87*pull-5.5*sq(id));
-    float thread=gauss((a.x-path)/(.11+.47*softness));
-    float m=smoothstep(4.1+id*2.,8.,y)*(1.-smoothstep(36.-1.5*sin(8.*k),40.,y));
-    float wave=gauss((fract(.05*y+.102*t+.77*id)-.5)*13.);
-    float tint=sq(k)*(.21+.69*wave);
-    col=mix(col,night,m*thread*.80);
-    col+=mix(ice,vec3(1.,.45,.22),smoothstep(.4,1.,k))*m*thread*(.021+tint*.61);
-  }
-  vec2 crown=a-vec2(.06,3.);
-  float ring=length(crown*vec2(1.,.86));
-  col=mix(col,night,1.-smoothstep(2.1-softness,2.1+softness,ring));
-  col+=ice*gauss((ring-2.9)/(.16+.23*softness))*smoothstep(-1.3,1.,crown.x)*.79;
-  float axis=gauss((a.x-.23)/(.086+.21*softness))*smoothstep(6.,10.,y)*(1.-smoothstep(18.,32.,y));
-  col+=mix(ice,pearl,attention)*axis*(.35+.47*attention);
-  col+=pointLight(a-vec2(1.84,3.2),.32+.18*attention)*(.18+.38*attention);
- }
+vec3 ground(vec2 q,vec3 sun){
+ float x=q.x,y=q.y;
+ float rough=fb(q*.11),dust=rand(floor(q*1.2)).a;
+ float crest=246.+.345*max(0.,x-331.)-.038*max(0.,x-331.)*gauss((x-459.)/90.);
+ crest+=max(0.,248.-x)*.2+rough*7.*smoothstep(35.,236.,abs(x-315.));
+ float cliff=200.+.013*(y-220.)+60.*smoothstep(441.,602.,y)-37.*smoothstep(602.,689.,y)+rough*12.;
+ float rim=264.+(x-200.)*.49+5.*rough;
+ vec3 bed=vec3(.032,.016,.025)+vec3(.04,.016,.013)*(.48+dust+rough);
+ float veil=gauss((x-474.)/97.)*gauss((y-677.)/255.);
+ bed+=vec3(.029,.04,.13)*veil*(.89+rough);
+ float left=390.-390.*pow(clamp((y-500.)/524.,0.,1.),5.5);
+ float right=420.+1.19*max(0.,y-489.);
+ float crack=gauss((x-522.+6.*sin(y*.036))/8.);
+ bed+=vec3(.06,.19,.42)*crack*step(448.,y)*(.31+rough);
+ bed+=vec3(.02,.066,.20)*gauss((x-left)/18.)*smoothstep(439.,765.,y);
+ bed+=vec3(.21,.009,.003)*gauss((x-left-14.)/6.)*gauss((y-781.)/111.);
+ bed+=vec3(.08,.21,.38)*gauss((x-right)/32.)*smoothstep(691.,982.,y);
+ float top=1.-smoothstep(-2.,6.,y-rim);
+ vec3 plate=vec3(.024,.021,.044)+vec3(.045,.08,.16)*(.41+dust+rough)*gauss((y-rim+3.)/34.);
+ float beam=y-252.-(x-315.)*.307;
+ float shade=smoothstep(312.,325.,x)*(1.-smoothstep(380.,458.,x))*gauss(beam/(1.65+.025*max(0.,x-315.)));
+ float hot=gauss((x-316.)/82.)*gauss((y-250.-.227*(x-316.))/13.);
+ plate+=vec3(.39,.41,.43)*hot*(.91+.34*dust);
+ plate+=vec3(.89,.125,.03)*gauss((x-321.)/43.)*gauss(beam/6.)*(.76+.35*attention);
+ plate*=1.-.99*shade;
+ bed=mix(bed,plate,top);
+ bed*=1.-.74*smoothstep(996.,1460.,x);
+ float solid=smoothstep(-1.,1.,x-cliff)*smoothstep(-1.,1.,y-crest);
+ float canopy=smoothstep(430.,651.,y)*smoothstep(-15.,12.,x-left)*smoothstep(-11.,21.,right-x);
+ vec3 col=mix(sun,bed,max(solid,canopy));
  return col;
 }
+
 void main(){
  px=framing.z/res.y;
- vec2 p=(vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)-framing.xy*res)*px+vec2(.375,crest(.375));
+ vec2 p=(vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)-framing.xy*res)*px+vec2(.375,.786);
+ vec2 q=stage.xy+vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)/stage.z;
+ if(stage.w<.5){outColor=vec4(ground(q,ink(q)),1.);return;}
  vec2 dir=p-origin;
  float lon=rad*atan(dir.x,-dir.y);
  float depth=rad-length(dir);
@@ -272,16 +253,16 @@ void main(){
  }
  c+=pointLight(p-vec2(.573,.510),.00381+.00077*sin(t*.71))*(.84+.23*sin(t*.94)+.32*attention);
  c+=pearl*.15*lamp(length(p-vec2(.601,.478))/.006);
- c=ground(p,c);
+
  c=max(c,vec3(0.));
  c=1.-exp(-1.58*pow(c,vec3(1.06)));
  float grain=rand(floor(gl_FragCoord.xy)).b-.5;
- outColor=vec4(c+(.021+.087*sqrt(c.b))*grain,1.);
+ outColor=vec4(ground(q,c+(.021+.087*sqrt(c.b))*grain),1.);
 }`;
 export default async function create(){
  const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false})
  if(!gl)throw Error('WebGL2 is required')
- const maps=basis()
+ const maps=basis(),ledge=await build(gl)
  let program,U
  function init(){
   program=gl.createProgram()
@@ -303,22 +284,30 @@ export default async function create(){
    if(i)gl.generateMipmap(gl.TEXTURE_2D)
    gl.uniform1i(gl.getUniformLocation(program,i?'cells':'randomField'),i)
   })
-  U=['res','framing','t','attention'].map(k=>gl.getUniformLocation(program,k))
+  U=['res','framing','t','attention','stage'].map(k=>gl.getUniformLocation(program,k))
  }
  init();canvas.addEventListener('webglcontextrestored',init)
- return {draw(ctx,w,h,t){
+ return {draw(ctx,w,h,t,portrait,travel=0,view='card'){
    const aspect=w/h,k=Math.min(1,Math.max(0,(aspect-.53)/1.20))
    const inset=Math.max(0,Math.min(.16,103/Math.max(320,innerHeight)-.098))
-   const x=.39+.011*k,y=.841+.049*k-inset,span=.946-.345*k+.88*k*inset
+   const card=view==='card'
+   const x=card?.39+.011*k:aspect<.65?.334:.309
+   const y=card?.841+.049*k-inset:.247
+   const span=.946-.345*k+.88*k*inset
+   const scale=card?(.041/82)*h/span:h/1024
+   const left=315.-x*w/scale,top=253.-y*h/scale
    const density=Math.min(4608/Math.max(w,h),Math.max(1,ctx.getTransform().a))
    const W=Math.round(w*density),H=Math.round(h*density)
    if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
    const focus=Math.exp(-Math.pow((t%31-14.6)/1.55,4))
-   gl.viewport(0,0,W,H)
+   gl.useProgram(program);gl.viewport(0,0,W,H)
+   gl.uniform4f(U[4],left,top,scale*W/w,view==="foreground"?0:1)
    gl.uniform2f(U[0],W,H);gl.uniform3f(U[1],x,y,span)
    gl.uniform1f(U[2],t);gl.uniform1f(U[3],focus)
    gl.drawArrays(gl.TRIANGLES,0,3)
+   ledge(left,top,scale*W/w,W,H,t)
    ctx.drawImage(canvas,0,0,w,h)
-   return {x:x*w+.00195*h/span,y:y*h-.0371*h/span,color:'#cee7ff',pulse:t%6}
+   pilgrim(ctx,x*w,y*h,scale,t,focus)
+   return {x:x*w-3.2*scale,y:y*h-78.*scale,color:'#cee7ff',pulse:t%6}
  },dispose(){canvas.removeEventListener('webglcontextrestored',init);gl.getExtension('WEBGL_lose_context')?.loseContext()}}
 }

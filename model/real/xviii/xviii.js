@@ -67,9 +67,19 @@ vec3 selene(vec2 p){
  body+=ice*glow(rim*115.)*(.038+.75*g*g);
  return mix(body,halo,smoothstep(-.81*a,.8*a,rim))+ice*.15*pow(g,4.)*glow(44.*rim);
 }
-float craglet(float x);
+// Intersect a shallow eroded shelf with the water plane. Headlands
+// reach towards the viewer. Sheltered coves recede into the valley.
+float bank(float x){
+ float knuckle=fb(vec2(x*17.3,8.13));
+ float reach=.52*bell((x+.54)*5.2)+.39*bell((x-.54)*6.1)+.28*bell((x+.31)*19.)+.25*bell((x-.039)*33.);
+ float foot=max(.0,reach+.66*knuckle-.19);
+ float jag=.004*n(vec2(x*154.,19.))+.0018*n(vec2(x*418.,4.));
+ float lap=.00074*sin(146.*x+2.3*slow+8.*knuckle);
+ return -.054*foot*foot-jag-lap;
+}
+
 vec3 coast(vec2 p){
- float x=p.x,y=p.y;
+ float x=p.x,y=p.y, toe=bank(x),height=max(y-toe,0.);
  float rng=h(floor(p*vec2(2100.,3300.)));
  float mist=fb(p*vec2(4.,7.));
  vec3 sky=vec3(.003,.008,.017)+vec3(.023,.066,.134)*(.14+mist)*(.5+.5*cos(4.*x-1.17));
@@ -83,6 +93,9 @@ vec3 coast(vec2 p){
   float crag=fb(vec2(a*12.,f*29.));
   float top=(.051+mountain+.072*(crag-.5)+.021*sin(a*27.))*(1.-f*.19);
   float z=top-y;
+  // The front face extends unbroken into the water.
+  if(i==3)z=max(z,.006-y);
+
   vec2 u=vec2(x*11.+y*8.+f*43.,y*6.);
   float mass=fb(u*1.72);
   float cut=fb(u*vec2(6.6,2.)+vec2(4.*mass,-3.*mass));
@@ -91,23 +104,44 @@ vec3 coast(vec2 p){
   float snow=pow(max(0.,light),2.2)*(.35+cut)*(.36+.81*rng);
   float slope=y/(top+.02);
   float longGrid=(x+.077*sin(12.*y+x*3.+3.*fb(u*.18))+.013*mass)*167.;
-  float grid=(x+(.06*mass+.08*sin(y*18.+a*9.))*smoothstep(.01,.20,y))*(104.+f*16.);
+  float grid=(x+(.06*mass+.08*sin(y*18.+a*9.))*smoothstep(-.055,.20,y))*(104.+f*16.);
   float row=(y+.034*mass+.022*cut+.042*sin(13.*a+4.*mass))*183.;
   float lines=fine(grid,.061)*(.19+.82*fine(row,.16))+fine(row,.016)*.34;
   vec3 slate=mix(vec3(.065,.24,.55),ice,.15+light*.75);
   lines+=fine(longGrid,.062)*(.74+.79*light)+fine((y+.037*mass+.05*sin(a*9.))*112.,.033)*.28;
   vec3 ridge=slate*((.010+.11*snow)+.202*lines+snow*lines*1.25+.48*rim);
   ridge+=gold*.81*lines*light*bell((x+.31)*7.)+blue*(.052-.013*f)+vec3(.91,.27,.08)*lines*bell(17.*(x+.25))*pow(cut,3.);
+  float silver=glow((x-center.x)*3.9);
+  if(i==3){
+   // Only the exposed, moon-facing facets pick up light. The wet
+   // mark broadens on flatter shelves and breaks over the dry seams.
+   float wet=exp(-height*(74.+116.*cut));
+   float facing=smoothstep(.39,.92,light*.66+cut*.44+.14*mass);
+   float glint=n(vec2(152.*x+cut*4.,.53*slow+83.*height));
+   float edge=glow(height*960.)*smoothstep(.22,.66,cut+.22*glint);
+   float copper=bell((x+.207)*15.);
+   vec3 bounce=mix(vec3(.11,.29,.61),ice,.18+.78*silver)+copper*vec3(1.,.33,.14);
+   ridge*=.52+.48*smoothstep(0.,.038,height);
+   ridge+=bounce*facing*(.13+1.13*glint)*(
+      wet*(.032+.66*lines+.36*snow)+edge*(.36+.7*lines+.24*rng));
+  }
+  // Separate distant ridges with blue-grey air and a thin, backlit edge.
+  vec3 air=vec3(.074,.165,.285)+ice*(.064*silver+.033*mist);
+  ridge=mix(ridge,air,(3.-f)*.09*(.6+.7*mist));
+  ridge+=ice*(.04+.075*silver)*glow(z*184.)*(.34+.53*cut);
   sky=mix(sky,ridge,smoothstep(-.0007,.0008,z));
  }
- float cove=bell((x-.119)*9.);
- float shoal=y-.004*mist-.002-.014*craglet(x);
- sky+=mix(blue,ice,cove)*(.11+1.05*cove)*glow(shoal*205.)*(.29+rng*1.45);
- sky+=mix(red,gold,rng)*glow((y-.005)*584.)*pow(h(floor(vec2(x*1520.,4.))),18.)*2.;
- sky+=(red+.3*ice)*glow(length((p-vec2(-.209,.005))*vec2(71.,462.)));
+ // A single distant beacon sits on the shore, with no horizontal bloom pass.
+ vec2 lamp=vec2(x+.209,height-.0025);
+ sky+=(red+.22*ice)*glow(length(lamp*vec2(390.,530.)));
+ // Low mist moves along the shoreline in overlapping sheets, below the lunar disk.
+ float layer=n(vec2(x*7.5-slow*.042,y*42.+.3*mist));
+ float veil=bell((y-.013-.022*layer)*19.)*(.22+.78*layer)*(.42+.58*mist);
+ vec3 haze=vec3(.08,.21,.355)+ice*.29*glow((x-center.x)*4.)+gold*.14*glow((x+.21)*9.);
+ float veilLight=.39+.3*layer+.22*n(vec2(14.*x+slow*.09,87.*y+layer));
+ sky=mix(sky,haze,.34*veil*veilLight*smoothstep(.001,.034,height));
  return sky;
 }
-float craglet(float x){return n(vec2(16.*x,5.));}
 // Independent damped sources live on the projected water plane. Each packet fades
 // completely before its emitter changes position. Only the summed normal reflects light.
 vec2 spectrum(vec2 m,out float crest){
@@ -133,6 +167,8 @@ vec2 spectrum(vec2 m,out float crest){
  return slope*.0051;
 }
 vec3 water(vec2 p){
+ float toe=bank(p.x);
+ float gap=max(0.,toe-p.y);
  float d=-p.y;
  vec2 m=vec2(p.x,.69)*2.45/(d+.074);
  float tide=sin(.114*slow);
@@ -155,7 +191,12 @@ vec3 water(vec2 p){
  vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
  vec3 v=normalize(vec3(-p.x,d,-.83)),ref=reflect(-v,normal);
  vec2 sampleAt=ref.xy*.83/max(.19,ref.z);
- sampleAt.y=abs(sampleAt.y);
+ // Mirror the near rock around its own foot. Distant features
+ // return to their true angular elevation above the horizon.
+ float nearRock=1.-smoothstep(.004,.092,gap);
+ sampleAt.x=mix(p.x,sampleAt.x,smoothstep(0.,.02,gap));
+ float reflectY=gap+(sampleAt.y-d)*smoothstep(0.,.011,gap);
+ sampleAt.y=mix(abs(sampleAt.y),bank(sampleAt.x)+abs(reflectY),nearRock);
  vec3 mirror=coast(sampleAt);
  float fresnel=.17+.83*pow(1.-max(0.,dot(v,normal)),4.);
  vec3 col=vec3(.003,.012,.023)+mirror*(.51+.34*fresnel+.18*j);
@@ -179,17 +220,27 @@ vec3 water(vec2 p){
  float gleam=glow((p.x-center.x+.15*slope.x)/(radius*.5+.09*d));
  col+=band*(.012+.29*current+.16*gleam)*(.28+j2)*(.096+.23*caustic+.47*pow(.5+.5*drift,8.));
  col+=mix(blue,ice,.55+.45*sin(8.*p.x))*caustic*(.36+.94*gleam+.43*j)*smoothstep(.01,.08,d);
- col+=glow((sampleAt.y-.009)*48.)*(.1+current)*blue;
+
  col+=ice*pow(max(0.,1.-abs(drift)),5.)*current*(.025+.21*stretch)*j;
  col+=mix(red,gold,j)*pow(j2,6.)*(.23+hot)*current;
- return col;
+ // The specular water film thins at the ragged contact line.
+ float film=smoothstep(0.,.008+.007*j,gap);
+ vec3 edgeFilm=mirror*(.62+.32*j);
+ return mix(edgeFilm,col,film);
 }
 void main(){
  vec2 p=vec2((gl_FragCoord.x-.5*res.x)/res.y,gl_FragCoord.y/res.y-.582);
  slow=t*.395;
  center=vec2(min(.212*res.x/res.y,.263),.213);
  radius=clamp(.087*res.x/res.y,.063,.105);
- vec3 col=p.y>0.?coast(p):water(p);
+ vec3 col=p.y>bank(p.x)?coast(p):water(p);
+ // Roll off intense contours without softening fine stars or moon relief.
+ float high=max(col.r,max(col.g,col.b));
+ float shoulder=max(high-.69,0.);
+ col*= (min(high,.69)+.38*(1.-exp(-shoulder/.38)))/max(high,.0001);
+ float lens=dot((gl_FragCoord.xy/res-.5)*vec2(1.,.92),(gl_FragCoord.xy/res-.5)*vec2(1.,.92));
+ col*=1.-.23*smoothstep(.065,.48,lens);
+ col+=vec3(.002,.003,.006)*(1.-smoothstep(.01,.24,high));
  frag=vec4(col+(.012+.022*col.b)*(h(gl_FragCoord.xy)-.5),1.);
 }
 

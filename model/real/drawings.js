@@ -14,10 +14,10 @@ window.arcanaDrawings=(()=>{
     12:['xii',24,'restframe','webp'],
     13:['xiii',24,'imprint'],
     14:['xiv',24,'temperance','webp'],
-    15:['xv',24,'pressure'],
+    15:['xv',24,'meniscus','webp'],
     16:['xvi',48,'vertex'],
-    18:['xviii',86400,'tidemark'],
-    19:['xix',86400,'aperture','webp'],
+    18:['xviii',86400,'littoral','webp'],
+    19:['xix',86400,'promontory','webp'],
     20:['xx',86400,'undertone','webp'],
     21:['xxi',24,'return']
   };

@@ -37,16 +37,31 @@ function trace(image){
    const brow=G((x-438)/248,(y-87)/84)
    const fingerprint=smooth((y-364)/68)*smooth((y-x*.71-1)/72)*G((x-y*.65-239)/225,0)
    const hand=smooth((y-739-Math.max(0,Math.abs(x-513)-151)*.35)/80)
-   // Re-ink the short axial filament behind the falling bead, using
-   // exposed pigments immediately above and below its original seat.
+   // Sample a collar of exposed skin. The moving bead and its catchlight
+   // retain their original marks. Neither is an input to the surface beneath.
    const behind=Math.hypot(x-520,y-379)
    if(behind<30||reflection){
-     const y0=reflection?284:379,d=reflection?6:29
-     const f=(y-y0)/d*.5+.5
-     const u=4*((y0-d)*n+x),v=4*((y0+d)*n+x)
-     const fade=reflection?0:smooth((behind-16)/14)
-     const ink=l=>w*(rgba[u+l]*(1-f)+rgba[v+l]*f)*(.86+.19*rnd())*(1-fade)
-     dot(x+.5,y+.5,ink(0)+fade*r,ink(1)+fade*g,ink(2)+fade*b,.06,.29,0,ring+.8*fingerprint,hand,lash-brow)
+     const cx=reflection?530:520,cy=reflection?284:379
+     let R0=0,G0=0,B0=0,total=0
+     for(let j=0;j<40;j++){
+       const a=j*2.39996323,rad=reflection?7+(j%3):22+(j%8)
+       const X=cx+Math.round(rad*Math.cos(a)),Y=cy+Math.round(rad*Math.sin(a))
+       const index=4*(Y*n+X)
+       const weight=Math.exp(-((X-x)**2+(Y-y)**2)/(reflection?31:215))+.002
+       const red=rgba[index],green=rgba[index+1],blue=rgba[index+2]
+       R0+=weight*Math.min(red,green*1.12+10)
+       G0+=weight*green
+       B0+=weight*blue
+       total+=weight
+     }
+     // Keep the same seeded draw sequence for all unaffected ink.
+     const azimuth=rnd()*Math.PI*2,grain=.54+.96*rnd(),salt=rnd()
+     const shade=w*(grain+(salt>.96?.5:0))/total
+     const fade=reflection?0:smooth((behind-16)/12)
+     const ink=c=>Math.max(0,c-6*total)*shade*(1-fade)
+     const tx=.36*Math.cos(azimuth),ty=.36*Math.sin(azimuth)
+     dot(x+.5,y+.5,ink(R0)+fade*r,ink(G0)+fade*g,ink(B0)+fade*b,
+         tx*(1-fade)+fade*dy*q,ty*(1-fade)-fade*dx*q,0,ring+.8*fingerprint,hand,lash-brow)
      if(!bead&&!reflection)continue
    }
    const tissue=bead?2:reflection?3:0
