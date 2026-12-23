@@ -77,6 +77,8 @@ function groupTabs(){
  }
 }
 groupTabs()
+// The guide resolves the selected card after this script loads.
+if(player)addEventListener('DOMContentLoaded',groupTabs,{once:true})
 addEventListener('hashchange',()=>setTimeout(groupTabs,0))
 const quick=document.createElement('div')
 quick.className='archiveTools'

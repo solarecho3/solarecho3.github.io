@@ -249,7 +249,7 @@ function draw(){
 }
 $('#moreLog').onclick=()=>{limit+=50;draw()}
 addEventListener('resize',()=>state&&draw())
-fetch('activity.json?v=folio55',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;current();activityArt($('#cursor'),d.current);$('#at').textContent='Latest project update';draw()})
+fetch('activity.json?v=guide58',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;current();activityArt($('#cursor'),d.current);$('#at').textContent='Latest project update';draw()})
 // Project changes from this static publication only.
 ;(()=>{
  const list=$('#inRows'),filters=['All','New','Live','Archive','Shipped','Cards','Pages']
@@ -365,7 +365,7 @@ fetch('activity.json?v=folio55',{cache:'no-store'}).then(r=>r.json()).then(d=>{s
 
  // Track individual page revisions instead of treating each Pages rebuild as a change to every file.
  const pages=[["Archive", "index.html#home", "index.html"], ["Deck", "deck.html#0", "guide-art.js"], ["Media", "motion.html#screening", "motion.html"], ["Workflow", "workflow.html", "workflow.html"], ["Activity", "activity.html#inbox", "activity.html"], ["Arcana navigation", "index.html#home", "studio.js"]]
- const revisions={"index.html":1798047107000,"guide-art.js":1798063099299,"motion.html":1798063099299,"workflow.html":1798047107000,"activity.html":1798047107000,"studio.js":1798063099299}
+ const revisions={"index.html":1798063259000,"guide-art.js":1798063099299,"motion.html":1798063259000,"workflow.html":1798063259000,"activity.html":1798063259000,"studio.js":1798063259000}
  sources.Pages=pages.map(([title,url,file])=>({key:'p'+file+revisions[file],at:revisions[file],title,url,group:'Pages',note:'Page revision'}))
  async function update(){
   if(document.hidden||pending||Date.now()<refreshAt)return
@@ -380,9 +380,9 @@ fetch('activity.json?v=folio55',{cache:'no-store'}).then(r=>r.json()).then(d=>{s
      if(unavailable.delete(name)||JSON.stringify(arr)!==JSON.stringify(sources[name])){sources[name]=arr;changed=true}
     }catch{changed=changed||!unavailable.has(name);unavailable.add(name)}
   }
-  await Promise.all([collect('Live','updates.json?v=folio55',JSON.parse),
-   collect('Archive','milestones.js?v=folio55',s=>JSON.parse(s.slice(s.indexOf('=')+1).trim().replace(/;$/,''))),
-   collect('Shipped','index.html?v=folio55',s=>JSON.parse(s.split('<script id="releases" type="application/json">')[1].split('</script>')[0]))
+  await Promise.all([collect('Live','updates.json?v=guide58',JSON.parse),
+   collect('Archive','milestones.js?v=guide58',s=>JSON.parse(s.slice(s.indexOf('=')+1).trim().replace(/;$/,''))),
+   collect('Shipped','index.html?v=guide58',s=>JSON.parse(s.split('<script id="releases" type="application/json">')[1].split('</script>')[0]))
   ])
   pending=false
   refreshAt=Date.now()+(unavailable.size?30000:180000)
