@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s),v=$('#viewer'),cards={'0':'Fool',I:'Magician',II:'High Priestess',III:'Empress',IV:'Emperor',V:'Hierophant',VI:'Lovers',VII:'Chariot',VIII:'Strength',IX:'Hermit',XVII:'Star',Lab:'Figure studies'}
+const $=s=>document.querySelector(s),v=$('#viewer'),cards={'0':'Fool',I:'Magician',II:'High Priestess',III:'Empress',IV:'Emperor',V:'Hierophant',VI:'Lovers',VII:'Chariot',VIII:'Strength',IX:'Hermit',X:'Wheel of Fortune',XI:'Justice',XII:'Hanged Man',XIII:'Death',XVII:'Star',Lab:'Figure studies'}
 let cat='',mode='All work',rows=[],pinned=new Set(),likes=[],timer,page=0,saved=false
 likes=gallerySaves()
 const mediaList=[...works]
@@ -86,6 +86,7 @@ function pin(i,ensure=false){
  if(!ensure||!pinned.has(w.hash))setPins(nextIDs(pinIDs,w.hash))
 }
 const shots=[
+ ['XIII','Imprint','The cheek dissolves first. For a moment the last line of a closed eye holds the whole face.'],
  ['III','Watershed','Her face becomes a landscape. Rivers of light begin at the corners of her eyes.'],
  ['II','First Light','The outline of a face appears in the light of a hidden star.'],
  ['I','Umbra','Light bends around a pinch of darkness. A cloud gathers in the receiving hand.'],
@@ -101,7 +102,7 @@ function hero(p){
  page=(p+shots.length)%shots.length
  const [c,t,copy]=shots[page],i=at(c,t)
  if(!['#live','#shipped'].includes(location.hash))cardGuide.select(c)
- $('#hero').innerHTML=`<img src="${works[i].file}" alt=""><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div><div class="story"><small>${c} &nbsp;/&nbsp; ${c==='VIII'?'':'The '}${cards[c]} &nbsp; · &nbsp; ${cardGuide.link(c)}</small><h2>${t}</h2><p>${copy}</p><button data-open="${i}">View artwork &nbsp; ↗</button></div><div class="ctrl"><span>0${page+1} &nbsp; / &nbsp; 0${shots.length}</span><button aria-label="Previous feature" data-page="-1">←</button><button aria-label="Next feature" data-page="1">→</button></div>`
+ $('#hero').innerHTML=`<img src="${works[i].file}" alt=""><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div><div class="story"><small>${c} &nbsp;/&nbsp; ${['VIII','XIII'].includes(c)?'':'The '}${cards[c]} &nbsp; · &nbsp; ${cardGuide.link(c)}</small><h2>${t}</h2><p>${copy}</p><button data-open="${i}">View artwork &nbsp; ↗</button>${c==='XIII'?' <a href="../?figure=13#top">Open card ↗</a>':''}</div><div class="ctrl"><span>0${page+1} &nbsp; / &nbsp; 0${shots.length}</span><button aria-label="Previous feature" data-page="-1">←</button><button aria-label="Next feature" data-page="1">→</button></div>`
 }
 function toast(s){$('#toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2400)}
 function sync(){
@@ -126,7 +127,7 @@ function sync(){
   if(!saving&&b.closest('.compareTools'))b.textContent='Unpin'
  })
 }
-const featured=['Counterorbit','Umbra','Shear','Crystallize','First Light','The Fork','Weave · Flat animation','The Emperor · Review','The Fool · Spine','The Star · Spine','The red throne','Nocturne','Portrait 05B','Registration','The orrery','Phase Zero','Portrait 05C','Portrait 06a']
+const featured=['Imprint','Counterorbit','Umbra','Shear','Crystallize','First Light','The Fork','Weave · Flat animation','The Emperor · Review','The Fool · Spine','The Star · Spine','The red throne','Nocturne','Portrait 05B','Registration','The orrery','Phase Zero','Portrait 05C','Portrait 06a']
 // Retain horizontal position when results, counts and Saved change.
 const cardRail=$('#filters'), railBox=document.createElement('div')
 railBox.className='railBox'

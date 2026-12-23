@@ -2,7 +2,7 @@ const canvas = document.querySelector("#human");
 let isStar = document.body.dataset.figure === "17";
 let isMagician = false;
 let starStudy = 0, foolStudy = 0;
-let drawnCard = [1,2,4,5,6,7,8,9].find(n => String(n) === document.body.dataset.figure);
+let drawnCard = [1,2,4,5,6,7,8,9,10,11,12,13].find(n => String(n) === document.body.dataset.figure);
 let drawingActive = false;
 let isEmpress=document.body.dataset.figure==="3";
 let isFool = document.body.dataset.figure === "0";
@@ -950,6 +950,10 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
     7:["VII","The Chariot",["Ignition",.41],["Outer turn",6],["Crystal wake",8.41],["Inner turn",18]],
     8:["VIII","Strength",["Stillpoint",0],["Rising stone",5],["Peak separation",8],["Descent",11],["Rest",20]],
     9:["IX","The Hermit",["Ember",0],["Inner vault",6],["Rising front",12],["Outer ribs",18],["Highest arch",21]],
+    10:["X","Wheel of Fortune",["Origin",0],["Quarter turn",6],["Half turn",12],["Third quarter",18],["Return",23.6]],
+    11:["XI","Justice",["Blade",0],["Eye",6],["City",12],["Afterglow",18]],
+    12:["XII","The Hanged Man",["Suspension",0],["Passage",6],["Distance",12],["Recession",18]],
+    13:["XIII","Death",["Imprint",0],["Mouth",5.7],["Eye",8.6],["Absence",12.8],["Return",21]],
     17:["XVII","The Star",["Full constellation",0],["Figure alone",1],["Dish and feed",2],["Wireframe",3]]
   }
   const menu=document.createElement("section")
@@ -1034,7 +1038,7 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
     isStar=document.body.dataset.figure==="17";
     isFool=document.body.dataset.figure==="0";
     if (drawnCard) window.arcanaDrawings?.stop();
-    drawnCard = [1,2,4,5,6,7,8,9].find(n => String(n) === document.body.dataset.figure);
+    drawnCard = [1,2,4,5,6,7,8,9,10,11,12,13].find(n => String(n) === document.body.dataset.figure);
     isMagician=false;
     const view=views.get(Number(document.body.dataset.figure));
     yaw=view?.yaw ?? -.21;

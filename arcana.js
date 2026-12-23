@@ -11,10 +11,10 @@
     ["VII", "The Chariot", "M4 32L20 5L36 32L20 24ZM11 34L20 29L29 34M20 5V24M3 20L10 8M37 20L30 8","crystallize-study.png","?figure=7#top"],
     ["VIII", "Strength", "M3 20H9L13 13L17 29L22 6L27 25L31 20H37M7 11Q20 -3 33 11M7 29Q20 43 33 29","counterorbit-study.png","?figure=8#top"],
     ["IX", "The Hermit", "M12 13H28L31 32H9ZM12 13L20 4L28 13M20 16L24 23L20 29L16 23ZM6 36H34","vault-study.png","?figure=9#top"],
-    ["X", "Wheel of Fortune", "M35 20A15 15 0 1 0 5 20A15 15 0 1 0 35 20M20 5V35M5 20H35M9 9L31 31M9 31L31 9M27 20A7 7 0 1 0 13 20A7 7 0 1 0 27 20"],
-    ["XI", "Justice", "M20 4V35M5 11H35M9 11L3 25H15L9 11M31 11L25 25H37L31 11M12 35H28"],
-    ["XII", "The Hanged Man", "M4 5H36M20 5V27M10 13L20 23L30 13M25 31A5 5 0 1 0 15 31A5 5 0 1 0 25 31"],
-    ["XIII", "Death", "M6 5H34L6 35H34L6 5ZM13 10H27M13 30H27M20 23V25M20 15V17"],
+    ["X", "Wheel of Fortune", "M35 20A15 15 0 1 0 5 20A15 15 0 1 0 35 20M20 5V35M5 20H35M9 9L31 31M9 31L31 9M27 20A7 7 0 1 0 13 20A7 7 0 1 0 27 20","meridian-study.png","?figure=10#top"],
+    ["XI", "Justice", "M20 4V35M5 11H35M9 11L3 25H15L9 11M31 11L25 25H37L31 11M12 35H28","measure-study.png","?figure=11#top"],
+    ["XII", "The Hanged Man", "M4 5H36M20 5V27M10 13L20 23L30 13M25 31A5 5 0 1 0 15 31A5 5 0 1 0 25 31","freefall-study.png","?figure=12#top"],
+    ["XIII", "Death", "M6 5H34L6 35H34L6 5ZM13 10H27M13 30H27M20 23V25M20 15V17","imprint-study.png","?figure=13#top"],
     ["XIV", "Temperance", "M3 6H19L15 15H7ZM21 25H37L33 34H25ZM11 15Q11 25 21 25M29 25Q29 15 19 15M11 17L29 23"],
     ["XV", "The Devil", "M5 5L11 12H29L35 5M10 12L20 35L30 12M4 25L20 5L36 25ZM20 12V24"],
     ["XVI", "The Tower", "M9 35L12 12L18 16L24 10L28 15L31 35ZM23 3L16 21H23L18 32M4 12L8 16M36 12L32 16"],
@@ -71,15 +71,19 @@
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=returns-2"],
-    1: ["model/real/drawings.js?v=palm-1"],
-    2: ["model/real/drawings.js?v=palm-1"],
+    1: ["model/real/drawings.js?v=trio26"],
+    2: ["model/real/drawings.js?v=trio26"],
     3: ["model/empress.js?v=flow24"],
-    4: ["model/real/drawings.js?v=palm-1"],
-    5: ["model/real/drawings.js?v=palm-1"],
-    6: ["model/real/drawings.js?v=palm-1"],
-    7: ["model/real/drawings.js?v=palm-1"],
-    8: ["model/real/drawings.js?v=palm-1"],
-    9: ["model/real/drawings.js?v=palm-1"],
+    4: ["model/real/drawings.js?v=trio26"],
+    5: ["model/real/drawings.js?v=trio26"],
+    6: ["model/real/drawings.js?v=trio26"],
+    7: ["model/real/drawings.js?v=trio26"],
+    8: ["model/real/drawings.js?v=trio26"],
+    9: ["model/real/drawings.js?v=trio26"],
+    10: ["model/real/drawings.js?v=trio26"],
+    11: ["model/real/drawings.js?v=trio26"],
+    12: ["model/real/drawings.js?v=trio26"],
+    13: ["model/real/drawings.js?v=trio26"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=pedestal-1"]
   };
   const loads=new Map(), loaded=new Set();
@@ -157,7 +161,7 @@
     document.body.dataset.figure=String(i);
     document.querySelector(".figure-title").textContent=number+" · "+name;
     document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
-    document.querySelector("#human").setAttribute("aria-label",i===9 ? "The Hermit at a small fire as waves spread across the floor and rise through a vault of stars" : i===6 ? "The Lovers sharing a constellation across two faces of blue wire and gold thread" : i===7 ? "The Chariot skating into a turn as a crystalline track forms beneath his foot" : i===8 ? "Strength holding a fragment in an open palm beneath opposing stellar orbits" : i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
+    document.querySelector("#human").setAttribute("aria-label",i===10 ? "A wheel of luminous needles converges above a lone traveller on a causeway" : i===11 ? "A blade of white light meets the eye of Justice and descends through the city" : i===12 ? "The Hanged Man and a drop of water suspended together as two engraved rivers of light fall away" : i===13 ? "A face of luminous grains slowly disintegrates, the closed eye lingering before the face reforms" : i===9 ? "The Hermit at a small fire as waves spread across the floor and rise through a vault of stars" : i===6 ? "The Lovers sharing a constellation across two faces of blue wire and gold thread" : i===7 ? "The Chariot skating into a turn as a crystalline track forms beneath his foot" : i===8 ? "Strength holding a fragment in an open palm beneath opposing stellar orbits" : i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
       "The Star receiving a signal and pouring light into a pool" :
       "The Magician pinching a point of light above a nebula cradled in an open hand");
   }
@@ -656,6 +660,34 @@
       'An ideal insulating boundary lets no heat pass through it. That alone cannot keep a world warm forever.',
       'He came here to find out which thoughts were his. He has lost count of the winters.',
       'What would be worth opening the door for?'
+    ],
+    10: [
+      'She knows the hour the light will touch this stone again.',
+      'Follow the long needles as they gather. A road opens in the water.',
+      'Count the seconds between returns. That is the period T. Frequency f counts cycles each second. T = 1/f.',
+      'The wheel can tell her when. It cannot tell her who will be here.',
+      'What will you do differently when the light comes back?'
+    ],
+    11: [
+      'Follow the blade all the way down.',
+      'Trace the tear as it leaves her eye. Look for it under her jaw.',
+      'In an isolated system the change in total energy is zero. Motion becomes light. Light becomes heat.',
+      'She can account for every window in this city.',
+      'Who lives where the heat goes?'
+    ],
+    12: [
+      'Find the drop. Stay with it while the world falls away.',
+      'Try calling him still. Now give the city that privilege.',
+      'Two clocks in relative motion can disagree about elapsed time. At four fifths of light speed, three seconds on the passing clock span five in your frame.',
+      'The drop and the man fall together.',
+      'Whose clock have you been living by?'
+    ],
+    13: [
+      'Watch the line of her closed eye.',
+      'The cheek will leave first. Then the mouth.',
+      'For equally likely states, entropy S = k ln Ω. Here k is the Boltzmann constant and Ω counts the microscopic ways to make the same visible state.',
+      'How many ways could these grains make a cloud?',
+      'How few could make this one person?'
     ],
     17: [
       "Follow the light through his fingers. Now turn toward the stars.",

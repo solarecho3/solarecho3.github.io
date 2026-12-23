@@ -23,21 +23,12 @@ float fb(vec2 x){
  mat2 r=mat2(1.67,-1.37,1.37,1.67);
  return n(x)*.5+n(r*x)*.26+n(r*r*x)*.14+n(r*r*r*x)*.10;
 }
-float star(vec2 p,float sc,float s){
- vec2 g=p/sc+vec2(.0,s);
- vec3 seed=textureLod(grain,(floor(g)+.5)/256.,0.).xyz;
- vec2 uv=(fract(g)-.1-.8*seed.xy)*sc;
- float r=dot(uv,uv);float q=pow(seed.z,22.);
- return ((.38+q*3.)/(.58+r)+q*.38*exp(-abs(uv.y)*2.-abs(uv.x)*.21))*(.3+.7*seed.z)*(.77+.23*cos(t*4.+64.*seed.y));
-}
 void main(){
  vec2 r=p-vec2(598.,985.);
  float d=length(r),f=smoothstep(-40.,90.,r.y);
- vec2 q=r*mat2(.72,.43,-.43,.72)*.004;
- float fog=fb(q+2.*fb(q*1.7)+.04*vec2(sin(t),cos(t)));
- float mist=pow(fog,4.)*b((r.y-.28*r.x+560.)/440.);
- float st=star(p,19.,0.)*.38+star(p,55.,36.)*.74+star(p,8.1,89.)*.105;
- vec3 col=vec3(.006,.013,.028)+vec3(.52,.7,1.)*(st+.05*mist)+mix(vec3(.091,.38,.94),vec3(.98,.24,.09),pow(fb(q*.56+19.),4.))*mist*.91;
+ // The live galactic sphere is behind the glass. Keep the ember's air
+ // and reflecting floor on the original coordinate plane.
+ vec3 col=vec3(.0);
  // A dark reflecting bed under the spectral salt lines.
  vec2 g=vec2(r.x,(r.y+3.)*3.3);
  float rad=length(g);
@@ -51,7 +42,8 @@ void main(){
  float w=.95+.028*sin(12.*t)+.04*sin(27.*t);
  col+=w*vec3(1.,.15,.028)*1.04*exp(-length(light*vec2(.92,1.07))/94.);
  col+=vec3(.23,.029,.016)*b((p.y-991.)/23.)*b((p.x-599.)/230.);
- frag=vec4(col,1.);
+ float absorb=max(f,.71*exp(-length(light)/120.));
+ frag=vec4(col,max(absorb,max(col.r,max(col.g,col.b))));
 }`;
 // Both the wire and all its grains are drawn from the same indexed surface.
 const grid=common+`
@@ -139,7 +131,7 @@ out vec4 frag;
 void main(){
  float lum=1.;
  if(layer>0){vec2 r=gl_PointCoord*2.-1.;float d=dot(r,r);lum=layer==1?1.-smoothstep(.06,1.,d):b(3.*d);}
- frag=vec4(ink*lum,0.);
+ frag=vec4(ink*lum,lum*max(ink.r,max(ink.g,ink.b)));
 }`;
 
 
@@ -183,10 +175,32 @@ function kindle(ctx,img,a){
    light(x,-u*19*f,6.5-u*5.9,(8-u*6)*f,'#ffa423d3')
  }
 }
+// On the homepage these are already loaded. The standalone screening
+// room opens only this drawing, so it also needs the shared runtime.
+let runtime;
+async function ensureSky(){
+ if(window.galacticSky&&window.THREE)return;
+ if(!runtime)runtime=(async()=>{
+  function script(path){
+   return new Promise((resolve,reject)=>{
+    const el=document.createElement('script');
+    el.src=new URL('../../../'+path,import.meta.url);
+    el.onload=resolve;
+    el.onerror=()=>reject(Error('Could not open the shared sky.'));
+    document.head.append(el);
+   });
+  }
+  if(!window.THREE)await script('ideologies/three.min.js');
+  if(!window.galacticSky)await script('sky.js?v=2');
+ })();
+ await runtime;
+}
 export default async function create(){
  const img=new Image();img.src=new URL('./ember.png',import.meta.url);
- await img.decode();
- const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:false,antialias:true,depth:false});
+ await Promise.all([img.decode(),ensureSky()]);
+ const view=new THREE.Quaternion().setFromEuler(new THREE.Euler(.12,.72,-.21));
+ let previous=null,seconds=0;
+ const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:true,depth:false});
  if(!gl)throw Error('WebGL 2 is required');
  let field,ribs,noise,cloud,buff,edges,sparks,nEdges,nSparks,nVerts;
  function program(v,f){
@@ -232,12 +246,24 @@ export default async function create(){
    if(u===field){
     gl.disable(gl.BLEND);gl.bindVertexArray(null);gl.uniform1i(u.grain,0);gl.drawArrays(gl.TRIANGLES,0,3)
    }else{
-    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.bindVertexArray(cloud);
+    gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(cloud);
     gl.uniform1i(u.layer,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,edges);gl.drawElements(gl.LINES,nEdges,gl.UNSIGNED_INT,0);
     gl.uniform1i(u.layer,1);gl.drawArrays(gl.POINTS,0,nVerts);
     gl.uniform1i(u.layer,2);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,sparks);gl.drawElements(gl.POINTS,nSparks,gl.UNSIGNED_INT,0)
    }
   }
+  // The sky has an independent stellar clock. Preserve phase across
+  // the 24 s vault wrap without advancing a suspended drawing.
+  if(previous===null)seconds=t;
+  else seconds+=(t-previous+36)%24-12;
+  previous=t;
+  // A wider angle fits additional constellations in the opening. Virtual
+  // coordinates tighten the stellar PSF while retaining the host pixel grid.
+  const unit=1.29;
+  ctx.save();
+  ctx.scale(1/unit,1/unit);
+  window.galacticSky.draw(ctx,w*unit,h*unit,seconds,view,Math.max(.765*h,.524*w)*unit,.87);
+  ctx.restore();
   ctx.drawImage(canvas,0,0,w,h);
   ctx.save();ctx.scale(h/sy,h/sy);ctx.translate(sx/2-cx,sy/2-cy);kindle(ctx,img,a);ctx.restore();
   return {x:w*(.5+(598-cx)/sx),y:h*(.5+(924-cy)/sy),pulse:t%6,color:'#ffbc76'}
