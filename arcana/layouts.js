@@ -1,7 +1,15 @@
-import {mount as spread} from './spread.js?v=folio55'
+import {mount as spread} from './spread.js?v=back61'
 import {mount as stack} from './stack.js?v=frame31'
 const layouts={spread,stack}
 const buttons=document.querySelectorAll('#layout button')
+// The edition stays fixed in both views, outside the 22 selectable cards.
+const edition=deckEditions[currentEdition]
+const sample=document.createElement('div')
+sample.className='editionBack'
+sample.dataset.edition=currentEdition
+sample.setAttribute('role','img')
+sample.setAttribute('aria-label',edition.name+' · '+edition.label+' · Edition '+edition.edition+' · v'+edition.version+' · Card back')
+sample.append(deckBack(edition))
 let current,controller
 
 // One detent is normally 100 CSS pixels in Chrome, 120 on some mice,
@@ -118,7 +126,7 @@ function switchView(mode){
   for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.layout===mode))
   for(const id of ['prev','next'])document.getElementById(id).disabled=false
   const view=document.getElementById('view')
-  view.replaceChildren(document.getElementById(mode).content.cloneNode(true))
+  view.replaceChildren(sample,document.getElementById(mode).content.cloneNode(true))
   scrollTo(0,0)
   const seek=layouts[mode](deckCards.map(card=>({...card})),signal,listen,identify,
     options=>bindWheel(listen,signal,options))

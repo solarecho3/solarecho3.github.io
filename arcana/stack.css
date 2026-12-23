@@ -1,5 +1,6 @@
 .stackView{--paper:#ece9e0;--amber:var(--gold);--line:var(--rule);display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);align-items:center;gap:5vw;width:min(100% - var(--gutter)*2,1820px);margin:auto;height:100%;min-height:0;container-type:size}
-#stage{touch-action:none;position:relative;width:min(100%,144cqh);justify-self:center;padding:0 5% 7% 0;min-width:0}
+#stage{touch-action:none;position:relative;--clearance:calc(var(--back-width) + clamp(12px,1.8vw,32px));
+  width:min(100% - var(--clearance),144cqh);margin-left:var(--clearance);justify-self:center;padding:0 5% 7% 0;min-width:0}
 #deck{position:relative;aspect-ratio:1693/929;perspective:1800px;isolation:isolate}
 #deck:before{position:absolute;inset:8% -2% -9% 2%;content:"";background:#000a;filter:blur(22px);transform:rotate(2deg)}
 .leaf{display:grid;position:absolute;inset:0;background:linear-gradient(138deg,#19232e,#0c1016);box-shadow:0 1px #726854,0 2px #121212,0 3px 6px #020407cc,0 13px 19px #0006;transform-origin:72% 78%;pointer-events:none;outline:1px solid #ffffff31;outline-offset:-1px;will-change:transform;backface-visibility:hidden}
@@ -27,7 +28,7 @@ p{font-size:clamp(16px,1.25vw,23px);line-height:1.65;color:#c3c8ca;margin:0;text
 article{max-height:92cqh;overflow:auto;scrollbar-width:thin}
 @media(max-width:760px) and (orientation:portrait){
  .stackView{grid-template-columns:100%;grid-template-rows:54% 46%;gap:0}
- #stage{width:min(100%,78cqh)}
+ #stage{width:min(100% - var(--clearance),78cqh)}
  article{width:min(100%,78cqh);justify-self:center;align-self:start;max-height:100%;padding-block:6px}
  .number{font-size:12px}
  h1{font-size:clamp(24px,4.8cqh,40px);margin:1.5cqh 0}

@@ -95,6 +95,18 @@ function orreryBack(){
   return back
 }
 
+function deckBack(edition){
+  // A later printing may supply a cover file instead of an engraved reverse.
+  if(typeof edition.back==='string'){
+    const cover=new Image()
+    cover.alt=''
+    cover.className='reverse'
+    cover.src=edition.back
+    return cover
+  }
+  return edition.back()
+}
+
 function presentCard(card){
   const el=id=>document.getElementById(id)
   const key=card.edition||currentEdition,edition=deckEditions[key]
@@ -111,14 +123,7 @@ function presentCard(card){
   faces.setAttribute('aria-hidden','true')
   const image=printFace(faces,card)
   if(image){image.fetchPriority='high';image.src=card.art}
-  // A later printing may supply a cover file instead of an engraved reverse.
-  if(typeof edition.back==='string'){
-    const cover=new Image()
-    cover.alt=''
-    cover.className='reverse'
-    cover.src=edition.back
-    faces.append(cover)
-  }else faces.append(edition.back())
+  faces.append(deckBack(edition))
   const action=document.createElement('span')
   action.className='openLabel'
   action.textContent=link.textContent
