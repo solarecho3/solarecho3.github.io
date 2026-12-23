@@ -3,7 +3,8 @@ window.arcanaDrawings=(()=>{
   const cards={
     2:['ii',28,'first-light'],
     4:['iv',24,'regalia'],
-    5:['v',12,'harmonic']
+    5:['v',12,'harmonic'],
+    8:['viii',24,'counterorbit']
   };
   const times=new Map();
   const loader=new URL(document.currentScript.src);
@@ -50,7 +51,7 @@ window.arcanaDrawings=(()=>{
   function sync(playing){
     if(active)setClock(active,playing&&!document.hidden&&!modes.matches);
   }
-  function draw(ctx,card,w,h,reduced,playing){
+  function draw(ctx,card,w,h,reduced,playing,travel=0){
     const state=active?.card===card?active:open(card);
     if(state.fallback?.naturalWidth){
       const s=Math.min(w,h);
@@ -61,7 +62,8 @@ window.arcanaDrawings=(()=>{
     sync(playing&&!reduced);
     const begin=performance.now();
     ctx.save();
-    try{state.scene.draw(ctx,w,h,phase(state),w/h<(card===2 ? .90 : .735));}
+    let lead;
+    try{lead=state.scene.draw(ctx,w,h,phase(state),w/h<(card===2 ? .90 : .735),travel);}
     catch(e){fail(state,e);return false;}
     finally{ctx.restore();}
     if(state.start!=null && state.timer==null){
@@ -71,7 +73,7 @@ window.arcanaDrawings=(()=>{
         if(state===active&&state.start!=null)refresh();
       },Math.max(0,24-(performance.now()-begin)));
     }
-    return true;
+    return lead || true;
   }
   function seek(seconds){
     if(!active)return;

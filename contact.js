@@ -2,7 +2,7 @@ const canvas = document.querySelector("#human");
 let isStar = document.body.dataset.figure === "17";
 let isMagician = document.body.dataset.figure === "1";
 let starStudy = 0, foolStudy = 0;
-let drawnCard = [2,4,5].find(n => String(n) === document.body.dataset.figure);
+let drawnCard = [2,4,5,8].find(n => String(n) === document.body.dataset.figure);
 let drawingActive = false;
 let isEmpress=document.body.dataset.figure==="3";
 let isFool = document.body.dataset.figure === "0";
@@ -615,10 +615,19 @@ function draw(){
   }
   if (drawnCard) {
     ctx.save()
-    ctx.translate(framing.x*w,framing.y*h)
-    ctx.scale(zoom,zoom)
-    if (window.arcanaDrawings?.draw(ctx, card, w, h, reducedMotion.matches, drawingActive)) finishOpening(card)
+    const slide=wide&&card===8 ? Math.min(1,travel*2.3) : 0
+    const dx=framing.x*w*(1-slide),dy=framing.y*h*(1-slide)
+    const size=1+(zoom-1)*(1-slide)
+    ctx.translate(dx,dy)
+    ctx.scale(size,size)
+    // Each drawing locates its own lead in the same frame used to render the artwork.
+    const lead=window.arcanaDrawings?.draw(ctx, card, w, h, reducedMotion.matches, drawingActive,slide)
     ctx.restore()
+    if (lead) finishOpening(card)
+    if (frames.length && Number.isFinite(lead?.x) && Number.isFinite(lead?.y)) {
+      drawLeads(dx+size*lead.x,dy+size*lead.y,w,h,
+        reducedMotion.matches ? -1 : lead.pulse,lead.color,Math.min(w,h)*.046*size)
+    }
     return;
   }
   if (isFool) {
@@ -899,7 +908,7 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
   // The hidden menu starts individual encounters on the live animation clock.
   const menu = document.createElement("div");
   menu.setAttribute("role","group");
-  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : drawnCard===4 ? "Regalia" : drawnCard ? (drawnCard===2 ? "First Light" : "Harmonic") : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
+  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : drawnCard===8 ? "Counterorbit" : drawnCard===4 ? "Regalia" : drawnCard ? (drawnCard===2 ? "First Light" : "Harmonic") : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
   menu.style.cssText="position:fixed;right:4vw;bottom:10vh;z-index:1000;padding:6px;background:#030912f5;border:1px solid #447286";
   menu.style.maxHeight="78dvh";
   menu.style.overflowY="auto";
@@ -908,7 +917,7 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
   function trigger(kind) {
     menu.hidden=true;
     if (isStar || isFool || drawnCard || isEmpress) {
-      if(isEmpress) motionTime=window.empressScene.moment(motionTime,[0,20,24.7,31][kind]); else if(drawnCard) window.arcanaDrawings?.seek((drawnCard===4 ? [0,6.92,12,18.92] : drawnCard===2 ? [0,7,14,21] : [1.15,4.37,7.65,8.4])[kind]); else if(isFool) foolStudy=kind; else starStudy=kind;
+      if(isEmpress) motionTime=window.empressScene.moment(motionTime,[0,20,24.7,31][kind]); else if(drawnCard) window.arcanaDrawings?.seek((drawnCard===8 ? [0,5,8,14] : drawnCard===4 ? [0,6.92,12,18.92] : drawnCard===2 ? [0,7,14,21] : [1.15,4.37,7.65,8.4])[kind]); else if(isFool) foolStudy=kind; else starStudy=kind;
       queue();
       return;
     }
@@ -924,8 +933,8 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
   function buildMenu(){
   menu.hidden=true;
   menu.replaceChildren();
-  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : drawnCard===4 ? "Regalia" : drawnCard ? (drawnCard===2 ? "First Light" : "Harmonic") : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
-  labels=isEmpress ? ["Headwaters","Wetlands","Flood","Recession"] : drawnCard===4 ? ["Opening","Alignment","Second turn","Return"] : drawnCard ? (drawnCard===2 ? ["Opening","Quarter cycle","Half cycle","Three quarters"] : ["Seal","Eyes","Wave","Listeners"]) : isFool ? ["The Fool","Jade","Figure","Wireframe"] : isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
+  menu.setAttribute("aria-label",isEmpress ? "Empress studies" : drawnCard===8 ? "Counterorbit" : drawnCard===4 ? "Regalia" : drawnCard ? (drawnCard===2 ? "First Light" : "Harmonic") : isFool ? "Fool studies" : isStar ? "Star studies" : "Deep time");
+  labels=isEmpress ? ["Headwaters","Wetlands","Flood","Recession"] : drawnCard===8 ? ["Balance","Lifting","Separation","Return"] : drawnCard===4 ? ["Opening","Alignment","Second turn","Return"] : drawnCard ? (drawnCard===2 ? ["Opening","Quarter cycle","Half cycle","Three quarters"] : ["Seal","Eyes","Wave","Listeners"]) : isFool ? ["The Fool","Jade","Figure","Wireframe"] : isStar ? ["The Star","Figure","Feed assembly","Wireframe"] : ["Comet","Meteor shower","Supernova","Moon landing","Zodiac star","Signal from space","Transcendence","Soundtrack"];
   labels.forEach((label,i)=>{
     const button=document.createElement("button");
     button.type="button";
@@ -943,7 +952,7 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
     isStar=document.body.dataset.figure==="17";
     isFool=document.body.dataset.figure==="0";
     if (drawnCard) window.arcanaDrawings?.stop();
-    drawnCard = [2,4,5].find(n => String(n) === document.body.dataset.figure);
+    drawnCard = [2,4,5,8].find(n => String(n) === document.body.dataset.figure);
     isMagician=document.body.dataset.figure==="1";
     const view=views.get(Number(document.body.dataset.figure));
     yaw=view?.yaw ?? -.21;
