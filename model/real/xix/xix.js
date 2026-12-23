@@ -53,13 +53,6 @@ float fb(vec2 v){
  return s;
 }
 vec4 granular(vec2 v){return texture(cells,v/32.);}
-vec3 pointLight(vec2 q,float span){
- q/=span;
- float d=length(q);
- return silver*(3.*gauss(d)+.44*lamp(.45*d))+
-        pearl*(.19*lamp(d*.13)+.54*lamp(q.y*4.)*gauss(q.x*.13))+
-        cobalt*(.11*lamp(d*.045)+.29*lamp(q.x*4.)*gauss(q.y*.19));
-}
 // Curvilinear magnetic flux tubes. Many fine filaments share two footpoints,
 // each with a different apex altitude, inclination and plasma transport speed.
 float arches(vec2 p,float spacing,float offset){
@@ -130,59 +123,90 @@ vec3 star(float longitude,float d,vec2 p,out float border){
  float z=sqrt(max(0.,d*(2.*rad-d)));
  float colat=rad*asin(clamp(z/rad,0.,1.));
  vec2 s=vec2(longitude*(1.-.162*d),colat);
- float band=d-.113-.013*sin(7.*longitude);
+
  vec2 u=vec2(longitude,d);
  vec2 offset=stream(u*16.+vec2(.052*t,0.));
  float warble=fb(u*47.+offset*1.4-.19*t);
  float coronaFoam=fb(u*164.+.53*offset+.42*t);
  border=d+.016*(warble+.43*coronaFoam)+.014*n(u*84.+.14*t)+.01*offset.x;
- float fault=band+.023*warble+.008*coronaFoam;
- float ridge=gauss(fault*43.);
  // A tilted irregular umbra and the comb of hot fibrils around it.
- vec2 a=vec2(longitude-1.023,band-.007);
+ vec2 a=vec2(longitude-1.023,d-.120-.013*sin(7.*longitude));
  a.x+=.005*sin(.19*t);
  vec2 spotCoord=a*vec2(19.2,53.);
  float bearing=atan(spotCoord.y,spotCoord.x);
  float orbit=length(spotCoord);
- float stria=fb(vec2(33.*bearing+orbit*3.2-.16*t,orbit*3.-.33*t));
- float spot=orbit+.28*warble+.14*stria+.086*sin(bearing*3.+t*.11)+.058*sin(7.*bearing-t*.31)
-    +.088*fb(spotCoord*10.+.15*t);
- float penumbra=gauss((spot-.82)*2.);
+ // A smooth magnetic footprint shares the umbra's asymmetry. Keep the
+ // fine fluctuations out of the velocity gradient so cells stay coherent.
+ float fieldRadius=orbit+.086*sin(bearing*3.+t*.11)+.058*sin(7.*bearing-t*.31)
+    +.12*fb(spotCoord*2.3+.038*t);
+ float spot=fieldRadius+.12*warble+.074*fb(spotCoord*10.+.15*t);
+ float field=1.-smoothstep(.46,1.83,fieldRadius);
+ float overturn=1.-.94*field;
+ float penumbra=smoothstep(.31,.61,spot)*(1.-smoothstep(.76,1.49,spot));
  float flow=fb(vec2(longitude*4.1,d*10.)+offset*.43+vec2(-.07*t,.02*t));
  float rise=fb(s*6.3+.45*stream(s*9.2)+vec2(.023*t,-.063*t));
  vec2 eddy=stream(s*15.3+vec2(-.044*t,.125*t)+4.*rise);
  vec2 drift=.018*offset+.009*eddy+.0032*stream(s*50.4+eddy*1.4-.28*t);
- s+=vec2(.0028*t,0.)+drift;
- s.x+=.02*rise+.029*ridge+.024*penumbra;
- s.y+=.023*flow+.009*warble+.001*coronaFoam;
+ s+=vec2(.0028*t,0.)+overturn*drift;
+ s.x+=.017*rise*overturn;
+ s.y+=(.019*flow+.005*warble+.0006*coronaFoam)*overturn;
  vec4 b=granular(s*25.2);
- vec4 m=granular(s*68.2+eddy*.17);
- vec4 f=granular(s*119.+drift*36.);
+ vec4 m=granular(s*68.2+eddy*(.17*overturn));
+ // Reorient the small cells along the inclined field. Four repeats
+ // around the spot close the angular seam. The radial coordinate is
+ // advected outward, carrying individual upflows along the penumbra.
+ vec2 axis=spotCoord/max(.0001,orbit);
+ vec2 tangent=vec2(-axis.y,axis.x)*(128./6.28318531)/max(.24,orbit);
+ mat2 footprint=transpose(mat2(tangent,axis*2.76))/32.;
+ vec2 dx=dFdx(spotCoord),dy=dFdy(spotCoord);
+ vec4 filament=vec4(0.);
+ if(penumbra>0.){
+  float bend=.64*fb(axis*4.6+spotCoord*2.+.036*t);
+  vec2 lane=vec2(bearing*(128./6.28318531)+bend,orbit*2.76-.49*t);
+  filament=textureGrad(cells,lane/32.,footprint*dx,footprint*dy);
+ }
+
  float fractal=fb(s*179.+.21*t);
- float life=.5+.5*sin(6.283*b.a+.56*t+rise*4.);
+ // Separate overturning periods. The cell boundary stays shared while
+ // the upwelling expands from its seed and cooler lanes widen as it drains.
+ float life=.5+.5*sin(6.283*b.a+(.34+.19*b.a)*t+rise*4.);
+ float youth=.5+.5*sin(6.283*m.a+(.51+.21*m.a)*t+flow*3.);
+ life=mix(.5,life,overturn);
+ youth=mix(.5,youth,max(overturn,penumbra));
+ b.r*=.75+.56*life;
+ m.r*=.79+.50*youth;
+ b.gb=.5+(b.gb-.5)*(1.12-.22*life);
+ m.gb=.5+(m.gb-.5)*(1.09-.17*youth);
  float dark=clamp(.52+1.24*flow+rise*.86-.21*life,0.,1.);
- float heat=clamp(.61+rise*1.2+.47*flow+.33*ridge,0.,1.);
- float shade=clamp(.45+heat*.86+.5*warble,.14,1.2);
+ float heat=clamp(.64+rise*1.12+.47*flow,0.,1.)*(1.-.64*field);
+ float shade=clamp(.46+heat*.85+.34*warble,.14,1.2);
  vec3 c=granules(b,dark,shade,heat,warble);
  vec3 k=granules(m,heat,shade,heat,fractal);
- float cluster=smoothstep(.26,.62,life*.5+rise*.73+.56*b.r);
- c=mix(k,c,.054+.93*cluster);
- c+=mix(cobalt,ice,.61)*.184*gauss(f.r*9.)*(1.+fractal)*(.22+heat);
- c+=silver*gauss(f.r*16.)*sq(m.r)*sq(heat)*.52;
- c*=.81+1.14*fractal+.56*warble;
- c+=ice*(.015+.035*heat)*(.64+fb(p*319.));
- // Bright shear zones run parallel to the granulation layer.
- float ribbon=fb(vec2(longitude*17.-t*.23,band*206.+8.*warble)+2.*eddy);
- float crack=ridge*(.12+1.29*gauss((ribbon+.058)*16.)+.59*ribbon)*(.53+warble+.43*heat);
- c+=mix(ice,silver,.75)*crack*(.84+.88*heat);
- c+=cobalt*.165*ridge;
- c+=blood*.45*gauss((ribbon-.3)*14.)*gauss((fault+.036)*76.);
- c*=.8+.21*heat;
- float fibrils=.04+.8*stria+.36*gauss(14.*stria);
- c=mix(c,ice*(.17+fibrils)+.27*cobalt,.77*penumbra);
- c+=silver*gauss((spot-.58)*14.)*(.49+.7*stria+attention+.34*sin(3.*bearing));
- c=mix(vec3(.002,.004,.011)+vec3(.28,.073,.03)*(.5+stria)*gauss((spot-.4)*14.),c,smoothstep(.37,.61,spot));
- c+=ice*gauss(d*52.)*(.36+.65*coronaFoam+.58*ribbon);
+ if(penumbra>0.){
+  float plumeHeat=.47+.24*filament.a+.16*fractal;
+  k=mix(k,granules(filament,plumeHeat,.76,plumeHeat,fractal),penumbra);
+ }
+ float cluster=smoothstep(.07,.58,life*.54+rise*.71+.48*b.r);
+ c=mix(k,c,(.054+.93*cluster)*overturn);
+ // No independent wave layer on the photosphere. Highlights come from
+ // the cell walls. Limit spicule emission to the outer limb.
+ c*=.84+.94*fractal+.37*warble;
+ c+=ice*(.015+.028*heat)*(.64+fb(p*319.));
+ c*=.79+.25*heat;
+ // Sparse hot plumes survive in the umbra. Anchor them to the spot,
+ // independently of the much faster photospheric drift.
+ if(field>0.){
+  vec4 plume=textureGrad(cells,spotCoord*(8.2/32.),dx*(8.2/32.),dy*(8.2/32.));
+  float pulse=smoothstep(.73,1.,sin(6.283*plume.a+.48*t));
+  float pin=gauss(length(plume.gb-.5)*13.)*pulse;
+  vec3 umbra=vec3(.002,.004,.011)+pearl*.18*pin;
+  umbra+=vec3(.11,.025,.009)*gauss((spot-.4)*14.);
+  float strand=smoothstep(.18,.75,filament.a)*(.33+.67*youth);
+  c*=1.-.38*field;
+  c+=ice*(.13+.34*attention)*penumbra*strand;
+  c=mix(umbra,c,smoothstep(.37,.62,spot));
+ }
+ c+=ice*gauss(d*52.)*(.36+.65*coronaFoam);
  float glow=gauss((p.x-.374)*7.)*gauss((p.y-.795)*8.);
  c+=silver*glow*.345*(1.+.33*fractal+.61*warble);
  return c;
@@ -251,9 +275,6 @@ void main(){
   if(depth>=.022)c=s;
   else c=mix(c,s,smoothstep(-.002,.002,edge));
  }
- c+=pointLight(p-vec2(.573,.510),.00381+.00077*sin(t*.71))*(.84+.23*sin(t*.94)+.32*attention);
- c+=pearl*.15*lamp(length(p-vec2(.601,.478))/.006);
-
  c=max(c,vec3(0.));
  c=1.-exp(-1.58*pow(c,vec3(1.06)));
  float grain=rand(floor(gl_FragCoord.xy)).b-.5;
