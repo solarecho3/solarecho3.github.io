@@ -5,6 +5,7 @@ window.arcanaDrawings=(()=>{
     2:['ii',28,'first-light'],
     4:['iv',24,'regalia'],
     5:['v',12,'harmonic'],
+    7:['vii',24,'crystallize'],
     8:['viii',24,'counterorbit']
   };
   const times=new Map();

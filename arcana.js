@@ -8,7 +8,7 @@
     ["IV", "The Emperor", "M6 34V15L20 5L34 15V34ZM6 15H34M11 18V30M17 18V30M23 18V30M29 18V30M4 34H36", "regalia-study.png","?figure=4#top"],
     ["V", "The Hierophant", "M20 3V37M14 9H26M10 15H30M6 21H34M6 26L20 34L34 26M6 31L16 37M34 31L24 37","harmonic-study.png","?figure=5#top"],
     ["VI", "The Lovers", "M26 20A11 11 0 1 0 4 20A11 11 0 1 0 26 20M36 20A11 11 0 1 0 14 20A11 11 0 1 0 36 20M20 5V35"],
-    ["VII", "The Chariot", "M4 32L20 5L36 32L20 24ZM11 34L20 29L29 34M20 5V24M3 20L10 8M37 20L30 8"],
+    ["VII", "The Chariot", "M4 32L20 5L36 32L20 24ZM11 34L20 29L29 34M20 5V24M3 20L10 8M37 20L30 8","crystallize-study.png","?figure=7#top"],
     ["VIII", "Strength", "M3 20H9L13 13L17 29L22 6L27 25L31 20H37M7 11Q20 -3 33 11M7 29Q20 43 33 29","counterorbit-study.png","?figure=8#top"],
     ["IX", "The Hermit", "M12 13H28L31 32H9ZM12 13L20 4L28 13M20 16L24 23L20 29L16 23ZM6 36H34"],
     ["X", "Wheel of Fortune", "M35 20A15 15 0 1 0 5 20A15 15 0 1 0 35 20M20 5V35M5 20H35M9 9L31 31M9 31L31 9M27 20A7 7 0 1 0 13 20A7 7 0 1 0 27 20"],
@@ -69,12 +69,13 @@
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=returns-2"],
-    1: ["model/real/drawings.js?v=umbra-1"],
-    2: ["model/real/drawings.js?v=umbra-1"],
+    1: ["model/real/drawings.js?v=ice-1"],
+    2: ["model/real/drawings.js?v=ice-1"],
     3: ["model/empress.js?v=crown-1"],
-    4: ["model/real/drawings.js?v=umbra-1"],
-    5: ["model/real/drawings.js?v=umbra-1"],
-    8: ["model/real/drawings.js?v=umbra-1"],
+    4: ["model/real/drawings.js?v=ice-1"],
+    5: ["model/real/drawings.js?v=ice-1"],
+    7: ["model/real/drawings.js?v=ice-1"],
+    8: ["model/real/drawings.js?v=ice-1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=pedestal-1"]
   };
   const loads=new Map(), loaded=new Set();
@@ -135,7 +136,7 @@
     document.body.dataset.figure=String(i);
     document.querySelector(".figure-title").textContent=number+" · "+name;
     document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
-    document.querySelector("#human").setAttribute("aria-label",i===8 ? "Strength holding a fragment in an open palm beneath opposing stellar orbits" : i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
+    document.querySelector("#human").setAttribute("aria-label",i===7 ? "The Chariot skating into a turn as a crystalline track forms beneath his foot" : i===8 ? "Strength holding a fragment in an open palm beneath opposing stellar orbits" : i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
       "The Star receiving a signal and pouring light into a pool" :
       "The Magician pinching a point of light above a nebula cradled in an open hand");
   }
@@ -588,6 +589,13 @@
       "A mass m on a spring of stiffness k has a natural frequency f₀. A stiffer spring raises the pitch. A heavier mass lowers it.",
       "Push a swing in time with its return. Each small push adds to the motion already there.",
       "Whose rhythm have you made your own?"
+    ],
+    7: [
+      "Follow the bright edge under his foot.",
+      "The path freezes behind him. Look for the faint straight line where he would have gone without the turn.",
+      "At ordinary speeds, momentum is mass times velocity. An impulse changes it.",
+      "The more momentum he carries, the less the same sideways push turns him.",
+      "Which part of your direction did you choose, and which part are you still carrying?"
     ],
     8: [
       "Look at her hand. It stays open.",
