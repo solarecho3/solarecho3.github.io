@@ -11,14 +11,14 @@ window.arcanaDrawings=(()=>{
     9:['ix',24,'vault'],
     10:['x',24,'meridian'],
     11:['xi',24,'measure'],
-    12:['xii',24,'freefall'],
+    12:['xii',24,'restframe','webp'],
     13:['xiii',24,'imprint'],
     14:['xiv',24,'temperance','webp'],
     15:['xv',24,'pressure'],
     16:['xvi',48,'vertex'],
     18:['xviii',86400,'tidemark'],
     19:['xix',86400,'aperture','webp'],
-    20:['xx',86400,'choir'],
+    20:['xx',86400,'undertone','webp'],
     21:['xxi',24,'return']
   };
   const times=new Map();

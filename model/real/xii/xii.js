@@ -158,6 +158,14 @@ float wave(vec2 p){
  return .84*beat(4.*t-p.y*.012+.011*abs(p.x-438.),14.)+.64*beat(3.*t+d*.013,10.);
 }
 // Relative depth of the distant frame varies from close to far.
+// A dispersive reading of the source spectrum, folded back into white on axis.
+vec3 spectrum(float a){
+ float nm=clamp(534.+a*142.,399.,684.);
+ vec3 response=vec3(bell((nm-612.)/52.)+.36*bell((nm-415.)/27.),
+                    bell((nm-542.)/47.)+.09*bell((nm-595.)/43.),
+                    bell((nm-462.)/47.)+.5*bell((nm-414.)/30.));
+ return mix(response,white,.77*bell(4.8*a)+.075);
+}
 vec2 apex(){return vec2(452.,min(14.,center.y-.49*span.y));}
 `;
 const fragment=`#version 300 es
@@ -231,6 +239,16 @@ vec3 frames(vec2 p){
   float hit=pow(seed.g,3.)*.72+.6*zone;
   float k=.25+1.21*zone;
   vec3 light=mix(mix(blue,ice,seed.r),mix(ruby,sun,pack.z*.37),smoothstep(-3.,5.,lane));
+  // The same projection carries the rays, inscriptions and dust. Keep the
+  // outer rails at their original red and blue endpoints.
+  float ray=lane/7.8;
+  float aperture=cut(abs(ray),.72,1.26);
+  light=mix(light,spectrum(ray),aperture);
+  float order=fract(u*3.);
+  float fineRay=line((order-.38)*y/216.,.32);
+  float coherence=.28+.72*beat(4.*s+t*3.+2.7*seed.z,2.);
+  c+=light*aperture*(.17+.42*seed.b+.36*coherence)*(.09+.62*fineRay+rail*.41+mark*.67)*(1.-.78*z);
+  c+=white*bell(lane*1.29)*(.12+.44*focus)*(.16+fineRay+mark);
   vec3 type=mix(light,white,.51*pack.y+.2*focus);
   float trans=(1.-.8*z)*world;
   float wr=rail*(.22+seed.r*.59)+trace*.25+crossbar*step(.5,seed.b)*.44+index*.51+scale*.42+starcut*.45;
@@ -249,6 +267,8 @@ vec3 frames(vec2 p){
  float g=noise(vec2(floor(a*83.),band));
  float arc=bell((abs(a)-.426)*4.2);
  c+=mix(blue,ice,g)*arc*(hair*(.43+.68*g)+line((dt-.07)*radial/83.,.25)*cut(k,.13,.66)*.32);
+ float rayX=q.x/(.111*y+1.);
+ c+=spectrum(rayX)*bell(rayX*1.14)*(.07+.13*eps)*(.66+.56*tide);
  c+=mix(blue,ruby,smoothstep(-65.,137.,q.x))*bell(q.x/(.16*y+46.))*(.18+.53*eps)*cut(y,124.,591.);
  c+=white*glint(q,8.2)*.71+ice*bell(q.x/37.)*bell(q.y/80.)*.69;
  return c;
@@ -270,6 +290,7 @@ void main(){
   float strand=line((k-.16)*(q.y+178.)/38.,.51);
   float rib=line((fract(f)-.15)*(q.y+170.)/22.,.64);
   vec3 dye=mix(mix(ice,blue,.63),mix(sun,ruby,.44),noise(vec2(floor(a),57.)));
+  dye=mix(dye,spectrum(rail*3.4),.8*cut(abs(rail),.12,.36));
   sky=mix(sky,dye*(strand*.81+rib*.46)+sky*.42,fade);
  }
  vec3 body=anatomy.rgb*(.97+.29*wave(p));
@@ -317,6 +338,7 @@ void main(){
   p=apex()+1700.*z*vec2(sin(theta),cos(theta));
   float parity=smoothstep(-.23,.19,theta);
   vec3 body=mix(mix(blue,ice,g.w),mix(ruby,sun,g.w),parity);
+  body=mix(body,spectrum(theta*9.2),cut(abs(theta),.073,.155));
   ink=body*pow(g.z,4.)*(.35+.81*plane)*smoothstep(0.,.16,r)*cut(r,.77,.995);
   sz*=.57+.78*min(z,1.);
  }else{

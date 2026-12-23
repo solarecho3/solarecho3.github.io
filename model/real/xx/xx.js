@@ -111,6 +111,32 @@ void main(){
   col+=blue*pow(max(0.,cos(wave)),19.)*sea*exp(-2.9*radius)*.42;
   col+=ice*glow((y-.572)*970.)*glow(x*9.)*(.42+.27*sin(3.*t));
  }
+ // Mirror the *incident* wave, using the same slope field as the plate.
+ // The oblique shore is the hinge. Increasing depth compresses the upper rows
+ // toward the viewer and spreads their highlights across adjacent wave facets.
+ if (sea>0.) {
+  float depth=max(0.,d);
+  float roll=slope*(2.15+depth*4.2);
+  vec2 ray=vec2(z+roll*.42,shore-depth*(1.83+.48*depth)+roll+.003*sin(wave));
+  float reflectedTravel=(body-ray.y)*1.48+abs(ray.x)*.51;
+  float rd=reflectedTravel-pulse;
+  float beam=bell(rd*23.);
+  float wake=bell((rd+.143)*18.);
+  float spread=bell(rd*9.5);
+  vec2 uv=ray+vec2(.5,0.);
+  // Keep a little of the source colour in the reflected wave, even where
+  // the projected figures are narrower than a pixel.
+  vec2 shear=vec2(.001+depth*.012,.001+depth*.023);
+  vec3 source=textureLod(tex,clamp(uv,.001,.999),1.35+depth*3.).rgb;
+  vec3 haze=textureLod(tex,clamp(uv+shear,.001,.999),3.15).rgb;
+  float facets=smoothstep(-.3,.43,fineChop+.48*chop+.16*sin(wave));
+  float spark=pow(facets,3.)*(.45+.55*grain);
+  vec3 signal=source*vec3(1.2,1.4,1.85)+haze*.54+mix(blue,cyan,.34)*.16;
+  vec3 glints=mix(blue,ice,clamp(source.g*1.7+.24,0.,1.));
+  float falloff=exp(-depth*1.55)*(1.-smoothstep(.48,.7,abs(ray.x)));
+  col+=sea*falloff*((signal*(.25+facets)*1.35+glints*.45*spark)*beam
+       +signal*(spread*.4+wake*.48)*(.28+facets)+blue*.085*spread);
+ }
  // Spectral reflections break into short bright strokes between troughs.
  float fleck=pow(max(0.,.52+chop*.74+fineChop*.54),8.);
  float light=glow((x+slope*3.)*(13.+11.*cos(y*8.)));

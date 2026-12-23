@@ -29,3 +29,20 @@ body>header{grid-template-columns:auto 1fr auto;padding-inline:10px;gap:5px}
 #layout button{padding-inline:10px}
 }
 @media(max-height:550px){#layout button{min-height:34px}body>header{height:46px}}
+/* Keep the entire slider target intact, including its gaps. */
+#markers span::before {display:none}
+#markers svg {
+  width:min(86%,clamp(14px,1.65vw,27px));height:auto;aspect-ratio:1;
+  stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;
+  fill:none;pointer-events:none;
+}
+#markers span.on svg {filter:drop-shadow(0 0 4px #d5ac664d);stroke-width:2.25}
+@media(max-width:825px){
+ #markers svg {width:92%;max-width:22px;stroke-width:2.6}
+ #markers span.on::after {content:"";position:absolute;bottom:12%;width:3px;height:3px;background:var(--gold)}
+}
+@media(max-width:540px){
+ footer>span {display:none}
+ #markers svg {stroke-width:3}
+}
+@media(max-height:550px){#markers svg{max-width:19px}}
