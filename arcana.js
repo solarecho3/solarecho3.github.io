@@ -10,7 +10,7 @@
     ["VI", "The Lovers", "M26 20A11 11 0 1 0 4 20A11 11 0 1 0 26 20M36 20A11 11 0 1 0 14 20A11 11 0 1 0 36 20M20 5V35","counterweave-study.png","?figure=6#top"],
     ["VII", "The Chariot", "M4 32L20 5L36 32L20 24ZM11 34L20 29L29 34M20 5V24M3 20L10 8M37 20L30 8","crystallize-study.png","?figure=7#top"],
     ["VIII", "Strength", "M3 20H9L13 13L17 29L22 6L27 25L31 20H37M7 11Q20 -3 33 11M7 29Q20 43 33 29","counterorbit-study.png","?figure=8#top"],
-    ["IX", "The Hermit", "M12 13H28L31 32H9ZM12 13L20 4L28 13M20 16L24 23L20 29L16 23ZM6 36H34"],
+    ["IX", "The Hermit", "M12 13H28L31 32H9ZM12 13L20 4L28 13M20 16L24 23L20 29L16 23ZM6 36H34","vault-study.png","?figure=9#top"],
     ["X", "Wheel of Fortune", "M35 20A15 15 0 1 0 5 20A15 15 0 1 0 35 20M20 5V35M5 20H35M9 9L31 31M9 31L31 9M27 20A7 7 0 1 0 13 20A7 7 0 1 0 27 20"],
     ["XI", "Justice", "M20 4V35M5 11H35M9 11L3 25H15L9 11M31 11L25 25H37L31 11M12 35H28"],
     ["XII", "The Hanged Man", "M4 5H36M20 5V27M10 13L20 23L30 13M25 31A5 5 0 1 0 15 31A5 5 0 1 0 25 31"],
@@ -71,14 +71,15 @@
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=returns-2"],
-    1: ["model/real/drawings.js?v=penumbra-1"],
-    2: ["model/real/drawings.js?v=penumbra-1"],
+    1: ["model/real/drawings.js?v=vault-1"],
+    2: ["model/real/drawings.js?v=vault-1"],
     3: ["model/empress.js?v=crown-1"],
-    4: ["model/real/drawings.js?v=penumbra-1"],
-    5: ["model/real/drawings.js?v=penumbra-1"],
-    6: ["model/real/drawings.js?v=penumbra-1"],
-    7: ["model/real/drawings.js?v=penumbra-1"],
-    8: ["model/real/drawings.js?v=penumbra-1"],
+    4: ["model/real/drawings.js?v=vault-1"],
+    5: ["model/real/drawings.js?v=vault-1"],
+    6: ["model/real/drawings.js?v=vault-1"],
+    7: ["model/real/drawings.js?v=vault-1"],
+    8: ["model/real/drawings.js?v=vault-1"],
+    9: ["model/real/drawings.js?v=vault-1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=pedestal-1"]
   };
   const loads=new Map(), loaded=new Set();
@@ -139,7 +140,7 @@
     document.body.dataset.figure=String(i);
     document.querySelector(".figure-title").textContent=number+" · "+name;
     document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
-    document.querySelector("#human").setAttribute("aria-label",i===6 ? "The Lovers sharing a constellation across two faces of blue wire and gold thread" : i===7 ? "The Chariot skating into a turn as a crystalline track forms beneath his foot" : i===8 ? "Strength holding a fragment in an open palm beneath opposing stellar orbits" : i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
+    document.querySelector("#human").setAttribute("aria-label",i===9 ? "The Hermit at a small fire as waves spread across the floor and rise through a vault of stars" : i===6 ? "The Lovers sharing a constellation across two faces of blue wire and gold thread" : i===7 ? "The Chariot skating into a turn as a crystalline track forms beneath his foot" : i===8 ? "Strength holding a fragment in an open palm beneath opposing stellar orbits" : i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
       "The Star receiving a signal and pouring light into a pool" :
       "The Magician pinching a point of light above a nebula cradled in an open hand");
   }
@@ -613,6 +614,13 @@
       "A bound system weighs less than its separated parts. The mass difference times the speed of light squared gives the binding energy.",
       "To let the parts go free, that energy must be supplied again.",
       "What would it take to let go without closing your hand?"
+    ],
+    9: [
+      'Stay with the ember. Watch how many winters pass outside it.',
+      'Follow a ripple across the ground and up into the vault. His little patch of earth stays still.',
+      'An ideal insulating boundary lets no heat pass through it. That alone cannot keep a world warm forever.',
+      'He came here to find out which thoughts were his. He has lost count of the winters.',
+      'What would be worth opening the door for?'
     ],
     17: [
       "Follow the light through his fingers. Now turn toward the stars.",

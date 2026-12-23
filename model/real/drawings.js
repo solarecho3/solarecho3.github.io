@@ -7,7 +7,8 @@ window.arcanaDrawings=(()=>{
     5:['v',12,'harmonic'],
     6:['vi',24,'counterweave'],
     7:['vii',24,'crystallize'],
-    8:['viii',24,'counterorbit']
+    8:['viii',24,'counterorbit'],
+    9:['ix',24,'vault']
   };
   const times=new Map();
   const loader=new URL(document.currentScript.src);
@@ -41,7 +42,7 @@ window.arcanaDrawings=(()=>{
     const [id,length]=cards[card];
     const state=active={card,length,t:times.get(card)??0,start:null};
     const moduleURL=new URL(id+'/'+id+'.js',loader);
-    moduleURL.search=card===1?loader.search:card===7?'?v=motion-2':'?v=pair-1';
+    moduleURL.search=card===9?loader.search:card===1?'?v=penumbra-1':card===7?'?v=motion-2':'?v=pair-1';
     import(moduleURL).then(async mod=>{
       if(state!==active)return;
       const scene=await mod.default();
