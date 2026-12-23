@@ -53,7 +53,7 @@ window.arcanaDrawings=(()=>{
     const [id,length]=cards[card];
     const state=active={card,length,t:times.get(card)??0,start:null};
     const moduleURL=new URL(id+'/'+id+'.js',loader);
-    moduleURL.search=[10,11,12,13,14,15,16,18,19,20,21].includes(card)?loader.search:card===6?'?v=filigree-1':card===9?'?v=vault-sky-2':[2,4,5].includes(card)?'?v=tidy24':card===1?'?v=penumbra-1':card===7?'?v=palm-1':'?v=pair-1';
+    moduleURL.search=[10,11,12,13,14,15,16,18,19,20,21].includes(card)?loader.search:card===6?'?v=filigree-1':card===9?'?v=vault-sky-2':[2,4,5].includes(card)?'?v=tidy24':card===1?'?v=penumbra-1':card===7?'?v=compact48':'?v=pair-1';
     import(moduleURL).then(async mod=>{
       if(state!==active)return;
       const scene=await mod.default();

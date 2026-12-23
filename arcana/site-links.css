@@ -34,24 +34,99 @@ body header .siteLinks a:last-child::before {
 }
 body header .siteLinks a:is(:hover,:focus-visible) {color:white;background:#142026}
 body header .siteLinks a:focus-visible {outline:1px solid #ff86de;outline-offset:1px}
-@media(min-width:1161px) and (max-width:1330px){
-  body header:has(.archiveTools) .brand,body header:has(.archiveTools) .brand b {font-size:0;gap:0;letter-spacing:0}
+/* The workspace is centered on the page, independently of either side. */
+body header:has(.archiveTools) {
+  display:grid!important;
+  grid-template-columns:1fr auto auto;
+  align-items:center;
 }
-@media(max-width:1160px){
-  body header .archiveTools {margin-left:auto;margin-right:18px}
+body header:has(.archiveTools) .brand {grid-area:1/1;justify-self:start}
+body header:has(.archiveTools) nav {
+  grid-area:1/1/2/-1;
+  justify-self:center;
+  justify-content:center;
+  align-items:center;
+  margin:0;
+  width:max-content;
+}
+body header:has(.archiveTools) .siteLinks {grid-area:1/3}
+body header .archiveTools {
+  grid-area:1/2;
+  justify-self:end;
+  display:flex;
+  align-items:stretch;
+  gap:0;
+  padding:0 4px;
+  margin:0 10px 0 0;
+  border:1px solid #324249;
+  color:#a4d3de;
+  background:#05070bdc;
+}
+body header:has(.archiveTools) {--site-width:236px}
+body header:has(.archiveTools) .siteLinks {box-sizing:border-box;width:var(--site-width);justify-content:space-between}
+body header .archiveTools :is(#savedLink,#compare,#compareLink) {
+  display:flex;
+  align-items:center;
+  gap:5px;
+  min-height:34px;
+  padding:0 8px;
+  background:transparent;
+  border:0;
+  color:inherit;
+  font:500 10px/1.6 "Hyperhuman Mono",monospace;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  text-decoration:none;
+}
+body header .archiveTools #savedLink :first-child {font:15px/1 "Segoe UI Symbol",sans-serif;color:#dec698}
+body header .archiveTools #savedLink #count,body header .archiveTools :is(#compare,#compareLink) span {font:inherit;margin:0;color:#dec698}
+body header .archiveTools :is(#compare,#compareLink)::before {content:"";height:1.6em;border-left:1px solid #655842;margin-right:8px}
+body header .archiveTools :is(#savedLink,#compare,#compareLink):is(:hover,:focus-visible,.sel):not(:disabled) {color:white;background:#142026}
+body header .archiveTools :is(#savedLink,#compare,#compareLink):focus-visible {outline:1px solid #ff86de;outline-offset:1px}
+body header .archiveTools #compare:disabled {color:#899ca2}
+@media(max-width:1340px){
+  body header:has(.archiveTools) {
+    grid-template-columns:1fr auto auto;
+    height:auto!important;
+    min-height:96px;
+    padding-block:10px!important;
+    row-gap:6px;
+  }
+  body header:has(.archiveTools) nav {
+    grid-area:2/1/3/-1;
+    width:100%;
+    gap:clamp(15px,4vw,38px)!important;
+    flex-wrap:nowrap;
+  }
+  body header:has(.archiveTools) nav a {padding-block:6px!important}
+  body header:has(.archiveTools) nav a.sel:after {bottom:0!important}
+  body header .archiveTools {grid-area:1/2;margin-right:10px}
 }
 @media(max-width:640px){
+  body header:has(.archiveTools) {--site-width:220px}
   body header:has(.archiveTools) .brand,body header:has(.archiveTools) .brand b {font-size:0!important;gap:0;letter-spacing:0}
-  body header .archiveTools {margin-right:10px}
-  body header .siteLinks a {padding-inline:6px;min-height:36px}
+  body header:has(.archiveTools) .brand img {width:28px;height:28px;margin:0}
+  body header .archiveTools {margin-right:6px}
+  body header .siteLinks a,body header .archiveTools :is(#savedLink,#compare,#compareLink) {padding-inline:5px;min-height:36px}
 }
-/* On narrow displays keep the site's controls on their own top line. */
-@media(max-width:510px){
-  body header:has(.archiveTools) {display:grid!important;grid-template-columns:1fr auto;row-gap:4px;align-items:center}
-  body header .siteLinks {grid-area:1/1/2/-1}
-  body header:has(.archiveTools) .brand,body header:has(.archiveTools) .brand b {font-size:12px!important;gap:5px;letter-spacing:1px}
-  body header .archiveTools {margin:0;justify-self:end}
-  body header:has(.archiveTools) nav {grid-column:1/-1}
+@media(max-width:455px){
+  body header:has(.archiveTools) {--site-width:202px}
+  body header:has(.archiveTools) .siteLinks a,body header .archiveTools :is(#savedLink,#compare,#compareLink) {padding-inline:4px;letter-spacing:.06em}
+  body header:has(.archiveTools) .siteLinks a:last-child::before {margin-right:8px}
+  body header .archiveTools :is(#compare,#compareLink)::before {margin-right:3px}
+  body header:has(.archiveTools) nav {gap:clamp(6px,3vw,13px)!important}
+}
+@media(max-width:414px){
+  body header:has(.archiveTools) {--site-width:194px;padding-inline:9px!important}
+  body header:has(.archiveTools) .brand img {width:22px;height:22px}
+  body header .archiveTools {margin-right:5px;padding-inline:2px}
+}
+@media(max-width:365px){
+  body header:has(.archiveTools) {--site-width:185px;grid-template-columns:1fr auto;padding-inline:6px!important}
+  body header:has(.archiveTools) .siteLinks {grid-area:1/2}
+  body header .archiveTools {grid-area:1/1;justify-self:end}
+  body header:has(.archiveTools) .brand {display:none}
+  body header .archiveTools :is(#savedLink,#compare,#compareLink) {padding-inline:2px;gap:3px}
 }
 /* Deck keeps its centered layout switch and its specific Open card action. */
 @media(min-width:1051px){

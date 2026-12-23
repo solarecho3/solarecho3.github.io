@@ -514,7 +514,7 @@ async function refresh(){
  if(pending)return
  pending=true
  try{
- const res=await fetch(api+'updates.json?v=aperture47',{cache:'no-store',signal:AbortSignal.timeout(5000)})
+ const res=await fetch(api+'updates.json?v=center49',{cache:'no-store',signal:AbortSignal.timeout(5000)})
  if(!res.ok)throw Error()
  const next=await res.json()
  const key=next.map(x=>x.id+x.version+x.title+x.note+x.thread+x.at+(x.link||"")).join('|')

@@ -52,11 +52,16 @@ function makeDial(){
 export default async function create(){
  let seed=72173;
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),z=()=>rnd()-.5,N=()=>z()+z()+z()+z();
- const phone=Math.min(screen.width,screen.height)<=590&&Math.max(screen.width,screen.height)<=1100
-             &&(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches);
- const hero=await createObserver(phone);
- const wheel=makeDial(), sky=phone?layer(3456,1860):layer(4608,2480),stars=[],dust=[],burrs=[],cells=[];
- if(phone)sky.scale(.75,.75);
+ // Use physical screen bounds so a rotation or split view never swaps the rig.
+ const shortSide=min(screen.width,screen.height),longSide=max(screen.width,screen.height);
+ const coarse=matchMedia('(pointer:coarse)').matches;
+ const phone=shortSide<=590 && longSide<=1100 && (navigator.maxTouchPoints>0 || coarse);
+ const compactTablet=shortSide<=820 && longSide<=1180 && navigator.maxTouchPoints>1
+                    && (coarse || /iPad|Macintosh/.test(navigator.userAgent));
+ const handheld=phone || compactTablet;
+ const hero=await createObserver(handheld);
+ const wheel=makeDial(), sky=handheld?layer(3456,1860):layer(4608,2480),stars=[],dust=[],burrs=[],cells=[];
+ if(handheld)sky.scale(.75,.75);
  sky.translate(1864,570);sky.fillStyle='#01030a';sky.fillRect(-1864,-570,4608,2480);sky.globalCompositeOperation='lighter';
  for(let i=0;i<39000;i++){
    let x=440+z()*4608,y=670+z()*2480,k=rnd()<.71?pearl:rnd()<.42?aqua:gilt;
@@ -104,7 +109,7 @@ export default async function create(){
    const range=95+1870*pow(rnd(),1.36),depth=rnd(),k=rnd();
    approachStars.push([cos(bearing),sin(bearing),range,depth,rnd(),k,rnd()<.17?gilt:rnd()<.51?aqua:pearl]);
  }
- const gpu=phone?painter(hero,sky.canvas,wheel):null,grid=phone?new Float32Array(2*47*27):null;
+ const gpu=handheld?painter(hero,sky.canvas,wheel):null,grid=handheld?new Float32Array(2*47*27):null;
  // Plate-space projection only. The shared scene host applies zoom and pan.
  function handLead(points,w,h,sc,t){
    const [x,y]=points.leftPalm;
@@ -389,10 +394,10 @@ export default async function create(){
    c.restore()
    return handLead(points,w,h,sc,t)
  }
- return {draw:phone?quick:draw,dispose(){gpu?.dispose();wheel.width=sky.canvas.width=1;hero.dispose()}}
+ return {draw:handheld?quick:draw,dispose(){gpu?.dispose();wheel.width=sky.canvas.width=1;hero.dispose()}}
 }
 
-// Phone path. Reuse the same kinetic geometry, but emit one instanced batch per depth plane.
+// Handheld path. Reuse the same kinetic geometry, but emit one instanced batch per depth plane.
 // Each record carries endpoints or bounds, thickness, intensity and the palette entry.
 function painter(hero,sky,wheel){
  let gl=hero.gl, cv=gl.canvas;
