@@ -1,0 +1,71 @@
+/* Main-site destinations stay separate from the Arcana workspace controls. */
+body header .siteLinks {
+  display:flex;
+  align-items:stretch;
+  justify-self:end;
+  flex:none;
+  width:max-content;
+  background:#05070bdc;
+  color:#a4d3de;
+  border:1px solid #324249;
+  font:500 10px/1.6 "Hyperhuman Mono",monospace;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  padding:0 4px;
+}
+body header .siteLinks a {
+  display:flex;
+  align-items:center;
+  min-height:34px;
+  padding:0 8px;
+  color:inherit;
+  text-decoration:none;
+  font:inherit;
+  text-transform:inherit;
+  letter-spacing:inherit;
+  white-space:nowrap;
+}
+body header .siteLinks a:last-child {color:#dec698}
+body header .siteLinks a:last-child::before {
+  content:"";
+  height:1.6em;
+  border-left:1px solid #655842;
+  margin-right:13px;
+}
+body header .siteLinks a:is(:hover,:focus-visible) {color:white;background:#142026}
+body header .siteLinks a:focus-visible {outline:1px solid #ff86de;outline-offset:1px}
+@media(min-width:1161px) and (max-width:1330px){
+  body header:has(.archiveTools) .brand,body header:has(.archiveTools) .brand b {font-size:0;gap:0;letter-spacing:0}
+}
+@media(max-width:1160px){
+  body header .archiveTools {margin-left:auto;margin-right:18px}
+}
+@media(max-width:640px){
+  body header:has(.archiveTools) .brand,body header:has(.archiveTools) .brand b {font-size:0!important;gap:0;letter-spacing:0}
+  body header .archiveTools {margin-right:10px}
+  body header .siteLinks a {padding-inline:6px;min-height:36px}
+}
+/* On narrow displays keep the site's controls on their own top line. */
+@media(max-width:510px){
+  body header:has(.archiveTools) {display:grid!important;grid-template-columns:1fr auto;row-gap:4px;align-items:center}
+  body header .siteLinks {grid-area:1/1/2/-1}
+  body header:has(.archiveTools) .brand,body header:has(.archiveTools) .brand b {font-size:12px!important;gap:5px;letter-spacing:1px}
+  body header .archiveTools {margin:0;justify-self:end}
+  body header:has(.archiveTools) nav {grid-column:1/-1}
+}
+/* Deck keeps its centered layout switch and its specific Open card action. */
+@media(min-width:1051px){
+  body>header:has(#layout) {grid-template-columns:1fr auto 1fr auto;column-gap:22px}
+}
+@media(max-width:1050px){
+  body>header:has(#layout) {height:auto;row-gap:2px;padding-block:5px}
+  body>header:has(#layout) .siteLinks {grid-area:1/1/2/-1}
+}
+@media(max-height:550px) and (min-width:640px) and (max-width:1050px){
+  body>header:has(#layout) {grid-template-columns:auto auto 1fr auto;column-gap:12px;padding-inline:0}
+  body>header:has(#layout) .siteLinks {grid-area:auto}
+  body>header:has(#layout) .brand span,body>header #layout svg {display:none}
+  body>header #layout button {padding-inline:8px}
+}
+/* Direct Inbox links should keep both sets of navigation in view. */
+#inbox {scroll-margin-top:240px}
