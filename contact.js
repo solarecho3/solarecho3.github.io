@@ -946,7 +946,7 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
     3:["III","The Empress",["Headwaters",0],["Tributaries",9],["Wetlands",20],["Flood",24.7],["Recession",31]],
     4:["IV","The Emperor",["First turn",0],["Orrery lock",6],["Counterturn",12],["Second alignment",18]],
     5:["V","The Hierophant",["First signal",1.45],["Second signal",3.4],["Staff at full power",5.35],["Raised signet",7.29],["Listeners",8.4]],
-    6:["VI","The Lovers",["Shared gaze",0],["Lower weave",4],["Midline",8],["Twin flare",12]],
+    6:["VI","The Lovers",["Shared gaze",0],["First breath",6.5],["Kiss",9.85],["Echo",18.8]],
     7:["VII","The Chariot",["Ignition",.41],["Outer turn",6],["Crystal wake",8.41],["Inner turn",18]],
     8:["VIII","Strength",["Stillpoint",0],["Rising stone",5],["Peak separation",8],["Descent",11],["Rest",20]],
     9:["IX","The Hermit",["Ember",0],["Inner vault",6],["Rising front",12],["Outer ribs",18],["Highest arch",21]],

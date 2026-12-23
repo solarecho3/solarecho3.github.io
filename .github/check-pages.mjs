@@ -34,7 +34,7 @@ for(const [,n,key] of loader.matchAll(/(\d+):\['([ivx]+)',/g)){
  const source=asset(key+'.js',base);sources.add(source)
  const code=read(source)
  assert(!/\.mp4\b/i.test(code),source)
- for(const m of code.matchAll(/['"](\.\/[^'"]+\.(?:js|png|webp|jpg)(?:\?[^'"]*)?)['"]/g))asset(m[1],base)
+ for(const m of code.matchAll(/['"](\.\/[^'"]+\.(?:js|png|webp|jpg|bin)(?:\?[^'"]*)?)['"]/g))asset(m[1],base)
 }
 const updates=JSON.parse(read('arcana/updates.json'))
 const room=read('arcana/motion.html')
