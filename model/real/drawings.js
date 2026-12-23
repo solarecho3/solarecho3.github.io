@@ -17,7 +17,7 @@ window.arcanaDrawings=(()=>{
     15:['xv',24,'pressure'],
     16:['xvi',48,'vertex'],
     18:['xviii',86400,'tidemark'],
-    19:['xix',86400,'granulation','webp'],
+    19:['xix',86400,'aperture','webp'],
     20:['xx',86400,'choir'],
     21:['xxi',24,'return']
   };

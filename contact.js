@@ -954,7 +954,7 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
     11:["XI","Justice",["Blade",0],["Eye",6],["City",12],["Afterglow",18]],
     12:["XII","The Hanged Man",["Suspension",0],["Passage",6],["Distance",12],["Recession",18]],
     21:["XXI","The World",["Relic",0],["First crossing",4],["Heel spark",6],["Far horizon",15],["Next step",18]],
-    19:["XIX","The Sun",["Granulation",0],["Upwelling",5],["Magnetic arches",10],["Visor glint",14.6],["Recession",21]],
+    19:["XIX","The Sun",["Aperture",0],["Upwelling",5],["Magnetic arches",10],["Crown glint",14.6],["Recession",21]],
     20:["XX","Judgement",["First voice",0],["Answer",3],["Chorus",6],["Afterglow",9]],
     14:["XIV","Temperance",["Measure of Heat",0],["At the rim",.35],["In transit",2.9],["In her palm",5.7],["Reflection",7.5]],
     15:["XV","The Devil",["Pressure",0],["Drawn in",6],["At the bottom",8.4],["Release",14],["Second pull",19]],

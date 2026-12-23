@@ -1,4 +1,4 @@
-// XIX · Granulation. Distances in units of the reference's square field of view.
+// XIX · Aperture. Distances in units of the reference's square field of view.
 // A periodic cellular basis sampled in spherical coordinates, with separate
 // flows for overturning surface layers, fast spicules and the coronal canopy.
 function basis(){
@@ -198,29 +198,11 @@ float segment(vec2 p,vec2 a,vec2 b,float r,float h){
  float f=clamp(dot(p-a,l)/dot(l,l),0.,1.);
  return length(p-(a+l*f))-mix(r,h,f);
 }
-float body(vec2 q){
- float v=length((q-vec2(.13,3.))*vec2(1.,.8))-2.13;
- v=min(v,segment(q,vec2(0.,4.),vec2(0.,7.),1.24,1.62));
- v=min(v,segment(q,vec2(0.,10.7),vec2(.29,18.5),4.58,3.22));
- v=min(v,segment(q,vec2(.16,16.),vec2(.1,19.6),3.47,3.87));
- for(int i=0;i<2;i++){
-  q.x=-q.x;
-  float r=float(i);
-  v=min(v,segment(q,vec2(2.6,8.2),vec2(4.7,10.3),1.92,1.13));
-  v=min(v,segment(q,vec2(4.8,10.),vec2(5.82,16.),1.25,1.04));
-  v=min(v,segment(q,vec2(5.82,16.),vec2(5.24,21.1-r),1.01,.71));
-  v=min(v,segment(q,vec2(5.12,21.2-r),vec2(5.57,22.14-r),.8,.63));
-  v=min(v,segment(q,vec2(1.85,20.),vec2(2.56,28.25+r),2.04,1.32));
-  v=min(v,segment(q,vec2(2.59,28.2+r),vec2(2.99+.39*r,36.62),1.48,.91));
-  v=min(v,segment(q,vec2(3.07+.33*r,37.65),vec2(4.54,38.37),1.02,.93));
- }
- return v;
-}
 vec3 ground(vec2 p,vec3 sun){
  float x=p.x;
  float base=crest(x);
  float alt=p.y-base;
- if(alt<-.049)return sun;
+ if(alt<-.062)return sun;
  float r=abs(x-.375);
  float rough=fb(vec2(x*362.,alt*1461.));
  float jag=(.0028*rough+.004*fb(vec2(x*168.,8.4)))*smoothstep(.004,.045,r);
@@ -237,11 +219,40 @@ vec3 ground(vec2 p,vec3 sun){
  rock*=1.-.96*gauss(shadow/(.0057+abs(alt)*.22))*smoothstep(-.001,.001,alt);
  vec3 col=mix(sun,rock,smoothstep(-px,px,h));
  if(r<.036){
-  vec2 person=vec2(x-.375,alt+.0405)*942.;
-  float dist=body(person),aa=px*805.;
-  vec3 suit=vec3(.005,.003,.009)+sky*.39*gauss((dist+.17)*3.7)*(.48+.44*sin(person.y*.92));
-  col=mix(suit,col,smoothstep(-aa,aa,dist));
-  col+=pointLight(person-vec2(1.84,3.2),.38+.41*attention)*(.036+attention*.83);
+  // An aperture in the plasma. The arch, shoulders and train are the
+  // same family of open contours, with the light visible through their gaps.
+  vec2 a=vec2(x-.375,alt+.0405)*942.;
+  float y=a.y, u=clamp((y-7.)/31.,0.,1.);
+  float softness=max(.12,px*650.);
+  float pull=sin(t*.61+.57*sin(t*.4));
+  float lean=.92*sin(u*4.6+.26*pull)-.66+pull*.47;
+  float mantle=1.3+3.8*gauss((y-11.)/5.2)+2.45*u+3.15*pow(u,4.);
+  float arc=(a.x-lean)/mantle;
+  float edge=1.-smoothstep(-softness,softness,(abs(arc)-1.)*mantle);
+  float open=smoothstep(4.9,10.,y)*smoothstep(11.,35.,y)*.93;
+  vec3 night=vec3(.003,.006,.019);
+  float fabric=edge*smoothstep(4.,8.4,y)*(1.-smoothstep(37.,40.,y));
+  col=mix(col,night,fabric*(1.-open*.76));
+  for(int i=0;i<23;i++){
+    float id=float(i)/22.,k=id*2.-1.;
+    float theta=4.5*k+5.*u+.27*sin(t*.69+k);
+    float endcap=sin(1.4+u*3.14)*sin(t*.45+.6)*u;
+    float path=lean+k*mantle*(1.+.33*u*sin(theta))+.68*sin(theta)+endcap;
+    path+=u*u*u*(1.87*pull-5.5*sq(id));
+    float thread=gauss((a.x-path)/(.11+.47*softness));
+    float m=smoothstep(4.1+id*2.,8.,y)*(1.-smoothstep(36.-1.5*sin(8.*k),40.,y));
+    float wave=gauss((fract(.05*y+.102*t+.77*id)-.5)*13.);
+    float tint=sq(k)*(.21+.69*wave);
+    col=mix(col,night,m*thread*.80);
+    col+=mix(ice,vec3(1.,.45,.22),smoothstep(.4,1.,k))*m*thread*(.021+tint*.61);
+  }
+  vec2 crown=a-vec2(.06,3.);
+  float ring=length(crown*vec2(1.,.86));
+  col=mix(col,night,1.-smoothstep(2.1-softness,2.1+softness,ring));
+  col+=ice*gauss((ring-2.9)/(.16+.23*softness))*smoothstep(-1.3,1.,crown.x)*.79;
+  float axis=gauss((a.x-.23)/(.086+.21*softness))*smoothstep(6.,10.,y)*(1.-smoothstep(18.,32.,y));
+  col+=mix(ice,pearl,attention)*axis*(.35+.47*attention);
+  col+=pointLight(a-vec2(1.84,3.2),.32+.18*attention)*(.18+.38*attention);
  }
  return col;
 }
