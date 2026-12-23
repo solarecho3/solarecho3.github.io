@@ -41,7 +41,7 @@ window.arcanaDrawings=(()=>{
     const [id,length]=cards[card];
     const state=active={card,length,t:times.get(card)??0,start:null};
     const moduleURL=new URL(id+'/'+id+'.js',loader);
-    moduleURL.search=(card===1||card===7)?loader.search:'?v=pair-1';
+    moduleURL.search=card===1?loader.search:card===7?'?v=motion-2':'?v=pair-1';
     import(moduleURL).then(async mod=>{
       if(state!==active)return;
       const scene=await mod.default();

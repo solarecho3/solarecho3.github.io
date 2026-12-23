@@ -1,5 +1,5 @@
-import {table,lens} from './lens.js?v=motion-2'
-import {matte,dust} from './dust.js?v=motion-2'
+import {table,lens} from './lens.js?v=penumbra-1'
+import {matte,dust} from './dust.js?v=penumbra-1'
 const header=`#version 300 es
 precision highp float;
 uniform sampler2D art,noiseTex;
@@ -114,24 +114,27 @@ export default async function create(){
  }
  return {draw(ctx,w,h,t){
    const span=Math.max(1310,910*h/w)
-   const pixel=sharp?Math.min(2.25,devicePixelRatio,Math.sqrt(1510000/(w*h))):1
+   const zoom=Math.max(1,ctx.getTransform().a/devicePixelRatio)
+   const pixel=sharp?Math.max(1,Math.min(2.25*zoom,devicePixelRatio*zoom,Math.sqrt(1510000/(w*h)))):Math.max(1,Math.min(ctx.getTransform().a,Math.sqrt(2010000/(w*h))))
    const W=Math.round(w*pixel),H=Math.round(h*pixel)
    if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
    if(sharp){
-     const dirty=w!==priorW||h!==priorH
+     const ratio=Math.max(1,Math.min(1.45,Math.sqrt(617000/(w*h))))
+     const dw=Math.round(w*ratio),dh=Math.round(h*ratio)
+     const dirty=dw!==priorW||dh!==priorH
      if(dirty){
        for(let i=0;i<2;i++){
          const {tex,fbo}=targets[i]
          g.activeTexture(g.TEXTURE4+i);g.bindTexture(g.TEXTURE_2D,tex)
-         g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null)
+         g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,dw,dh,0,g.RGBA,g.UNSIGNED_BYTE,null)
          g.bindFramebuffer(g.FRAMEBUFFER,fbo)
          g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,tex,0)
        }
-       pass(plates[0],w,h,span,t,targets[0].fbo)
-       priorW=w;priorH=h
+       pass(plates[0],dw,dh,span,t,targets[0].fbo)
+       priorW=dw;priorH=dh
      }
      if(dirty||Math.abs(t-last)>=1/26){
-       pass(plates[1],w,h,span,t,targets[1].fbo)
+       pass(plates[1],dw,dh,span,t,targets[1].fbo)
        last=t
      }
    }

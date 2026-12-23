@@ -71,14 +71,14 @@
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=returns-2"],
-    1: ["model/real/drawings.js?v=motion-2"],
-    2: ["model/real/drawings.js?v=motion-2"],
+    1: ["model/real/drawings.js?v=penumbra-1"],
+    2: ["model/real/drawings.js?v=penumbra-1"],
     3: ["model/empress.js?v=crown-1"],
-    4: ["model/real/drawings.js?v=motion-2"],
-    5: ["model/real/drawings.js?v=motion-2"],
-    6: ["model/real/drawings.js?v=motion-2"],
-    7: ["model/real/drawings.js?v=motion-2"],
-    8: ["model/real/drawings.js?v=motion-2"],
+    4: ["model/real/drawings.js?v=penumbra-1"],
+    5: ["model/real/drawings.js?v=penumbra-1"],
+    6: ["model/real/drawings.js?v=penumbra-1"],
+    7: ["model/real/drawings.js?v=penumbra-1"],
+    8: ["model/real/drawings.js?v=penumbra-1"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=pedestal-1"]
   };
   const loads=new Map(), loaded=new Set();

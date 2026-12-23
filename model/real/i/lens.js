@@ -1,5 +1,5 @@
 // G=c=M=1. Observer at infinity, compact nonrotating source.
-// Ray plane contains observer + radial screen vector. d²u/dphi²=3u²-u, u=1/r.
+// Ray plane contains observer + radial screen vector. d2u/dphi2=3u^2-u, u=1/r.
 // Use a fourth order trajectory atlas with quadratic sampling about the photon orbit.
 export function table(W=2048,H=768){
  const A=new Float32Array(W*H),critical=Math.sqrt(27),step=3*Math.PI/(H-2)
@@ -15,7 +15,7 @@ export function table(W=2048,H=768){
     const du=step*(v+2*v2+2*v3+v4)/6
     v+=step*(F(u)+2*F(u2)+2*F(u3)+F(u4))/6;u+=du
     if(u<=0){A[W*(H-1)+i]=(j-u/du)*step;break}
-    if(u>=.5)break
+    if(u>=.5){for(let k=j;k<H-1;k++)A[W*k+i]=.5;break}
     if(j<H-1)A[W*j+i]=u
   }
  }
@@ -56,7 +56,14 @@ vec3 voidSky(vec3 v){
  }
  return sky;
 }
-float spiral(float R,float theta,float speed,float t0){
+// The transported radial pixel footprint spans many source cells at the
+// critical curve. Integrate unresolved octaves toward the mean of each
+// term, preserving the radiant floor even after the nonlinear response.
+float spiral(float R,float theta,float speed,float t0,float dr){
+ float base=exp(-dr*dr*105.);
+ float band=exp(-dr*dr*1111.);
+ float thread=exp(-dr*dr*1275.);
+ float diffuse=exp(-dr*dr*3.7);
  float w=floor(speed);
  vec2 uv=vec2(R*3.1+1.35*sin(theta),R*8.8);
  float angle=theta-w*t0;
@@ -65,8 +72,24 @@ float spiral(float R,float theta,float speed,float t0){
  float noise=mix(n(uv+u*1.8),n(uv+v*1.8),smoothstep(.0,1.,fract(speed)));
  float streak=mix(n(uv*3.2+u*5.),n(uv*3.2+v*5.),smoothstep(0.,1.,fract(speed)));
  float clouds=mix(n(uv*.17+3.*u),n(uv*.17+3.*v),smoothstep(0.,1.,fract(speed)));
- float striae=mix(n(uv*vec2(2.,9.)+u*17.),n(uv*vec2(2.,9.)+v*17.),smoothstep(0.,1.,fract(speed)));
- return .13+.52*noise+.31*streak+.53*clouds+1.27*pow(striae,6.);
+ float striae=mix(n(uv*vec2(.8,3.4)+u*17.),n(uv*vec2(.8,3.4)+v*17.),smoothstep(0.,1.,fract(speed)));
+ // Two broader bands remain resolvable where the hairlines vanish.
+ float eddy=mix(n(uv*vec2(.55,.72)+u*3.8),n(uv*vec2(.55,.72)+v*3.8),smoothstep(0.,1.,fract(speed)));
+ float tracer=smoothstep(.24,.8,eddy);
+ // Near-Keplerian shears with a finite spectral cutoff in screen space.
+
+ float y=R+.022*sin(theta*5.+R)+.046*clouds;
+ float vorticity=dot(u,vec2(sin(12.*theta),cos(12.*theta)));
+ float shear=mix(n(vec2(R*2.,R*6.3)+u*5.+vec2(3.,1.)*vorticity),
+                 n(vec2(R*2.,R*6.3)+v*5.+vec2(3.,1.)*vorticity),smoothstep(.0,1.,fract(speed)));
+ float small=exp(-dr*dr*13.*13.);
+ float mid=exp(-dr*dr*6.2*6.2);
+ float filament=.16*small*sin(33.5*y+shear*.87+dot(u,vec2(1.,-.47)))
+               +.086*mid*sin(14.1*y+eddy*1.4+shear*.62)
+               +.28*(shear-.5)*small;
+ return .13+.52*mix(.50,noise,base)+.31*mix(.50,streak,band)+.53*mix(.50,clouds,diffuse)
+        +.095+.83*thread*(pow(striae,3.)-.165)+.14*(tracer-.5)*small+filament;
+
 }
 
 // Evaluate heat at the disk crossing, so a parcel and its lensed image
@@ -119,18 +142,32 @@ vec3 hole(vec2 p,float a){
  float phi=atan(sin(inc),cos(inc)*e.y);
  vec3 emission=vec3(0.);
  float transmit=1.;
+
+ float proximity=abs(b-C);
  for(int l=0;l<3;l++){
-  if(transmit<.003) break;
+
   float angle=phi+float(l)*PI;
   float u=lookup(vec2(x,angle/(3.*PI)));
   float R=1./max(.00001,u);
-  if(R>5.99&&R<37.){
+  // Integrate the full radial sampling footprint through the map.
+  // Pair derivatives of R alone are discontinuous across 2 x 2 quads.
+  float h=span/(43.*res.y);
+  float dx=min(.004,h*(b<C?.22/sqrt(max(.000001,C*(C-b))):.28/sqrt(max(.000001,74.*(b-C)))));
+  float dy=h*sin(inc)*cos(inc)*e.x/(3.*PI*b*(1.-(cos(inc)*e.x)*(cos(inc)*e.x)));
+  vec2 st=vec2(x,angle/(3.*PI));
+  float du=lookup(clamp(st+vec2(dx,0),vec2(0.),vec2(.999)))-u;
+  float dv=lookup(clamp(st+vec2(0,dy),vec2(0.),vec2(.999)))-u;
+  float footprint=length(vec2(du,dv))*R*R*1.45;
+  // Below one pixel, alternating higher-order images are unresolved.
+  // A thin source ring conserves their integrated light at the critical curve.
+  if(l==2 && proximity<.14)continue;
+  if(R>5.99&&R<37.&&transmit>.003){
    float omega=pow(u,1.5);
    float g=sqrt(1.-3.*u)/(1.-D.x*cos(inc)*omega);
    float az=atan(cos(angle)/cos(inc),sin(angle)*e.x);
    float flux=pow(8.*u,3.)*max(0.,1.-sqrt(6.*u));
    float freq=omega*pow(6.,1.5)*5.;
-   float f=spiral(R+sin(az*2.+R*1.2)*.09,az,freq,a);
+   float f=spiral(R+sin(az*2.+R*1.2)*.09,az,freq,a,min(footprint,3.));
    float opacity=smoothstep(6.,6.55,R)*(1.-smoothstep(17.,36.,R));
    float T=g*pow(flux*8.,.25);
    vec3 tint=mix(vec3(.85,.085,.013),vec3(1.,.51,.21),smoothstep(.17,.89,T));
@@ -143,7 +180,13 @@ vec3 hole(vec2 p,float a){
   }
  }
  float rr=abs(b-C);
+ // Axially integrated e^(-43|r|), in the same units as impact radius.
+ float halfPath=.5*span/(43.*res.y);
+ float r0=rr-halfPath,r1=rr+halfPath;
+ float ring=(1.-exp(-43.*r1)-sign(r0)*(1.-exp(-43.*abs(r0))))/(86.*halfPath);
  vec3 rim=mix(vec3(1.,.34,.08),vec3(.27,.56,1.),.5+.5*e.x);
- return sky*transmit+(1.-exp(-emission*1.16))+.10*rim*exp(-rr*2.)+.62*rim*exp(-rr*43.);
+ return sky*transmit+(1.-exp(-emission*1.16))+.10*rim*exp(-rr*2.)+.70*rim*ring;
 }
+
+
 `

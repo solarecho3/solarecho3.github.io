@@ -1,12 +1,31 @@
-// Coordinates of the bowl inside the bent digits, in concept-art space.
+// Coverage follows the supplied artwork. R/G/B are coverage at three radii
+// in the artwork's coordinates. A scalar silhouette would lose dust and folds.
+let cached
 export function matte(){
+ if(cached)return cached
  const c=document.createElement('canvas')
  c.width=896;c.height=1344
- const g=c.getContext('2d')
- const path=new Path2D('M235 102 C210 111 211 145 244 168 L324 198 Q389 238 418 272 L321 330 Q299 352 266 413 Q272 438 308 428 Q358 414 378 372 L451 350 Q455 422 467 449 L472 500 Q429 487 402 467 Q324 432 282 463 Q255 496 321 535 Q353 565 430 579 L483 611 Q536 689 609 703 Q602 736 601 774 L732 831 Q769 736 740 619 L682 400 C670 318 660 312 628 304 L593 298 L458 172 Q408 159 235 102 Z M80 652 C82 639 96 637 111 644 C103 615 132 606 147 618 C168 629 167 659 170 688 L212 771 L273 706 Q309 656 325 704 L313 761 L365 775 L467 808 C473 781 489 760 510 760 C531 760 532 772 532 795 C533 828 557 854 552 946 Q596 1001 584 1073 L679 1344 L301 1344 L218 1104 C183 1056 185 973 154 929 Q142 890 129 854 L119 752 Q116 726 103 708 L102 688 Z')
- g.fillStyle='#fff';g.filter='blur(3.5px)';g.fill(path)
- return c
+ const g=c.getContext('2d',{alpha:false})
+ const boundary=new Path2D([
+  // Upper hand. The thumb has an independent pad and a notch at the pinch.
+  'M237 102 Q211 116 219 141 Q225 156 244 170 Q256 176 276 183 Q309 204 325 196 Q329 194 332 191',
+  'Q329 209 360 226 Q395 239 401 254 L415 277 Q387 296 326 330 Q313 342 298 372 Q293 384 272 401 Q258 423 286 431',
+  'Q314 440 338 412 L366 387 L374 375 Q390 378 423 362 Q442 349 452 354 C451 393 454 428 468 449 Q463 475 471 500 Q434 489 418 481',
+  'C399 463 350 445 323 451 Q279 457 275 490 Q274 509 293 514 Q308 528 329 533 Q359 558 381 564 Q437 576 444 590 Q452 601 475 609',
+  'C485 636 543 700 583 707 Q598 748 580 815 L790 844 L745 616 Q711 500 679 396 C662 298 664 313 594 298 C559 280 529 235 513 216',
+  'L465 174 Q458 168 428 165 Q404 160 366 145 Q361 119 348 134 L317 128 Q290 127 271 115 Z',
+  // Receiving palm. Keep the fingertips separate and let the wrist open out.
+  'M78 650 Q86 636 107 637 L107 626 C123 605 144 606 157 627 Q171 646 174 688 L228 812 Q280 680 301 684 Q339 688 314 757',
+  'L362 770 L473 782 Q505 744 531 765 Q538 772 536 814 C551 841 565 885 563 929 Q570 985 586 1056 L704 1344 L416 1344',
+  'Q372 1238 244 1117 Q193 1077 190 1028 Q171 976 143 898 L141 880 Q121 866 123 804 Q112 744 118 740 L103 705 L101 696 Q77 664 78 650 Z'
+ ].join(' '))
+ g.globalCompositeOperation='lighter'
+ for(const [color,radius] of [['#f00',.95],['#0f0',5],['#00f',15]]){
+   g.fillStyle=color;g.filter='blur('+radius+'px)';g.fill(boundary)
+ }
+ return cached=c
 }
+
 export const dust=`
 uniform sampler2D silhouette;
 float gauss(float x){return exp(-x*x);}
@@ -67,7 +86,18 @@ void main(){
 #endif
  vec2 uv=clamp(p/vec2(896.,1344.),vec2(.001),vec2(.999));
  float within=1.-smoothstep(371.,446.,abs(p.x-448.));
- float skin=smoothstep(.46,.97,texture(silhouette,uv).a)*within*(1.-smoothstep(1070.,1297.,p.y));
+ vec3 mask=texture(silhouette,uv).rgb;
+ float bank=4.*mask.g*(1.-mask.g);
+ float scatter=4.*mask.b*(1.-mask.b);
+ vec2 spin=vec2(cos(a),sin(a));
+ float flicker=n(p*.32+.7*spin);
+ float grain=n(p*.79+spin*.39);
+ // Vary the edge by less than a texel around opaque fingers. Where the
+ // surface disperses into particles the same light penetrates much deeper.
+ float wing=smoothstep(540.,800.,p.y)*smoothstep(485.,726.,p.x)+smoothstep(840.,1110.,p.y);
+ float breakup=clamp(.12+.35*wing+.18*flicker,.08,.8);
+ float skin=mix(mask.r,mask.g,breakup)*within*(1.-smoothstep(1070.,1297.,p.y));
+ skin=clamp(skin+bank*(.09+.17*wing)*(grain-.5),0.,1.);
  float signal=pow(.5+.5*cos(a*2.-.012*length(h)),5.);
  // Ink rigid edges from the supplied anatomy. Recalculate stellar light and
  // granular scattering on the surface with a different phase from the gas.
@@ -84,7 +114,22 @@ void main(){
  float upper=smoothstep(558.,603.,p.x)*smoothstep(636.,786.,p.y);
  float lower=smoothstep(913.,1174.,p.y);
  float dustEdge=1.-.70*smoothstep(815.,987.,p.y)*smoothstep(460.,548.,p.x);
- L*=1.-.989*skin*(1.-max(cuff,upper))*(1.-lower)*dustEdge;
+ vec3 incident=L;
+ float solid=skin*(1.-max(cuff,upper))*(1.-lower)*dustEdge;
+ L*=1.-.993*solid;
+ // Oblique, colored light penetrates the thin rim. The effect draws from
+ // the live disk so its hue follows the exact flow behind each finger.
+ float facing=.28+.72*smoothstep(.04,.68,incident.r+.65*incident.b);
+ float beads=smoothstep(.77,.99,grain)*smoothstep(.51,.9,flicker);
+ float fibers=smoothstep(.36,.89,n(p*.086+.7*spin));
+ vec3 grains=mix(vec3(.07,.47,1.),vec3(1.,.58,.31),smoothstep(.73,.96,n(p*.17)));
+ L+=incident*(.13*bank+.128*scatter)*solid*(.64+fibers);
+ L+=grains*beads*scatter*fade*(.29+.43*wing+.50*facing)*(.22+.78*fibers);
+ L+=vec3(.11,.41,.85)*(.036*scatter+.047*bank)*fade*(.52+fibers)*(.38+facing);
+ float seed=n(p*.115+vec2(.37*spin.y,.21*spin.x));
+ float scatterLight=pow(smoothstep(.34,.93,seed)*smoothstep(.39,.90,grain),2.);
+ vec3 prism=mix(grains,incident,.37);
+ L+=prism*scatterLight*(.63*bank+.48*scatter)*fade*(.52+.75*facing);
  L+=ink*fade*starlight*(1.-.80*palm);
  if(p.x>112.&&p.x<503.&&p.y>476.&&p.y<1022.){
    vec3 m=mist(p,a);
