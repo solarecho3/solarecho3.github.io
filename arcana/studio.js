@@ -12,7 +12,7 @@ if(!offline){
 const nav=q('header nav')
 const slot=(url,title,id,sel=false)=>'<a id="'+id+'" href="'+url+'"'+(sel?' class="sel" aria-current="page"':'')+'>'+title+'</a>'
 nav.innerHTML=slot(target+'#home','Archive','archive')+(offline?'':slot(target+'#live','Live <b></b>','arrivals'))+
- slot(home+'deck.html#0','Card Guide','brief')+
+ slot(home+'deck.html#0','Deck','brief')+
  slot(home+'workflow.html','Workflow','ledger',studio)+
  (offline?'':slot(home+'activity.html','Activity','activity',!!q('#chart')))
 // Guide hashes are card numbers, independent of the installed artwork and release state.
@@ -25,13 +25,13 @@ window.cardGuide={
  code,
  link(value){
    const n=code(value)
-   return n?'<a class="cardGuide" href="'+home+'deck.html#'+n+'" aria-label="Card Guide · '+n+'">Card Guide ↗</a>':''
+   return n?'<a class="cardGuide" href="'+home+'deck.html#'+n+'" aria-label="Deck · '+n+'">Deck ↗</a>':''
  },
  select(value){
    const n=code(value)
    for(const a of document.querySelectorAll('#brief,#incoming .line .outline')){
      a.href=home+'deck.html#'+(n||'0')
-     a.title=n?'Card Guide · '+n:'Card Guide'
+     a.title=n?'Deck · '+n:'Deck'
    }
  }
 }

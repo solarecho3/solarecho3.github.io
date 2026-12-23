@@ -15,12 +15,12 @@
     ["XI", "Justice", "M20 4V35M5 11H35M9 11L3 25H15L9 11M31 11L25 25H37L31 11M12 35H28","measure-study.png","?figure=11#top"],
     ["XII", "The Hanged Man", "M4 5H36M20 5V27M10 13L20 23L30 13M25 31A5 5 0 1 0 15 31A5 5 0 1 0 25 31","freefall-study.png","?figure=12#top"],
     ["XIII", "Death", "M6 5H34L6 35H34L6 5ZM13 10H27M13 30H27M20 23V25M20 15V17","imprint-study.png","?figure=13#top"],
-    ["XIV", "Temperance", "M3 6H19L15 15H7ZM21 25H37L33 34H25ZM11 15Q11 25 21 25M29 25Q29 15 19 15M11 17L29 23"],
+    ["XIV", "Temperance", "M3 6H19L15 15H7ZM21 25H37L33 34H25ZM11 15Q11 25 21 25M29 25Q29 15 19 15M11 17L29 23","temperance-study.webp","?figure=14#top"],
     ["XV", "The Devil", "M5 5L11 12H29L35 5M10 12L20 35L30 12M4 25L20 5L36 25ZM20 12V24","pressure-study.png","?figure=15#top"],
     ["XVI", "The Tower", "M9 35L12 12L18 16L24 10L28 15L31 35ZM23 3L16 21H23L18 32M4 12L8 16M36 12L32 16","vertex-study.png","?figure=16#top"],
     ["XVII", "The Star", "M20 1L23 16L39 20L23 23L20 39L17 23L1 20L17 16ZM7 7L15 15M25 25L33 33M7 33L15 25M25 15L33 7", "star-study.png","?figure=17#top"],
     ["XVIII", "The Moon", "M25 4A16 16 0 1 0 25 36A19 19 0 0 1 25 4ZM25 20H37M31 14V26","tidemark-study.png","?figure=18#top"],
-    ["XIX", "The Sun", "M29 20A9 9 0 1 0 11 20A9 9 0 1 0 29 20M20 2V8M20 32V38M2 20H8M32 20H38M7 7L11 11M29 29L33 33M7 33L11 29M29 11L33 7"],
+    ["XIX", "The Sun", "M29 20A9 9 0 1 0 11 20A9 9 0 1 0 29 20M20 2V8M20 32V38M2 20H8M32 20H38M7 7L11 11M29 29L33 33M7 33L11 29M29 11L33 7","granulation-study.webp","?figure=19#top"],
     ["XX", "Judgement", "M20 37V5M14 11L20 5L26 11M9 18Q20 29 31 18M5 23Q20 38 35 23M3 12Q20 3 37 12","choir-study.png","?figure=20#top"],
     ["XXI", "The World", "M36 20A16 16 0 1 0 4 20A16 16 0 1 0 36 20M4 20H36M20 4Q3 20 20 36Q37 20 20 4ZM7 11Q20 18 33 11M7 29Q20 22 33 29","return-study.png","?figure=21#top"]
   ];
@@ -71,24 +71,26 @@
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=returns-2"],
-    1: ["model/real/drawings.js?v=pressure44"],
-    2: ["model/real/drawings.js?v=pressure44"],
+    1: ["model/real/drawings.js?v=temperance46"],
+    2: ["model/real/drawings.js?v=temperance46"],
     3: ["model/empress.js?v=flow24"],
-    4: ["model/real/drawings.js?v=pressure44"],
-    5: ["model/real/drawings.js?v=pressure44"],
-    6: ["model/real/drawings.js?v=pressure44"],
-    7: ["model/real/drawings.js?v=pressure44"],
-    8: ["model/real/drawings.js?v=pressure44"],
-    9: ["model/real/drawings.js?v=pressure44"],
-    10: ["model/real/drawings.js?v=pressure44"],
-    11: ["model/real/drawings.js?v=pressure44"],
-    12: ["model/real/drawings.js?v=pressure44"],
-    13: ["model/real/drawings.js?v=pressure44"],
-    15: ["model/real/drawings.js?v=pressure44"],
-    16: ["model/real/drawings.js?v=pressure44"],
-    18: ["model/real/drawings.js?v=pressure44"],
-    20: ["model/real/drawings.js?v=pressure44"],
-    21: ["model/real/drawings.js?v=pressure44"],
+    4: ["model/real/drawings.js?v=temperance46"],
+    5: ["model/real/drawings.js?v=temperance46"],
+    6: ["model/real/drawings.js?v=temperance46"],
+    7: ["model/real/drawings.js?v=temperance46"],
+    8: ["model/real/drawings.js?v=temperance46"],
+    9: ["model/real/drawings.js?v=temperance46"],
+    10: ["model/real/drawings.js?v=temperance46"],
+    11: ["model/real/drawings.js?v=temperance46"],
+    12: ["model/real/drawings.js?v=temperance46"],
+    13: ["model/real/drawings.js?v=temperance46"],
+    14: ["model/real/drawings.js?v=temperance46"],
+    15: ["model/real/drawings.js?v=temperance46"],
+    16: ["model/real/drawings.js?v=temperance46"],
+    18: ["model/real/drawings.js?v=temperance46"],
+    19: ["model/real/drawings.js?v=temperance46"],
+    20: ["model/real/drawings.js?v=temperance46"],
+    21: ["model/real/drawings.js?v=temperance46"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=pedestal-1"]
   };
   const loads=new Map(), loaded=new Set();
@@ -166,7 +168,7 @@
     document.body.dataset.figure=String(i);
     document.querySelector(".figure-title").textContent=number+" · "+name;
     document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
-    document.querySelector("#human").setAttribute("aria-label",i===15 ? "A red bead reflected in a dark eye sinks into the tightening whorls of a fingerprint." : i===16 ? "A lone figure looks up a tower of blue windows. Red and blue currents converge at its distant summit." : i===21 ? "A figure steps toward the horizon over a flowing grid of light. A red spark hangs beneath the raised heel." : i===20 ? "A luminous figure in the water faces a bank of people joined by a single wireframe." : i===18 ? "A silver crescent hangs over dark mountains. Wind and crossing ripples break its reflection." : i===10 ? "A wheel of luminous needles converges above a lone traveller on a causeway" : i===11 ? "A blade of white light meets the eye of Justice and descends through the city" : i===12 ? "The Hanged Man and a drop of water suspended together as two engraved rivers of light fall away" : i===13 ? "A face of luminous grains slowly disintegrates, the closed eye lingering before the face reforms" : i===9 ? "The Hermit at a small fire as waves spread across the floor and rise through a vault of stars" : i===6 ? "The Lovers sharing a constellation across two faces of blue wire and gold thread" : i===7 ? "The Chariot skating into a turn as a crystalline track forms beneath his foot" : i===8 ? "Strength holding a fragment in an open palm beneath opposing stellar orbits" : i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
+    document.querySelector("#human").setAttribute("aria-label",i===14 ? "A woman pours fine blue and red threads of light from a bowl into her open palm. Their reflection ripples below." : i===15 ? "A red bead reflected in a dark eye sinks into the tightening whorls of a fingerprint." : i===16 ? "A lone figure looks up a tower of blue windows. Red and blue currents converge at its distant summit." : i===21 ? "A figure steps toward the horizon over a flowing grid of light. A red spark hangs beneath the raised heel." : i===20 ? "A luminous figure in the water faces a bank of people joined by a single wireframe." : i===19 ? "A solitary observer stands on a black ridge beneath an immense blue-white sun. Filaments arch over its boiling surface." : i===18 ? "A silver crescent hangs over dark mountains. Wind and crossing ripples break its reflection." : i===10 ? "A wheel of luminous needles converges above a lone traveller on a causeway" : i===11 ? "A blade of white light meets the eye of Justice and descends through the city" : i===12 ? "The Hanged Man and a drop of water suspended together as two engraved rivers of light fall away" : i===13 ? "A face of luminous grains slowly disintegrates, the closed eye lingering before the face reforms" : i===9 ? "The Hermit at a small fire as waves spread across the floor and rise through a vault of stars" : i===6 ? "The Lovers sharing a constellation across two faces of blue wire and gold thread" : i===7 ? "The Chariot skating into a turn as a crystalline track forms beneath his foot" : i===8 ? "Strength holding a fragment in an open palm beneath opposing stellar orbits" : i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
       "The Star receiving a signal and pouring light into a pool" :
       "The Magician pinching a point of light above a nebula cradled in an open hand");
   }
@@ -694,6 +696,13 @@
       'How many ways could these grains make a cloud?',
       'How few could make this one person?'
     ],
+    14: [
+      'Follow one red thread from the lip of the bowl to her palm.',
+      'The water warms her hand. Her hand cools the water.',
+      'Heat flows from hot to cold. At thermal equilibrium, T₁ = T₂. Energy still passes both ways, in equal measure.',
+      'She holds her hand there a moment longer.',
+      'How do you know when you have given enough?'
+    ],
     15: [
       'Watch the red bead. Its reflection is already in his eye.',
       'The ridges of his thumb tighten. The bead falls.',
@@ -714,6 +723,13 @@
       'The cosmic scale factor tells us how distances grow with the universe. At the same instant, twice the separation gives twice the rate of expansion.',
       'He walked to the edge of the world to see it whole. His own eyes were in the picture.',
       'Where have you seen that spark before?'
+    ],
+    19: [
+      'Stand with the observer on the ridge.',
+      'Deep in the Sun, hydrogen nuclei fuse into helium. A little mass becomes energy, Q = Δm c².',
+      'At the surface, hot gas rises, cools and sinks. Watch the bright cells turn over.',
+      'For one breath the arches lean toward you. Your visor catches a spark.',
+      'What changes when you feel the Sun looking back?'
     ],
     20: [
       'Look for the one white figure in the water.',

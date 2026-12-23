@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s),v=$('#viewer'),cards={'0':'Fool',I:'Magician',II:'High Priestess',III:'Empress',IV:'Emperor',V:'Hierophant',VI:'Lovers',VII:'Chariot',VIII:'Strength',IX:'Hermit',X:'Wheel of Fortune',XI:'Justice',XII:'Hanged Man',XIII:'Death',XVII:'Star',XVIII:'Moon',XX:'Judgement',Lab:'Figure studies'}
+const $=s=>document.querySelector(s),v=$('#viewer'),cards={'0':'Fool',I:'Magician',II:'High Priestess',III:'Empress',IV:'Emperor',V:'Hierophant',VI:'Lovers',VII:'Chariot',VIII:'Strength',IX:'Hermit',X:'Wheel of Fortune',XI:'Justice',XII:'Hanged Man',XIII:'Death',XIV:'Temperance',XV:'Devil',XVI:'Tower',XVII:'Star',XVIII:'Moon',XIX:'Sun',XX:'Judgement',XXI:'World',Lab:'Figure studies'}
 let cat='',mode='All work',rows=[],pinned=new Set(),likes=[],timer,page=0,saved=false
 likes=gallerySaves()
 for(const w of works)if(/^screening room$/i.test(w.state))w.state='Media'
@@ -87,9 +87,9 @@ function pin(i,ensure=false){
  if(!ensure||!pinned.has(w.hash))setPins(nextIDs(pinIDs,w.hash))
 }
 const shots=[
+ ['XV','Pressure','A bead of light gathers beneath the eyelid. The hollow in his thumb draws it closer.'],
  ['XIII','Imprint','The cheek dissolves first. For a moment the last line of a closed eye holds the whole face.'],
  ['III','Watershed','Her face becomes a landscape. Rivers of light begin at the corners of her eyes.'],
- ['II','First Light','The outline of a face appears in the light of a hidden star.'],
  ['I','Umbra','Light bends around a pinch of darkness. A cloud gathers in the receiving hand.'],
  ['III','The red throne','An early study in cobalt, vermilion and pomegranates.'],
  ['VI','Shear','Two faces register the same disturbance in different materials.'],
@@ -99,11 +99,42 @@ const shots=[
 const at=(c,t)=>works.findIndex(x=>x.c===c&&x.title===t)
 const id=x=>mediaList.indexOf(x)
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+let featureTimer
+const motionOK=matchMedia('(prefers-reduced-motion: no-preference)')
+function scheduleFeature(){
+ clearTimeout(featureTimer)
+ if(!motionOK.matches||document.hidden)return
+ featureTimer=setTimeout(()=>{
+  const root=$('#hero')
+  if(root.hidden||root.matches(':focus-within')||v.open||document.querySelector('dialog[open]')||
+     (matchMedia('(hover:hover)').matches&&root.matches(':hover'))||root.getBoundingClientRect().bottom<=0||!root.getClientRects().length){
+    scheduleFeature();return
+  }
+  hero(page+1);sync()
+ },9500)
+}
+document.addEventListener('visibilitychange',scheduleFeature)
+motionOK.addEventListener('change',scheduleFeature)
 function hero(p){
+ const root=$('#hero'),prior=root.querySelector(':scope > img:not([data-out])')
+ const focused=document.activeElement?.dataset?.page
+
  page=(p+shots.length)%shots.length
  const [c,t,copy]=shots[page],i=at(c,t)
  if(!['#live','#shipped'].includes(location.hash))cardGuide.select(c)
- $('#hero').innerHTML=`<img src="${works[i].file}" alt=""><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div><div class="story"><small>${c} &nbsp;/&nbsp; ${['VIII','XIII'].includes(c)?'':'The '}${cards[c]} &nbsp; · &nbsp; ${cardGuide.link(c)}</small><h2>${t}</h2><p>${copy}</p><button data-open="${i}">View artwork &nbsp; ↗</button>${c==='XIII'?' <a href="../?figure=13#top">Open card ↗</a>':''}</div><div class="ctrl"><span>0${page+1} &nbsp; / &nbsp; 0${shots.length}</span><button aria-label="Previous feature" data-page="-1">←</button><button aria-label="Next feature" data-page="1">→</button></div>`
+ $('#hero').innerHTML=`<img src="${c==='XV'?'plates/pressure-feature.jpg':works[i].file}" alt=""><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div><div class="story"><small>${c} &nbsp;/&nbsp; ${['VIII','XIII'].includes(c)?'':'The '}${cards[c]} &nbsp; · &nbsp; ${cardGuide.link(c)}</small><h2>${t}</h2><p>${copy}</p><button data-open="${i}">View artwork &nbsp; ↗</button>${['XV','XIII'].includes(c)?' <a href="../?figure='+(c==='XV'?15:13)+'#top">Open card ↗</a>':''}</div><div class="ctrl"><span>0${page+1} &nbsp; / &nbsp; 0${shots.length}</span><button aria-label="Previous feature" data-page="-1">←</button><button aria-label="Next feature" data-page="1">→</button></div>`
+ const incoming=root.querySelector('img')
+ if(focused)root.querySelector('[data-page="'+focused+'"]')?.focus({preventScroll:true})
+ if(prior&&motionOK.matches){
+  prior.dataset.out='';prior.style.pointerEvents='none'
+  prior.setAttribute('aria-hidden','true')
+  root.insertBefore(prior,incoming.nextSibling)
+  root.querySelector('.story').animate([{opacity:0},{opacity:1}],{duration:570,easing:'ease-out'})
+  const fade=()=>{if(prior.isConnected)prior.animate([{opacity:1},{opacity:0}],{duration:850,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>prior.remove()}
+  incoming.decode().then(fade,fade)
+ }
+ scheduleFeature()
+
 }
 function toast(s){$('#toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2400)}
 function sync(){
@@ -176,7 +207,7 @@ function draw(){
    if(left<box.left+18 || right>box.right-18)rail.scrollLeft+=left<box.left+18?left-box.left-18:right-box.right+18
    if(focused)chosen.focus({preventScroll:true})
  }
- $('#modes').innerHTML=['All work','Art','Studies','Films','Covers','Deck','Retired',...(saved?['Card Guide','Live','Shipped'].filter(key=>mediaList.some(w=>w.state===key&&likes.includes(w.hash))):[])].map(t=>`<button aria-pressed="${mode===t}" class="${mode===t?'sel':''}" data-mode="${t}">${t==='Art'?'Concept art':t}</button>`).join('')
+ $('#modes').innerHTML=['All work','Art','Studies','Films','Covers','Deck','Retired',...(saved?['Card Guide','Live','Shipped'].filter(key=>mediaList.some(w=>w.state===key&&likes.includes(w.hash))):[])].map(t=>`<button aria-pressed="${mode===t}" class="${mode===t?'sel':''}" data-mode="${t}">${t==='Art'?'Concept art':t==='Card Guide'?'Guide art':t}</button>`).join('')
  $('#results').innerHTML=rows.map(w=>{
   const i=id(w),film=w.type==='Films'
   return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${film?'<span class="badge">▶ Film</span>':''}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${w.state}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
@@ -358,7 +389,7 @@ addEventListener('pageshow',e=>{if(e.persisted)refreshSelection()})
 const offline=location.protocol==='file:',api=""
 if(offline)return
 const ui=document.createElement('section');ui.id='incoming';ui.hidden=true
-ui.innerHTML=`<div class="line"><div><small id="connection" role="status">Connecting</small><h1>Live studies</h1></div><div><a class="outline">Card Guide ↗</a></div></div>
+ui.innerHTML=`<div class="line"><div><small id="connection" role="status">Connecting</small><h1>Live studies</h1></div><div><a class="outline">Deck ↗</a></div></div>
 <p>Follow the threads you want to see. Open a work to mark it viewed.</p>
 <div class="streambar"><button data-tab="all">All threads</button><button data-tab="watch">Watching</button><button data-tab="new">Unseen</button><button id="ack">Mark visible as seen</button></div>
 <div class="inbox"><div id="threads"></div><div id="incomingGrid"></div></div>`
@@ -483,7 +514,7 @@ async function refresh(){
  if(pending)return
  pending=true
  try{
- const res=await fetch(api+'updates.json?v=studio26',{cache:'no-store',signal:AbortSignal.timeout(5000)})
+ const res=await fetch(api+'updates.json?v=deck46',{cache:'no-store',signal:AbortSignal.timeout(5000)})
  if(!res.ok)throw Error()
  const next=await res.json()
  const key=next.map(x=>x.id+x.version+x.title+x.note+x.thread+x.at+(x.link||"")).join('|')
@@ -570,8 +601,8 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
  function receipts(){
    const filter=select.value
    select.replaceChildren()
-   for(const tag of ['All','0','I','II','III','IV','V','VI','VII','VIII','IX','XVII','Arcana','Site']){
-     if(!['VII','VIII'].includes(tag)||data.some(r=>r.tags.includes(tag)))select.add(new Option(options[tag],tag))
+   for(const tag of ['All',...Object.keys(options).filter(t=>t!=='All')]){
+     if(tag==='All'||data.some(r=>r.tags.includes(tag)))select.add(new Option(options[tag],tag))
    }
    if(filter&&[...select.options].some(o=>o.value===filter))select.value=filter
    shippedMedia(data);resolvePins()

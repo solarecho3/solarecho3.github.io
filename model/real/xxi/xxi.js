@@ -124,6 +124,16 @@ void main(){
  col+=edge*vec3(.025,.066,.12)*(.58+.38*cos(r*22.-phase));
  col+=vec3(.96,.31,.14)*(.63*ga(z/1.9)+.21*exp(-z*.056))*( .1+ga(p.x/437.));
  col+=vec3(.3,.073,.04)*fade*ga((r-.3)/.24)*(.32+.45*beat());
+ // A diffuse fossil field, stationary in the observer's frame.
+ vec2 angular=vec2(atan(p.x,420.+z),atan(z/470.));
+ vec2 field=angular*vec2(4.9,6.7);
+ float wide=clouds(field*1.4);
+ float baryon=clouds(field*5.1+wide*5.4);
+ float knots=clouds(field*22.6+wide*2.4+baryon);
+ float gas=(wide-.48)*.73+(baryon-.48)*.72+(knots-.45)*.46;
+ vec3 dust=mix(vec3(.071,.29,.58),vec3(.74,.282,.078),smoothstep(-.11,.14,gas));
+ float veil=smoothstep(50.,435.,z)*(.2+.8*smoothstep(.04,.29,abs(gas)));
+ col+=dust*veil*(.055+.24*abs(gas)+.076*pow(knots,3.))*(.58+knots)*(1.-.83*bend);
  color=vec4(col,1.);
 }
 `;
@@ -404,7 +414,7 @@ async function observer(){
 export default async function create(){
  const canvas=document.createElement('canvas');
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false});
- if(!gl)throw Error('WebGL 2 required for Return');
+ if(!gl)throw Error('WebGL 2 required for Relic');
  const renderObserver=await observer();
  function program(v,f){
   const p=gl.createProgram();
