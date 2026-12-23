@@ -13,9 +13,13 @@ const keys=new Map(mediaList.map((w,i)=>[w.hash,i]))
 const byFile=new Map(mediaList.map((w,i)=>[w.file,i]))
 // Keep supplemental material out of curated archive rows. Resolve IDs afresh on every visit.
 function registerMedia(item){
- const i=keys.get(item.hash)??byFile.get(item.file)
+ // A Live post, a release and a guide may all use one image. Keep the
+ // original record intact and accept every previously saved identifier.
+ const known=keys.get(item.hash)
+ const i=known!==undefined&&mediaList[known].hash===item.hash?known:byFile.get(item.file)
  if(i!==undefined){
-   if(i>=works.length)Object.assign(mediaList[i],item)
+   keys.set(item.hash,i)
+   if(i>=works.length&&mediaList[i].hash===item.hash)Object.assign(mediaList[i],item)
    byFile.set(item.file,i)
    return i
  }
@@ -59,6 +63,10 @@ try{
  sessionStorage.removeItem('compareWorks')
 }catch{}
 function resolvePins(){
+ // Resolve in memory only. Keep unknown keys while incoming posts load.
+ const canonical=list=>[...new Set(list.map(key=>mediaList[keys.get(key)]?.hash??key))]
+ likes=canonical(likes)
+ pinIDs=canonical(pinIDs)
  pair=pinIDs.map(key=>keys.get(key)).filter(Number.isInteger)
 }
 resolvePins()
@@ -113,6 +121,30 @@ function sync(){
  })
 }
 const featured=['Counterorbit','Umbra','Shear','Crystallize','First Light','The Fork','Weave · Flat animation','The Emperor · Review','The Fool · Spine','The Star · Spine','The red throne','Nocturne','Portrait 05B','Registration','The orrery','Phase Zero','Portrait 05C','Portrait 06a']
+// Retain horizontal position when results, counts and Saved change.
+const cardRail=$('#filters'), railBox=document.createElement('div')
+railBox.className='railBox'
+cardRail.before(railBox)
+railBox.append(cardRail)
+function railArrow(side,label){
+ const b=document.createElement('button')
+ b.type='button';b.setAttribute('aria-label',label)
+ b.setAttribute('aria-controls','filters')
+ b.innerHTML='<svg width="9" height="14" viewBox="0 0 9 14" aria-hidden="true"><path d="'+(side===1?'M1 1l6 6-6 6':'M8 1L2 7l6 6')+'" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>'
+ b.onclick=()=>cardRail.scrollBy({left:side*Math.max(120,cardRail.clientWidth*.75),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'})
+ if(side===1)railBox.append(b);else railBox.prepend(b)
+ return b
+}
+const prevCard=railArrow(-1,'Show earlier cards'),nextCard=railArrow(1,'Show more cards')
+function railState(){
+ const total=Array.from(cardRail.children).reduce((n,c)=>n+c.getBoundingClientRect().width,0)
+ prevCard.hidden=nextCard.hidden=total<=railBox.clientWidth+1
+ prevCard.disabled=cardRail.scrollLeft<=1
+ nextCard.disabled=cardRail.scrollWidth-cardRail.scrollLeft-cardRail.clientWidth<=1
+}
+cardRail.addEventListener('scroll',railState,{passive:true})
+new ResizeObserver(railState).observe(cardRail)
+document.fonts.ready.then(railState)
 function draw(){
  const q=$('#q').value.trim().toLowerCase(),order=$('#sort').value
  rows=(saved?mediaList:works).filter(w=>(!cat||w.c===cat)&&(!saved||likes.includes(w.hash))&&[w.title,w.name,w.state,w.type,w.path].join(' ').toLowerCase().includes(q)&&(mode==='All work'||w.type===mode||mode===w.state))
@@ -126,8 +158,17 @@ function draw(){
  }
  $('#title').textContent=saved?'Saved works':cat?cards[cat]:'Arcana archive'
  $('#hero').hidden=saved||!!cat||!!q||mode!=='All work'
- $('#filters').innerHTML=['',...Object.keys(options)].map(c=>`<button data-c="${c}" class="${cat===c?'sel':''}">${c?`${c==='Lab'?'':`<b>${c}</b>`}${esc(options[c])}`:'All cards'}</button>`).join('')
- $('#modes').innerHTML=['All work','Art','Studies','Films','Covers','Deck','Screening room','Retired',...(saved?['Card Guide','Live','Shipped'].filter(key=>mediaList.some(w=>w.state===key&&likes.includes(w.hash))):[])].map(t=>`<button class="${mode===t?'sel':''}" data-mode="${t}">${t==='Art'?'Concept art':t}</button>`).join('')
+ const rail=$('#filters'), focused=rail.contains(document.activeElement)
+ const oldCard=rail.querySelector('.sel')?.dataset.c
+ $('#filters').innerHTML=['',...Object.keys(options)].map(c=>`<button data-c="${c}" aria-pressed="${cat===c}" class="${cat===c?'sel':''}">${c?`${c==='Lab'?'':`<b>${c}</b>`}${esc(options[c])}`:'All cards'}</button>`).join('')
+ railState()
+ const chosen=rail.querySelector('button.sel')
+ if(chosen && (oldCard!==cat || focused)){
+   const {left,right}=chosen.getBoundingClientRect(), box=rail.getBoundingClientRect()
+   if(left<box.left+18 || right>box.right-18)rail.scrollLeft+=left<box.left+18?left-box.left-18:right-box.right+18
+   if(focused)chosen.focus({preventScroll:true})
+ }
+ $('#modes').innerHTML=['All work','Art','Studies','Films','Covers','Deck','Screening room','Retired',...(saved?['Card Guide','Live','Shipped'].filter(key=>mediaList.some(w=>w.state===key&&likes.includes(w.hash))):[])].map(t=>`<button aria-pressed="${mode===t}" class="${mode===t?'sel':''}" data-mode="${t}">${t==='Art'?'Concept art':t}</button>`).join('')
  $('#results').innerHTML=rows.map(w=>{
   const i=id(w),film=w.type==='Films'
   return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${film?'<span class="badge">▶ Film</span>':''}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${w.state}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
@@ -158,6 +199,15 @@ v.onclose=()=>{
    if(!duo&&rows.includes(mediaList[active]))cardGuide.select(mediaList[active].c)
  }
 }
+// Consume only the inbox destination, keeping ordinary navigation and Back intact.
+function inboxTarget(param){
+ const url=new URL(location.href),target=url.searchParams.get(param)
+ if(target!==null){
+  url.searchParams.delete(param)
+  history.replaceState(history.state,'',url)
+ }
+ return target
+}
 function route(){
  let h=location.hash.slice(1);saved=h==='saved';cat=Object.hasOwn(cards,h)?h:''
  $('#archive').classList.toggle('sel',!saved);$('#savedLink').classList.toggle('sel',saved)
@@ -166,6 +216,11 @@ function route(){
   const i=works.findIndex(w=>w.hash.slice(0,18)===h.slice(4))
   history.replaceState(null,'','#home')
   if(i>=0)pin(i,true)
+ }
+ const work=h==='home'&&inboxTarget('work')
+ if(work){
+  const i=works.findIndex(w=>w.hash===work)
+  if(i>=0)show(i);else toast('This work is no longer in the collection')
  }
  if(h==='weave')show(at('III','Weave · Flat animation'))
  if(h==='faces'){setPins([at('Lab','Portrait 05B'),at('Lab','Portrait 05C')].map(i=>works[i].hash));comparePair()}
@@ -345,7 +400,7 @@ async function refresh(){
  if(pending)return
  pending=true
  try{
- const res=await fetch(api+'updates.json?v=live24',{cache:'no-store',signal:AbortSignal.timeout(5000)})
+ const res=await fetch(api+'updates.json?v=index25',{cache:'no-store',signal:AbortSignal.timeout(5000)})
  if(!res.ok)throw Error()
  const next=await res.json()
  const key=next.map(x=>x.id+x.version+x.title+x.note+x.thread+x.at+(x.link||"")).join('|')
@@ -354,6 +409,11 @@ async function refresh(){
  if(liveKey!==key||!wasUp){
    data=next;liveKey=key;wasUp=true
    for(const x of data)liveMedia(x,api)
+   const post=location.hash==='#live'&&inboxTarget('post')
+   if(post){
+    const i=data.findIndex(x=>x.id===post)
+    if(i>=0){viewerList=data.slice();inspect(i)}else toast('This post is no longer in Live')
+   }
    resolvePins()
    if(saved&&!v.open)draw();else sync()
    if(location.hash==='#compare'&&pair.length===2){history.replaceState(null,'','#home');comparePair()}
@@ -412,7 +472,7 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
  <p id="shipCount"></p><div id="shipRows"></div>
  <dialog id="proofBox"><img alt=""><div><span></span><button type="button">Close ×</button></div></dialog>`
  const find=s=>el.querySelector(s),box=find('dialog'),link=document.querySelector('#shipped')
- const options={All:"All cards",0:"0 · Fool",I:"I · Magician",II:"II · High Priestess",III:"III · Empress",IV:"IV · Emperor",V:"V · Hierophant",VII:"VII · Chariot",VIII:"VIII · Strength",IX:"IX · Hermit",XVII:"XVII · Star",Arcana:"Arcana",Site:"Site"}
+ const options={All:"All cards",...Object.fromEntries(Object.entries(cards).filter(([k])=>k!=="Lab").map(([k,v])=>[k,k+" · "+v])),Arcana:"Arcana",Site:"Site"}
  const select=find('select'),search=find('input')
  let data=JSON.parse(document.getElementById('releases').textContent)
  function receipts(){
@@ -437,14 +497,28 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
    return '<dl class="shipdates">'+stamp('First ship',first)+stamp('Last ship',latest)+'</dl>'
  }
  function watch(v){
+   if(v.tag==='VI'&&v.label.includes('Filigree'))return '<a href="../?figure=6#top">Open card ↗</a>'
    if(v.label==='The Hermit · Vault'||v.label==='Eclipse · Penumbra')
      return '<a href="../?figure='+(v.tag==='IX'?9:1)+'#top">Open card ↗</a>'
    if(v.label==='Circuit II + Arc Light')return '<a href="motion.html#livewire">Circuit II ↗</a> <a href="motion.html#arc-light">Arc Light ↗</a>'
    const key={"Aphelion · Crystallize":"crystallize","Eclipse · Umbra":"umbra","Strength · Counterorbit":"counterorbit","Regalia in Motion":"regalia-motion","Harmonic Woven":"woven","Scintilla Outflow":"outflow"}[v.label]
    return key?'<a href="motion.html#'+key+'" style="margin:auto 6px">Watch ↗</a>':''
  }
+ function releaseLink(tag){
+   if(tag==='Arcana')return '<a href="https://solarecho3.github.io/arcana/" target="_blank" rel="noopener">Open Arcana ↗</a>'
+   if(tag==='Site')return '<a href="https://solarecho3.github.io/" target="_blank" rel="noopener">Open site ↗</a>'
+   return cardGuide.link(tag)
+ }
  function preview(v){
-   return cardGuide.link(v.tag)+['wide','phone'].filter(k=>v[k]).map(k=>'<button data-shot="'+v[k]+'" data-caption="'+esc(v.label)+' · '+v.kind+'">'+(k==='wide'?'Desktop':'Phone')+'</button>').join('')
+   const buttons=['wide','phone'].filter(k=>v[k]).map(k=>{
+     const label=k==='wide'?'Desktop':'Phone'
+     return '<button data-shot="'+v[k]+'" data-viewport="'+k+'" data-caption="'+esc(v.label)+' · '+v.kind+' · '+label+'" aria-label="'+label+' · '+esc(v.label)+'">'+label+'</button>'
+   })
+   return '<div class="proofStrip">'+buttons.join('')+'</div>'
+ }
+ function historyView(v){
+   if(!v.wide&&!v.phone)return ''
+   return '<div class="releaseView"><div class="releaseTitle"><small>'+esc(v.label)+' · '+v.kind+'</small>'+releaseLink(v.tag)+'</div>'+preview(v)+'</div>'
  }
  function render(){
    const seen=new Set()
@@ -454,7 +528,7 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
      seen.add(v.tag)
      if(!v.wide&&!v.phone)continue
      const url=v.wide||v.phone
-     current+='<article><button class="capture" data-shot="'+url+'" data-caption="'+esc(v.label)+' · '+v.kind+'"><img alt="'+esc(v.label)+'" src="'+url+'"></button><h3>'+options[v.tag]+'</h3><span class="signal">'+esc(v.label)+'</span>'+milestones(v.tag,r)+'<div class="shipbar">'+preview(v)+watch(v)+'</div></article>'
+     current+='<article><button class="capture" data-shot="'+url+'" data-caption="'+esc(v.label)+' · '+v.kind+'"><img alt="'+esc(v.label)+'" src="'+url+'"></button><div class="releaseInfo"><div class="releaseTitle"><h3>'+options[v.tag]+'</h3>'+releaseLink(v.tag)+'</div><div class="releaseNote"><span class="signal">'+esc(v.label)+'</span>'+watch(v)+'</div></div>'+milestones(v.tag,r)+preview(v)+'</article>'
    }
    find('#shippedAt').textContent='Release snapshot · '+date(data[0].at)+' · '+data[0].sha.slice(0,7)+' · Local time'
    find('#shipCurrent').innerHTML=current
@@ -474,7 +548,7 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
    cardGuide.select(select.value)
    const list=data.filter(r=>(select.value==='All'||r.tags.includes(select.value))&&[r.title,r.sha,...r.views.map(v=>v.label)].join(' ').toLowerCase().includes(search.value.toLowerCase().trim()))
    find('#shipCount').textContent=list.length+' successful deployments · Local time · Images shown where a release capture exists.'
-   find('#shipRows').innerHTML=list.map(r=>'<div class="entryline"><div><small class="signal">'+r.tags.join(' / ')+'</small><time datetime="'+r.at+'">'+date(r.at)+'</time></div><div>'+esc(r.title)+'<div>'+r.views.map(v=>v.wide||v.phone?'<small>'+esc(v.label)+' · '+v.kind+'</small> '+preview(v):'').join(' ')+'</div></div><div>'+refs(r)+'</div></div>').join('')
+   find('#shipRows').innerHTML=list.map(r=>'<div class="entryline"><div><small class="signal">'+r.tags.join(' / ')+'</small><time datetime="'+r.at+'">'+date(r.at)+'</time></div><div>'+esc(r.title)+r.views.map(historyView).join('')+'</div><div>'+refs(r)+'</div></div>').join('')
    insertControls(find('#shipRows'))
  }
  el.onclick=e=>{
@@ -500,7 +574,24 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
    if(open){
     document.querySelector('main').hidden=true
     document.querySelector('#archive').classList.remove('sel')
+    const sha=inboxTarget('release')
+    const matches=sha&&/^[0-9a-f]{7,40}$/i.test(sha)?data.filter(r=>r.sha.startsWith(sha.toLowerCase())):[]
+    if(matches.length===1){
+     select.value='All'
+     search.value=matches[0].sha
+    }else if(sha)toast('No unique release found for this commit')
     render()
+    const reveal=()=>requestAnimationFrame(()=>{
+     const row=find('#shipRows').firstElementChild
+     if(!row||el.hidden||search.value!==matches[0].sha)return
+     row.style.outline='1px solid var(--accent)'
+     row.scrollIntoView({block:'center',behavior:'instant'})
+    })
+    if(matches.length===1){
+     // The browser first scrolls to the #shipped navigation link on load.
+     if(document.readyState==='complete')reveal()
+     else window.addEventListener('load',reveal,{once:true})
+    }
    }else if(box.open)box.close()
  }
  addEventListener('hashchange',route);route();

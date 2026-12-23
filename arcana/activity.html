@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Activity · Arcana</title><link rel=icon href=icon.svg><link rel=stylesheet href="style.css?v=curation23"><style>
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Activity · Arcana</title><link rel=icon href=icon.svg><link rel=stylesheet href="style.css?v=index25"><style>
 main{max-width:1440px;margin:auto;padding:clamp(24px,4vw,62px) var(--space) 72px}
 h1{font:normal clamp(36px,4vw,57px) var(--hh);margin:0}h2{font:normal clamp(22px,3vw,36px)/1.18 var(--hh);margin:12px 0;overflow-wrap:anywhere}
 h3{font:normal 22px var(--hh);margin:0}small,#age,.stamp,.phase{font:12px var(--hh);letter-spacing:.06em;text-transform:uppercase;color:#aab1bc}
@@ -38,9 +38,47 @@ main h3{font-weight:500;line-height:1.3}
 #times #modes{white-space:normal}
 #history span{min-width:0}
 .controls{flex-wrap:wrap}
+#inbox{margin:0 0 40px;border-bottom:1px solid var(--stroke);padding-bottom:18px}
+#inbox .bar{align-items:center;gap:8px}
+#inbox .inNav{margin:16px 0 10px}
+#inTabs{display:flex;gap:3px;flex-wrap:wrap}
+#inbox button,#inbox a{color:#a0d0db;font:14px var(--hh)}
+#inbox button{min-height:40px;padding:5px 10px;border:1px solid transparent}
+#inbox button[aria-pressed=true],#inbox button:hover{color:#eed39c;border-color:#695537;background:#1c1811}
+#inbox button:disabled{opacity:.5}
+#inbox #findIn{width:min(100%,255px);padding:10px 4px}
+#inInfo{color:#9caebd;font:13px var(--hh)}
+#inRows{max-height:62dvh;overflow:auto;scrollbar-color:#455562 transparent;margin:7px 0}
+#inRows a{display:grid;align-items:center;grid-template-columns:6px 76px minmax(130px,17%) 1fr auto;gap:16px;padding:9px 10px 9px 2px;border-top:1px solid #222a34;color:#d8e5ed}
+#inRows a:hover,#inRows a:focus-visible{background:#0f1b25;color:white}
+#inRows a i{width:6px;height:6px;border-radius:50%}
+#inRows .fresh i{background:#edbf76;box-shadow:0 0 8px #e7b76966}
+#inRows img,#inRows .sign{width:76px;height:48px;object-fit:cover;background:#090e16;display:grid;place-items:center;color:#8297a9}
+#inRows small,#inRows time{color:#9aafbf;font:12px/1.3 var(--hh);overflow-wrap:anywhere;text-transform:none}
+#inRows strong{font:16px/1.24 var(--hh);overflow-wrap:anywhere}
+#inRows strong small{display:block;margin-top:3px}
+#inRows .live small.lane{color:#7bdcc4}
+#inRows .shipped small.lane{color:#efc67e}
+#inRows .archive small.lane{color:#b1bcf8}
+@media(max-width:670px){
+ #inbox #findIn{width:100%}
+ #inbox button{font-size:13px;padding:5px 7px}
+ #inRows a{grid-template-columns:6px 50px 1fr auto;gap:4px 9px;padding:11px 1px}
+ #inRows i,#inRows img,#inRows .sign{grid-row:1/3}
+ #inRows img,#inRows .sign{width:50px;height:54px}
+ #inRows strong{grid-row:2;grid-column:3/-1;font-size:14px}
+ #inRows time,#inRows small{font-size:11px}
+}
 </style></head>
 <body><header><a class="brand" href="/"><img width=38 height=38 src=icon.svg alt="">HYPERHUMAN</a><nav></nav></header>
 <main><div class=bar><h1>Activity</h1></div>
+<section id="inbox" aria-labelledby="inTitle">
+ <div class="bar"><h3 id="inTitle">Inbox</h3><a href="#times">Viewing graph ↓</a></div>
+ <div class="bar inNav"><div id="inTabs"></div><input type="search" id="findIn" placeholder="Find a work or page" aria-label="Search inbox"></div>
+ <div class="bar"><span id="inInfo" role="status">Checking the archive…</span><button id="inRead">Mark shown as read</button></div>
+ <div id="inRows" role="region" aria-label="Project updates"></div>
+ <button id="inMore" hidden>Show earlier ↓</button>
+</section>
 <section id=cursor><div class=bar><small id=at>Last view</small><span id=age></span></div><h2 id=now>Waiting for a view</h2><div id=meta>Visit a study to start a trail.</div></section>
 <section id=times>
 <div class=bar><h3>Viewing history</h3><div id=modes><button data-mode="bars">Volume</button><button data-mode="line">Trends</button><button data-mode="sum">Cumulative</button><button data-mode="path">Path</button></div></div>
@@ -60,4 +98,4 @@ main h3{font-weight:500;line-height:1.3}
 <div class=bar><h3>Recent activity</h3><input type=search id=filter placeholder="Filter by work or action" aria-label="Filter by work or action"></div><div id=history></div><button hidden id=moreLog>Show earlier events ↓</button>
 <p>Tap a time interval to see its events below. Select it again to return to the full window. Use the legend to isolate a series. Path spaces events equally in order, with larger dots for views. All times are local. This page stays out of the trail.</p>
 <p>Studio activity includes review and testing. Windows end at the last recorded event. Times are rounded to the second. Visitors are not recorded.</p></main>
-<script src="studio.js?v=dock24"></script><script src="graph.js?v=curation23"></script></body></html>
+<script src="studio.js?v=index25"></script><script src="graph.js?v=index25"></script></body></html>

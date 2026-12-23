@@ -228,3 +228,102 @@ function draw(){
 $('#moreLog').onclick=()=>{limit+=50;draw()}
 addEventListener('resize',()=>state&&draw())
 fetch('activity.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;current();$('#at').textContent='Last studio view';draw()})
+// Project changes from this static publication only.
+;(()=>{
+ const list=$('#inRows'),filters=['All','New','Live','Archive','Shipped','Cards','Pages']
+ const storageKey='arcana.inbox.read.1'
+ function read(){try{return new Set(JSON.parse(localStorage.getItem(storageKey)||'[]'))}catch{return new Set()}}
+ let seen=read(),lane='All',take=36,shown=[],changes=[],pending=false
+ const sources={Live:[],Archive:[],Shipped:[],Pages:[]},unavailable=new Set()
+ const styleDate=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
+ const remember=ids=>{
+  for(const id of ids)seen.add(id)
+  try{localStorage.setItem(storageKey,JSON.stringify([...seen].slice(-4500)))}catch{}
+ }
+ const thumb=(s)=>/^plates\/[a-f0-9]{18}(-sm)?\.(jpg|png)$/.test(s)?s:''
+ function compile(){
+   const records=[]
+   for(const x of sources.Archive){
+     const r={key:'a'+x.hash,at:x.time*1000,title:x.title,group:'Archive',label:x.name,note:x.state,img:thumb(x.thumb),url:'index.html?work='+x.hash+'#home'}
+     records.push(r)
+   }
+   for(const x of sources.Shipped){
+     const r={key:'r'+x.sha,at:Date.parse(x.at),title:x.views.map(v=>v.label).join(' · ')||x.title,card:x.first?.some(t=>t!=='Arcana'&&t!=='Site'),group:'Shipped',label:x.tags.join(' + '),note:x.sha.slice(0,7)+' · '+x.title,img:thumb(x.shots?.[0]?.preview||x.views[0]?.wide),url:'index.html?release='+x.sha+'#shipped'}
+     records.push(r)
+   }
+   for(const x of sources.Live){
+     const r={key:'l'+x.version,at:x.at,title:x.title,group:'Live',label:x.thread,note:x.note,img:thumb(x.thumb),url:'index.html?post='+x.id+'#live'}
+     records.push(r)
+   }
+   records.push(...sources.Pages)
+   changes=records.sort((a,b)=>b.at-a.at)
+   drawList()
+ }
+ const tabs=$('#inTabs')
+ for(const f of filters){
+   const b=el('button',f);b.onclick=()=>{lane=f;take=36;list.scrollTop=0;drawList()};tabs.append(b)
+ }
+ function drawList(){
+   const needle=$('#findIn').value.toLowerCase().trim().split(/\s+/)
+   const fresh=x=>x.key&&!seen.has(x.key)
+   const all=changes.filter(x=>(lane==='All'||(lane==='Cards'&&x.card)||(lane==='New'?fresh(x):x.group===lane))&&needle.every(s=>[x.title,x.group===lane?'':x.group,x.label,x.note].join(' ').toLowerCase().includes(s)))
+   shown=all.slice(0,take)
+   ;[...tabs.children].forEach((b,i)=>{b.setAttribute('aria-pressed',filters[i]===lane);if(i===1)b.textContent='New · '+changes.filter(fresh).length})
+   $('#inInfo').textContent=all.length.toLocaleString()+' updates'+(unavailable.size?' · Reconnecting to '+[...unavailable].join(', '):'')
+   $('#inMore').hidden=all.length<=take
+   $('#inRead').disabled=!shown.some(fresh)
+   const prior=list.scrollTop,focused=document.activeElement.closest('#inRows a')?.href
+   const fragment=document.createDocumentFragment()
+   for(const r of shown){
+     const row=el('a','',r.group.toLowerCase().split(' ')[0]+(fresh(r)?' fresh':''))
+     row.href=r.url;row.setAttribute('aria-label',r.group+' · '+r.title+' · '+styleDate.format(r.at))
+     const time=el('time',styleDate.format(r.at));time.dateTime=new Date(r.at).toISOString();time.title=new Date(r.at).toLocaleString()
+     const name=el('strong',r.title)
+     if(r.note)name.append(el('small',r.note))
+     const mark=el('span',r.group==='Pages'?'↗':'·','sign')
+     let art=mark
+     if(r.img){art=el('img');art.alt='';art.loading='lazy';art.onerror=()=>art.replaceWith(mark);art.src=r.img}
+     row.append(el('i'),art,el('small',(r.card?'New card':r.group)+(r.label?' / '+r.label:''),'lane'),name,time)
+     row.addEventListener('click',()=>{if(r.key){remember([r.key]);row.classList.remove('fresh')}})
+     fragment.append(row)
+   }
+   if(!shown.length)fragment.append(el('p',lane==='New'?'No new proofs, milestones or releases.':'No matching updates.'))
+   list.replaceChildren(fragment);list.scrollTop=prior
+   if(focused)[...list.children].find(a=>a.href===focused)?.focus({preventScroll:true})
+ }
+ $('#inRead').onclick=()=>{remember(shown.map(x=>x.key).filter(Boolean));drawList()}
+ $('#inMore').onclick=()=>{take+=48;drawList()}
+ $('#findIn').oninput=()=>{take=36;list.scrollTop=0;drawList()}
+ let refreshAt=0
+
+ // Track individual page revisions instead of treating each Pages rebuild as a change to every file.
+ const pages=[["Archive", "index.html#home", "index.html"], ["Card Guide", "motion.html#0", "guide-art.js"], ["Screening Room", "motion.html#screening", "motion.html"], ["Workflow", "workflow.html", "workflow.html"], ["Activity", "activity.html#inbox", "activity.html"], ["Arcana navigation and music", "index.html#home", "studio.js"]]
+ const revisions={"index.html": 1797995072000, "guide-art.js": 1797993332000, "motion.html": 1797994061000, "workflow.html": 1797994061000, "activity.html": 1797995072000, "studio.js": 1797994061000}
+ sources.Pages=pages.map(([title,url,file])=>({key:'p'+file+revisions[file],at:revisions[file],title,url,group:'Pages',note:'Page revision'}))
+ async function update(){
+  if(document.hidden||pending||Date.now()<refreshAt)return
+  pending=true
+  let changed=false
+  async function collect(name,url,parse){
+    try{
+     const res=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(6500)})
+     if(!res.ok)throw Error()
+     const arr=parse(await res.text())
+     if(!Array.isArray(arr))throw Error()
+     if(unavailable.delete(name)||JSON.stringify(arr)!==JSON.stringify(sources[name])){sources[name]=arr;changed=true}
+    }catch{changed=changed||!unavailable.has(name);unavailable.add(name)}
+  }
+  await Promise.all([collect('Live','updates.json?v=index25',JSON.parse),
+   collect('Archive','milestones.js',s=>JSON.parse(s.slice(s.indexOf('=')+1).trim().replace(/;$/,''))),
+   collect('Shipped','index.html',s=>JSON.parse(s.split('<script id="releases" type="application/json">')[1].split('</script>')[0]))
+  ])
+  pending=false
+  refreshAt=Date.now()+(unavailable.size?30000:180000)
+  if(changed)compile()
+
+ }
+ addEventListener('storage',e=>{if(e.key===storageKey){seen=read();drawList()}})
+ addEventListener('pageshow',()=>{seen=read();drawList();update()})
+ document.addEventListener('visibilitychange',update)
+ update();setInterval(update,30000)
+})()

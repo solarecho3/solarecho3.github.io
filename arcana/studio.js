@@ -57,7 +57,7 @@ body header nav a{white-space:nowrap;text-transform:none;letter-spacing:0}
 .archiveTools #savedLink :first-child{font:19px "Segoe UI Symbol",sans-serif;color:#dbb47e}
 .archiveTools #savedLink.sel :first-child,.archiveTools #savedLink:hover :first-child{color:#ff9f9c}
 .archiveTools #savedLink #count{font:13px var(--hh,monospace);color:inherit;margin:0}
-.archiveTools #compareLink,header .archiveTools #compare{border:1px solid #46474a;padding:6px 10px;min-height:36px;border-radius:4px}
+.archiveTools #compareLink,header .archiveTools #compare{border:1px solid #46474a;padding:6px 10px;min-height:36px;border-radius:0}
 .archiveTools #compareLink span{color:#dbb47e}
 @media(max-width:460px){
  body header .brand,body header .brand b{font-size:12px!important;letter-spacing:1px;gap:5px}
@@ -69,7 +69,7 @@ body header nav a{white-space:nowrap;text-transform:none;letter-spacing:0}
  body header .brand,body header .brand b{font-size:0!important;letter-spacing:0}
 }
 .pickTools{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
-.pickTools button{border:1px solid #ffffff38;border-radius:4px;min-width:42px;min-height:42px;font:14px var(--hh,monospace);padding:6px 10px;color:inherit;letter-spacing:0;text-transform:none}
+.pickTools button{border:1px solid #ffffff38;border-radius:0;min-width:42px;min-height:42px;font:14px var(--hh,monospace);padding:6px 10px;color:inherit;letter-spacing:0;text-transform:none}
 .pickTools button[data-save]{font:23px/1 "Segoe UI Symbol",sans-serif}
 .pickTools button.active,.pickTools button:hover{color:#ebc387;border-color:#bc9464}
 .pickTools button.active[data-save]{color:#ff9f9c;border-color:#af6664}
