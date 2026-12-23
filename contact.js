@@ -2,7 +2,7 @@ const canvas = document.querySelector("#human");
 let isStar = document.body.dataset.figure === "17";
 let isMagician = false;
 let starStudy = 0, foolStudy = 0;
-let drawnCard = [1,2,4,5,6,7,8,9,10,11,12,13,18,20].find(n => String(n) === document.body.dataset.figure);
+let drawnCard = [1,2,4,5,6,7,8,9,10,11,12,13,15,16,18,20,21].find(n => String(n) === document.body.dataset.figure);
 let drawingActive = false;
 let isEmpress=document.body.dataset.figure==="3";
 let isFool = document.body.dataset.figure === "0";
@@ -953,7 +953,10 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
     10:["X","Wheel of Fortune",["Origin",0],["Quarter turn",6],["Half turn",12],["Third quarter",18],["Return",23.6]],
     11:["XI","Justice",["Blade",0],["Eye",6],["City",12],["Afterglow",18]],
     12:["XII","The Hanged Man",["Suspension",0],["Passage",6],["Distance",12],["Recession",18]],
+    21:["XXI","The World",["Return",0],["First crossing",4],["Heel spark",6],["Far horizon",15],["Next step",18]],
     20:["XX","Judgement",["First voice",0],["Answer",3],["Chorus",6],["Afterglow",9]],
+    15:["XV","The Devil",["Pressure",0],["Drawn in",6],["At the bottom",8.4],["Release",14],["Second pull",19]],
+    16:["XVI","The Tower",["Vertex",0],["Rising current",6],["Convergence",12],["Return wave",24],["Crosscurrent",36]],
     18:["XVIII","The Moon",["Tidemark",0],["Crosswind",6],["Ebb",12],["Swell",18]],
     13:["XIII","Death",["Imprint",0],["Mouth",5.7],["Eye",8.6],["Absence",12.8],["Return",21]],
     17:["XVII","The Star",["Full constellation",0],["Figure alone",1],["Dish and feed",2],["Wireframe",3]]
@@ -1040,7 +1043,7 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
     isStar=document.body.dataset.figure==="17";
     isFool=document.body.dataset.figure==="0";
     if (drawnCard) window.arcanaDrawings?.stop();
-    drawnCard = [1,2,4,5,6,7,8,9,10,11,12,13,18,20].find(n => String(n) === document.body.dataset.figure);
+    drawnCard = [1,2,4,5,6,7,8,9,10,11,12,13,15,16,18,20,21].find(n => String(n) === document.body.dataset.figure);
     isMagician=false;
     const view=views.get(Number(document.body.dataset.figure));
     yaw=view?.yaw ?? -.21;
