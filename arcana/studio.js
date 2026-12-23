@@ -12,9 +12,29 @@ if(!offline){
 const nav=q('header nav')
 const slot=(url,title,id,sel=false)=>'<a id="'+id+'" href="'+url+'"'+(sel?' class="sel" aria-current="page"':'')+'>'+title+'</a>'
 nav.innerHTML=slot(target+'#home','Archive','archive')+(offline?'':slot(target+'#live','Live <b></b>','arrivals'))+
- slot(show+'#0','Card Guide','brief')+slot(show+'#woven','Screening Room','room')+
+ slot(show+'#0','Card Guide','brief')+slot(show+'#counterorbit','Screening Room','room')+
  slot(home+'workflow.html','Workflow','ledger',studio)+slot(target+'#shipped','Shipped','shipped')+
  (offline?'':slot(home+'activity.html','Activity','activity',!!q('#chart')))
+// Guide hashes are card numbers, independent of the installed artwork and release state.
+const idsByNumber='0 I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX XXI'.split(' ')
+const code=value=>{
+ const key=String(value??'').trim().split(/\s*·\s*/)[0]
+ return idsByNumber.includes(key)?key:/^[1-9]\d?$/.test(key)?idsByNumber[Number(key)]||'':''
+}
+window.cardGuide={
+ code,
+ link(value){
+   const n=code(value)
+   return n?'<a class="cardGuide" href="'+show+'#'+n+'" aria-label="Card Guide · '+n+'">Card Guide ↗</a>':''
+ },
+ select(value){
+   const n=code(value)
+   for(const a of document.querySelectorAll('#brief,#incoming .line .outline')){
+     a.href=show+'#'+(n||'0')
+     a.title=n?'Card Guide · '+n:'Card Guide'
+   }
+ }
+}
 const quick=document.createElement('div')
 quick.className='archiveTools'
 quick.innerHTML=slot(target+'#saved','<span aria-hidden="true">♥</span> <span id="count"></span>','savedLink')
@@ -54,6 +74,14 @@ body header nav a{white-space:nowrap;text-transform:none;letter-spacing:0}
 .pickTools button.active,.pickTools button:hover{color:#ebc387;border-color:#bc9464}
 .pickTools button.active[data-save]{color:#ff9f9c;border-color:#af6664}
 .tiles>div>a{display:block}
+a.cardGuide{display:inline-block;white-space:nowrap;letter-spacing:0;text-transform:none;color:var(--accent,#dbb47e);font:13px var(--hh,monospace);padding:6px 0;vertical-align:middle}
+a.cardGuide:hover{text-decoration:underline}
+.meta a.cardGuide,dialog small a.cardGuide,.entryline a.cardGuide{margin-left:12px}
+#incomingGrid .when{align-items:center;flex-wrap:wrap;gap:4px 10px}
+#viewer .stage figcaption .cardGuide{margin-left:8px;font-size:12px}
+#viewer .stage figcaption:has(.compareTools){flex-wrap:wrap}
+.pickTools .cardGuide,.shipbar .cardGuide{align-self:center}
+#hero .story a.cardGuide{pointer-events:auto;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit}
 article .bar:has(#open){gap:12px;flex-wrap:wrap;align-items:center}
 article .bar:has(#open) #info{flex:1 1 220px}
 article .bar .pickTools{margin:0}
@@ -75,7 +103,7 @@ body header nav{gap:clamp(12px,1.6vw,26px);font-size:14px}
 `
 document.head.append(responsive)
 nav.setAttribute('aria-label','Arcana workspace')
-window.arcanaPicks=Object.freeze(["f4816c15f7e28128ec","2cf27a454cce3268f5","cc2faa5fa46fd50254","f8d767376b087cc1e6","9c35075e9ac4a11861","afb2c155a78a33b51c","ee9c4fa577a3c41c14","06ebacb01286547825","aca9be5227fc534159","a3847ab06f8fa28855","b8c1f74b78c739a844","2be5a70736acbfab5e","a42bf5c7878703f245"])
+window.arcanaPicks=Object.freeze(["f4816c15f7e28128ec","2cf27a454cce3268f5","cc2faa5fa46fd50254","f8d767376b087cc1e6","9c35075e9ac4a11861","afb2c155a78a33b51c","ee9c4fa577a3c41c14","06ebacb01286547825","aca9be5227fc534159","a3847ab06f8fa28855","b8c1f74b78c739a844","2be5a70736acbfab5e","a42bf5c7878703f245","5ad5f95c2cdaa6d67a","67e7ed1a48be701aae","f2bce6e7bf331c13ea"])
 // Only identifiers are persisted. Artwork and captions come from the current catalogs.
 const validID=x=>typeof x==='string'&&/^(?:[0-9a-f]{18}|[0-9a-f]{64}|live-[0-9a-f]{18,64}|ship-[0-9a-f]{18}|guide-[0-9a-f]{18}|room-jet)$/.test(x)
 const ids=(key,fallback)=>{
@@ -153,6 +181,7 @@ if(studio){
     link.before(tile)
     tile.append(link)
     pickTools(link,work)
+    tile.querySelector('.pickTools').insertAdjacentHTML('beforeend',cardGuide.link(work.c))
   }
  }
 }

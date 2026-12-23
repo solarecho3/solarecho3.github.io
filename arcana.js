@@ -53,12 +53,14 @@
   // Resolve the card once, before the scene and the shared UI start.
   const live = items.map((item,i)=>item[4] ? i : -1).filter(i=>i>=0);
   const url = new URL(location.href);
-  // Draw afresh on every visit and reload. Only history traversal restores a card.
+  // A guide link names its card once. Reload and unqualified visits draw afresh.
   const traversal = performance.getEntriesByType("navigation")[0]?.type === "back_forward";
   // A direct review link on loopback only. Ordinary visits still draw randomly.
   const review = ["localhost","127.0.0.1","[::1]"].includes(location.hostname)
     && /^\d+$/.test(url.searchParams.get("preview") || "");
-  const requested = traversal ? history.state?.figure : review ? Number(url.searchParams.get("preview")) : undefined;
+  const direct = url.searchParams.get("figure");
+  const requested = traversal ? history.state?.figure : review ? Number(url.searchParams.get("preview"))
+    : /^(0|[1-9][0-9]?)$/.test(direct || "") ? Number(direct) : undefined;
   if (review) url.searchParams.delete("preview");
   let current = live.includes(requested) ? requested : live[Math.floor(Math.random()*live.length)];
   document.body.dataset.figure = String(current);

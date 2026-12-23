@@ -150,3 +150,8 @@ dialog .buttons :is([data-save],[data-pin]){min-height:38px;min-width:38px}
  .compareTools{flex-shrink:0}
  #viewer .row small{overflow-wrap:anywhere}
 }
+
+#threads .topic[data-section="0"]+.topic[data-section="1"]{margin-top:18px;border-top:1px solid var(--accent)}
+#threads .topic:not([data-section="0"]){color:#cdb487}
+#incomingGrid .laneLabel{grid-column:1/-1;border-top:1px solid var(--stroke);padding-top:18px;color:var(--accent);font:15px var(--hh)}
+@media(max-width:950px){#threads .topic[data-section="0"]+.topic[data-section="1"]{margin:0 0 0 10px;border-top:0;border-left:1px solid var(--accent);padding-left:12px}}

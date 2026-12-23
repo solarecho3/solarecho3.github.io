@@ -1,4 +1,4 @@
-const $=s=>document.querySelector(s),v=$('#viewer'),cards={'0':'Fool',I:'Magician',II:'High Priestess',III:'Empress',IV:'Emperor',V:'Hierophant',XVII:'Star',Lab:'Figure studies'}
+const $=s=>document.querySelector(s),v=$('#viewer'),cards={'0':'Fool',I:'Magician',II:'High Priestess',III:'Empress',IV:'Emperor',V:'Hierophant',VI:'Lovers',VII:'Chariot',VIII:'Strength',XVII:'Star',Lab:'Figure studies'}
 let cat='',mode='All work',rows=[],pair=[],likes=[],timer,page=0,saved=false
 likes=gallerySaves()
 const mediaList=[...works]
@@ -36,8 +36,8 @@ shippedMedia(JSON.parse($('#releases').textContent))
 for(const art of window.guideMedia||[])registerMedia(art)
 function liveMedia(x,api){
  const file=api+x.src,thumb=api+x.thumb
- const title=x.title,c=x.thread.split(' · ')[0]
- return registerMedia({hash:'live-'+x.id,file,thumb,title,name:x.thread,c:Object.hasOwn(cards,c)||Object.hasOwn(guideCards,c)?c:'',state:'Live',type:x.media==='video'?'Films':'Art',source:title+' · '+x.thread,path:x.src.split('/').pop(),time:x.at/1000})
+ const title=x.title,c=cardGuide.code(x.thread)
+ return registerMedia({hash:'live-'+x.id,file,thumb,title,name:x.thread,c,state:'Live',type:x.media==='video'?'Films':'Art',source:title+' · '+x.thread,path:x.src.split('/').pop(),time:x.at/1000})
 }
 function pickButtons(i){
  const tools=document.createDocumentFragment()
@@ -87,9 +87,11 @@ function pin(i,ensure=false){
 const shots=[
  ['III','Watershed','Her face becomes a landscape. Rivers of light begin at the corners of her eyes.'],
  ['II','First Light','The outline of a face appears in the light of a hidden star.'],
- ['I','The Fork','A single point of light divides the landscape into possible futures.'],
+ ['I','Umbra','Light bends around a pinch of darkness. A cloud gathers in the receiving hand.'],
  ['III','The red throne','An early study in cobalt, vermilion and pomegranates.'],
- ['I','Registration','Two hands bring a hidden structure into focus.']
+ ['VI','Shear','Two faces register the same disturbance in different materials.'],
+ ['VII','Crystallize','The path takes shape only where the skater commits his weight.'],
+ ['VIII','Counterorbit','Two counter-rotating belts hold a quiet center.']
 ]
 const at=(c,t)=>works.findIndex(x=>x.c===c&&x.title===t)
 const id=x=>mediaList.indexOf(x)
@@ -97,7 +99,8 @@ const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&q
 function hero(p){
  page=(p+shots.length)%shots.length
  const [c,t,copy]=shots[page],i=at(c,t)
- $('#hero').innerHTML=`<img src="${works[i].file}" alt=""><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div><div class="story"><small>${c} &nbsp;/&nbsp; The ${cards[c]} &nbsp; · &nbsp; Selected study</small><h2>${t}</h2><p>${copy}</p><button data-open="${i}">View artwork &nbsp; ↗</button></div><div class="ctrl"><span>0${page+1} &nbsp; / &nbsp; 0${shots.length}</span><button aria-label="Previous feature" data-page="-1">←</button><button aria-label="Next feature" data-page="1">→</button></div>`
+ if(!['#live','#shipped'].includes(location.hash))cardGuide.select(c)
+ $('#hero').innerHTML=`<img src="${works[i].file}" alt=""><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div><div class="story"><small>${c} &nbsp;/&nbsp; ${c==='VIII'?'':'The '}${cards[c]} &nbsp; · &nbsp; ${cardGuide.link(c)}</small><h2>${t}</h2><p>${copy}</p><button data-open="${i}">View artwork &nbsp; ↗</button></div><div class="ctrl"><span>0${page+1} &nbsp; / &nbsp; 0${shots.length}</span><button aria-label="Previous feature" data-page="-1">←</button><button aria-label="Next feature" data-page="1">→</button></div>`
 }
 function toast(s){$('#toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2400)}
 function sync(){
@@ -109,30 +112,35 @@ function sync(){
   markPick(b,saving,saving?likes.includes(mediaList[i].hash):pair.includes(i),mediaList[i].title,!!b.closest('.actions,.proofChoice,figcaption'))
  })
 }
-const featured=['First Light','The Fork','Weave · Flat animation','The Emperor · Review','The Fool · Spine','The Star · Spine','The red throne','Nocturne','Portrait 05B','Registration','The orrery','Phase Zero','Portrait 05C','Portrait 06a']
+const featured=['Counterorbit','Umbra','Shear','Crystallize','First Light','The Fork','Weave · Flat animation','The Emperor · Review','The Fool · Spine','The Star · Spine','The red throne','Nocturne','Portrait 05B','Registration','The orrery','Phase Zero','Portrait 05C','Portrait 06a']
 function draw(){
  const q=$('#q').value.trim().toLowerCase(),order=$('#sort').value
  rows=(saved?mediaList:works).filter(w=>(!cat||w.c===cat)&&(!saved||likes.includes(w.hash))&&[w.title,w.name,w.state,w.type,w.path].join(' ').toLowerCase().includes(q)&&(mode==='All work'||w.type===mode||mode===w.state))
  const rank=w=>featured.includes(w.title)?featured.indexOf(w.title):200
- rows.sort((x,y)=>order==='new'?y.time-x.time:order==='old'?x.time-y.time:order==='name'?x.title.localeCompare(y.title):cat?0:rank(x)-rank(y))
+ rows.sort((x,y)=>order==='new'?y.time-x.time:order==='old'?x.time-y.time:order==='name'?x.title.localeCompare(y.title):rank(x)-rank(y))
  $('#trail').textContent=`Collection  /  ${rows.length} ${rows.length===1?'milestone':'milestones'}`
  const options=saved?{...cards,...Object.fromEntries(Object.entries(guideCards).filter(([c])=>mediaList.some(w=>w.c===c&&likes.includes(w.hash))))}:cards
+ if(!['#live','#shipped'].includes(location.hash)){
+   const single=rows.length&&rows.every(w=>w.c===rows[0].c)?rows[0].c:''
+   cardGuide.select(cat||single||(!saved&&!q&&mode==='All work'?shots[page][0]:''))
+ }
  $('#title').textContent=saved?'Saved works':cat?cards[cat]:'Arcana archive'
  $('#hero').hidden=saved||!!cat||!!q||mode!=='All work'
  $('#filters').innerHTML=['',...Object.keys(options)].map(c=>`<button data-c="${c}" class="${cat===c?'sel':''}">${c?`${c==='Lab'?'':`<b>${c}</b>`}${esc(options[c])}`:'All cards'}</button>`).join('')
  $('#modes').innerHTML=['All work','Art','Studies','Films','Covers','Deck','Screening room','Retired',...(saved?['Card Guide','Live','Shipped'].filter(key=>mediaList.some(w=>w.state===key&&likes.includes(w.hash))):[])].map(t=>`<button class="${mode===t?'sel':''}" data-mode="${t}">${t==='Art'?'Concept art':t}</button>`).join('')
  $('#results').innerHTML=rows.map(w=>{
   const i=id(w),film=w.type==='Films'
-  return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${film?'<span class="badge">▶ Film</span>':''}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${w.state}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
+  return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${film?'<span class="badge">▶ Film</span>':''}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${w.state}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
  }).join('')||`<div class="empty">${saved&&!likes.length?'Use ♡ to keep works here on this device.':'No milestones match these filters.'} <button id="reset">Show all ↗</button></div>`
  sync()
 }
 let active,duo=false
 function show(i,two=false){
  active=i;duo=two
+ if(!two)cardGuide.select(mediaList[i].c)
  let w=mediaList[i],idx=rows.indexOf(w),film=w.type==='Films'
- v.innerHTML=`<div class="row"><small>${two?'Side by side':esc(w.name)+' &nbsp; / &nbsp; '+(idx+1)+' of '+rows.length}</small><div class="buttons">${two?'<button data-clear>Clear comparison</button>':`<button data-save="${i}"></button><button data-pin="${i}"></button><a download="${esc(w.path.split('\\').pop())}" href="${esc(w.file)}">Download ↓</a>`}<button data-close class="circle" aria-label="Close">×</button></div></div>
- <div class="stage">${(two?pair:[i]).map(j=>`<figure>${mediaList[j].type==='Films'?`<video controls playsinline ${matchMedia("(prefers-reduced-motion:reduce)").matches?"":"autoplay"} muted loop src="${esc(mediaList[j].file)}"></video>`:`<img src="${esc(mediaList[j].file)}" alt="${esc(mediaList[j].title)}">`}<figcaption>${esc(mediaList[j].title)} &nbsp; · &nbsp; ${esc(mediaList[j].state)}</figcaption></figure>`).join('')}</div>
+ v.innerHTML=`<div class="row"><small>${two?'Side by side':esc(w.name)+' &nbsp; / &nbsp; '+(idx+1)+' of '+rows.length+cardGuide.link(w.c)}</small><div class="buttons">${two?'<button data-clear>Clear comparison</button>':`<button data-save="${i}"></button><button data-pin="${i}"></button><a download="${esc(w.path.split('\\').pop())}" href="${esc(w.file)}">Download ↓</a>`}<button data-close class="circle" aria-label="Close">×</button></div></div>
+ <div class="stage">${(two?pair:[i]).map(j=>`<figure>${mediaList[j].type==='Films'?`<video controls playsinline ${matchMedia("(prefers-reduced-motion:reduce)").matches?"":"autoplay"} muted loop src="${esc(mediaList[j].file)}"></video>`:`<img src="${esc(mediaList[j].file)}" alt="${esc(mediaList[j].title)}">`}<figcaption>${esc(mediaList[j].title)} &nbsp; · &nbsp; ${esc(mediaList[j].state)}${two?cardGuide.link(mediaList[j].c):''}</figcaption></figure>`).join('')}</div>
  <div class="row">${two?'<small>Select an image to zoom. Films have separate playback controls.</small>':`<div class="info" title="Asset">${esc(w.source)}</div><div class="buttons"><button data-path>Copy asset link</button><button data-step="-1" class="circle" aria-label="Previous">←</button><button data-step="1" class="circle" aria-label="Next">→</button></div>`}</div>`
  if(two)v.querySelectorAll('figcaption').forEach((caption,k)=>{
    const buttons=document.createElement('span')
@@ -143,7 +151,13 @@ function show(i,two=false){
  if(!v.open)v.showModal();sync()
 }
 function step(n){if(rows.length)show(id(rows[(rows.indexOf(mediaList[active])+n+rows.length)%rows.length]))}
-v.onclose=()=>{v.innerHTML='';if(saved)draw()}
+v.onclose=()=>{
+ v.innerHTML=''
+ if(saved){
+   draw()
+   if(!duo&&rows.includes(mediaList[active]))cardGuide.select(mediaList[active].c)
+ }
+}
 function route(){
  let h=location.hash.slice(1);saved=h==='saved';cat=Object.hasOwn(cards,h)?h:''
  $('#archive').classList.toggle('sel',!saved);$('#savedLink').classList.toggle('sel',saved)
@@ -204,10 +218,9 @@ addEventListener('pageshow',e=>{if(e.persisted)refreshSelection()})
 
 ;(()=>{
 const offline=location.protocol==='file:',api=""
-const room='motion.html'
 if(offline)return
 const ui=document.createElement('section');ui.id='incoming';ui.hidden=true
-ui.innerHTML=`<div class="line"><div><small id="connection" role="status">Connecting</small><h1>Live studies</h1></div><div><a class="outline" href="${room}#0">Card guide ↗</a></div></div>
+ui.innerHTML=`<div class="line"><div><small id="connection" role="status">Connecting</small><h1>Live studies</h1></div><div><a class="outline">Card Guide ↗</a></div></div>
 <p>Follow the threads you want to see. Open a work to mark it viewed.</p>
 <div class="streambar"><button data-tab="all">All threads</button><button data-tab="watch">Watching</button><button data-tab="new">Unseen</button><button id="ack">Mark visible as seen</button></div>
 <div class="inbox"><div id="threads"></div><div id="incomingGrid"></div></div>`
@@ -217,9 +230,14 @@ const dlg=document.createElement('dialog');dlg.id='arrivalView';ui.after(dlg)
 const get=k=>{try{return JSON.parse(localStorage['studio.'+k])}catch{return null}}
 const put=(k,x)=>{try{localStorage['studio.'+k]=JSON.stringify(x)}catch{}}
 watch=get('watch')||[];seen=get('seen')||{};tab=get('tab')||'all';thread=get('thread')||''
+let reviewed=''
 const interesting=x=>watch.includes(x.thread),unread=x=>seen[x.id]!==x.version
 const relevant=x=>tab==='watch'?interesting(x):tab==='new'?unread(x):tab==='thread'?thread===x.thread:true
-const rowsNow=()=>data.filter(relevant)
+// Preserve subscription IDs even when a non-card lane gets a display number.
+const threadName=t=>t==='Portrait lab'?'00 · Portrait Lab':t==='Studio'?'000 · Studio':t==='II · Priestess'?'II · High Priestess':t
+const group=t=>t==='Portrait lab'?1:t==='Studio'?2:0
+const sequence=t=>['0','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'].indexOf(cardGuide.code(t))
+const rowsNow=()=>data.filter(relevant).sort((a,b)=>group(a.thread)-group(b.thread))
 const time=x=>new Date(x.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})
 function stamp(){
  const count=data.filter(x=>unread(x)&&(!watch.length||interesting(x))).length
@@ -235,7 +253,7 @@ function receipt(x){
 function showConnection(){
  if(!wasUp)return
  const count=rowsNow().length
- const mode=tab==='thread'?thread:tab==='watch'?'Watching':tab==='new'?'Unseen':'All threads'
+ const mode=tab==='thread'?threadName(thread):tab==='watch'?'Watching':tab==='new'?'Unseen':'All threads'
  const el=$('#connection')
  el.textContent='●  Snapshot  /  '+mode+'  /  '+count+(count!==data.length?' of '+data.length:'')+' works'
  if(tab!=='all'){
@@ -251,10 +269,10 @@ function display(){
  showConnection()
  stamp();if(ui.hidden)return
  const focus=ui.contains(document.activeElement)?document.activeElement.dataset.keep:null
- const threads=[...new Set([...data.map(x=>x.thread),...watch])].sort((a,b)=>a.localeCompare(b))
+ const threads=[...new Set([...data.map(x=>x.thread),...watch])].sort((a,b)=>group(a)-group(b)||sequence(a)-sequence(b)||a.localeCompare(b))
  $('#threads').innerHTML=threads.map((t,i)=>{
- const n=data.filter(x=>x.thread===t&&unread(x)).length,w=watch.includes(t)
- return `<div class="topic"><button data-keep="star${i}" data-watch="${i}" aria-label="${w?'Unfollow':'Follow'} ${esc(t)}" aria-pressed="${w}">${w?'★':'☆'}</button><button data-keep="pick${i}" data-choose="${i}" aria-pressed="${tab==='thread'&&thread===t}">${esc(t)} <b>${n||''}</b></button></div>`
+ const n=data.filter(x=>x.thread===t&&unread(x)).length,w=watch.includes(t),label=esc(threadName(t))
+ return `<div class="topic" data-section="${group(t)}"><button data-keep="star${i}" data-watch="${i}" aria-label="${w?'Unfollow':'Follow'} ${label}" aria-pressed="${w}">${w?'★':'☆'}</button><button data-keep="pick${i}" data-choose="${i}" aria-pressed="${tab==='thread'&&thread===t}">${label} <b>${n||''}</b></button></div>`
  }).join('')
  $('#threads').onclick=e=>{
   const b=e.target.closest('button');if(!b)return
@@ -265,10 +283,16 @@ function display(){
  }
  for(const b of ui.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',b.dataset.tab===tab)
  const list=rowsNow()
+ cardGuide.select(tab==='thread'?thread:reviewed||(list.length&&list.every(x=>x.thread===list[0].thread)?list[0].thread:''))
  $('#ack').disabled=!list.some(unread)
- $('#incomingGrid').innerHTML=list.map((x,i)=>`<article><button class="art" data-choice="${i}" data-keep="x${x.id}" aria-label="Inspect ${esc(x.title)}"><img loading="lazy" src="${api+x.thumb}" alt="">${x.media==='video'?'<span class="badge">▶ Film</span>':''}</button><div class="meta">${esc(x.thread)} ${receipt(x)} ${unread(x)?'<b>NEW</b>':''}</div><h3><button data-choice="${i}">${esc(x.title)}</button></h3><p>${esc(x.note)}</p><div class="when">${time(x)}${x.link?' <a href="'+esc(x.link)+'" target="_blank" rel="noopener">Open study ↗</a>':''}</div></article>`).join('')||`<div class="empty">${!wasUp?'Waiting for the feed.':tab==='watch'?'Select a star beside any thread to follow it here.':tab==='new'?'Everything here has been viewed.':'Waiting for the first proof.'}</div>`
+ $('#incomingGrid').innerHTML=list.map((x,i)=>`<article><button class="art" data-choice="${i}" data-keep="x${x.id}" aria-label="Inspect ${esc(x.title)}"><img loading="lazy" src="${api+x.thumb}" alt="">${x.media==='video'?'<span class="badge">▶ Film</span>':''}</button><div class="meta">${esc(threadName(x.thread))} ${receipt(x)} ${unread(x)?'<b>NEW</b>':''}</div><h3><button data-choice="${i}">${esc(x.title)}</button></h3><p>${esc(x.note)}</p><div class="when">${time(x)}${cardGuide.link(x.thread)}${x.link?' <a href="'+esc(x.link)+'" target="_blank" rel="noopener">Open study ↗</a>':''}</div></article>`).join('')||`<div class="empty">${!wasUp?'Waiting for the feed.':tab==='watch'?'Select a star beside any thread to follow it here.':tab==='new'?'Everything here has been viewed.':'Waiting for the first proof.'}</div>`
  $('#incomingGrid').querySelectorAll('article').forEach((a,i)=>{
    const x=list[i],actions=document.createElement('div')
+   if(group(x.thread)&&i&&list[i-1].thread!==x.thread){
+     const divider=document.createElement('h3')
+     divider.className='laneLabel';divider.textContent=threadName(x.thread)
+     a.before(divider)
+   }
    actions.className='actions'
    actions.append(pickButtons(liveMedia(x,api)))
    a.append(actions)
@@ -277,14 +301,16 @@ function display(){
  if(focus)ui.querySelector('[data-keep="'+focus+'"]')?.focus({preventScroll:true})
  $('#incomingGrid').onclick=e=>{let el=e.target.closest('[data-choice]');if(!el)return;viewerList=list;inspect(+el.dataset.choice)}
 }
-function pick(t,s=''){tab=t;thread=s;put('tab',t);put('thread',s);display()}
+function pick(t,s=''){reviewed='';tab=t;thread=s;put('tab',t);put('thread',s);display()}
 for(const b of ui.querySelectorAll('[data-tab]'))b.onclick=()=>pick(b.dataset.tab)
 $('#ack').onclick=()=>{for(const x of rowsNow())seen[x.id]=x.version;put('seen',seen);display()}
 function inspect(i){
  shown=(i+viewerList.length)%viewerList.length
  const orig=viewerList[shown],x=data.find(y=>y.id===orig.id)||orig
+ reviewed=x.thread
+ cardGuide.select(reviewed)
  dlg.dataset.title=x.title;const url=api+x.src
- dlg.innerHTML=`<div class="row"><small>${esc(x.thread)} &nbsp; / &nbsp; ${time(x)}</small><div class="buttons">${x.link?'<a href="'+esc(x.link)+'" target="_blank" rel="noopener">Open study ↗</a>':''}<a href="${url}" target="_blank" rel="noopener">Full size ↗</a><button class="circle" aria-label="Close review" id="leave">×</button></div></div><div class="stage"><figure>${x.media==='video'?'<video controls '+(matchMedia('(prefers-reduced-motion:reduce)').matches?'':'autoplay')+' playsinline loop muted src="'+url+'"></video>':'<img alt="'+esc(x.title)+'" src="'+url+'">'}<figcaption>${esc(x.title)} &nbsp; · &nbsp; ${esc(x.note)}</figcaption></figure></div><div class="row"><small>${shown+1} of ${viewerList.length}</small><div class="buttons"><button class="circle" id="older" aria-label="Previous">←</button><button class="circle" id="newer" aria-label="Next">→</button></div></div>`
+ dlg.innerHTML=`<div class="row"><small>${esc(threadName(x.thread))} &nbsp; / &nbsp; ${time(x)}${cardGuide.link(x.thread)}</small><div class="buttons">${x.link?'<a href="'+esc(x.link)+'" target="_blank" rel="noopener">Open study ↗</a>':''}<a href="${url}" target="_blank" rel="noopener">Full size ↗</a><button class="circle" aria-label="Close review" id="leave">×</button></div></div><div class="stage"><figure>${x.media==='video'?'<video controls '+(matchMedia('(prefers-reduced-motion:reduce)').matches?'':'autoplay')+' playsinline loop muted src="'+url+'"></video>':'<img alt="'+esc(x.title)+'" src="'+url+'">'}<figcaption>${esc(x.title)} &nbsp; · &nbsp; ${esc(x.note)}</figcaption></figure></div><div class="row"><small>${shown+1} of ${viewerList.length}</small><div class="buttons"><button class="circle" id="older" aria-label="Previous">←</button><button class="circle" id="newer" aria-label="Next">→</button></div></div>`
  dlg.querySelector('.buttons').prepend(pickButtons(liveMedia(x,api)))
  sync()
  if(!dlg.open)dlg.showModal()
@@ -307,7 +333,7 @@ async function refresh(){
  if(pending)return
  pending=true
  try{
- const res=await fetch(api+'updates.json?v=archive22c',{cache:'no-store',signal:AbortSignal.timeout(5000)})
+ const res=await fetch(api+'updates.json?v=curation23',{cache:'no-store',signal:AbortSignal.timeout(5000)})
  if(!res.ok)throw Error()
  const next=await res.json()
  const key=next.map(x=>x.id+x.version+x.title+x.note+x.thread+x.at).join('|')
@@ -374,11 +400,16 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
  <p id="shipCount"></p><div id="shipRows"></div>
  <dialog id="proofBox"><img alt=""><div><span></span><button type="button">Close ×</button></div></dialog>`
  const find=s=>el.querySelector(s),box=find('dialog'),link=document.querySelector('#shipped')
- const options={All:"All cards",0:"0 · Fool",I:"I · Magician",II:"II · High Priestess",III:"III · Empress",IV:"IV · Emperor",V:"V · Hierophant",XVII:"XVII · Star",Arcana:"Arcana",Site:"Site"}
+ const options={All:"All cards",0:"0 · Fool",I:"I · Magician",II:"II · High Priestess",III:"III · Empress",IV:"IV · Emperor",V:"V · Hierophant",VII:"VII · Chariot",VIII:"VIII · Strength",XVII:"XVII · Star",Arcana:"Arcana",Site:"Site"}
  const select=find('select'),search=find('input')
- for(const tag of ['All','0','I','II','III','IV','V','XVII','Arcana','Site'])select.add(new Option(options[tag],tag))
  let data=JSON.parse(document.getElementById('releases').textContent)
  function receipts(){
+   const filter=select.value
+   select.replaceChildren()
+   for(const tag of ['All','0','I','II','III','IV','V','VII','VIII','XVII','Arcana','Site']){
+     if(!['VII','VIII'].includes(tag)||data.some(r=>r.tags.includes(tag)))select.add(new Option(options[tag],tag))
+   }
+   if(filter&&[...select.options].some(o=>o.value===filter))select.value=filter
    shippedMedia(data);resolvePins()
    window.releaseBadge=new Map()
    for(const row of data)for(const view of row.views)for(const version of view.versions||[])window.releaseBadge.set(version,row)
@@ -395,11 +426,11 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
  }
  function watch(v){
    if(v.label==='Circuit II + Arc Light')return '<a href="motion.html#livewire">Circuit II ↗</a> <a href="motion.html#arc-light">Arc Light ↗</a>'
-   const key={"Regalia in Motion":"regalia-motion","Harmonic Woven":"woven","Scintilla Outflow":"outflow"}[v.label]
+   const key={"Aphelion · Crystallize":"crystallize","Eclipse · Umbra":"umbra","Strength · Counterorbit":"counterorbit","Regalia in Motion":"regalia-motion","Harmonic Woven":"woven","Scintilla Outflow":"outflow"}[v.label]
    return key?'<a href="motion.html#'+key+'" style="margin:auto 6px">Watch ↗</a>':''
  }
  function preview(v){
-   return ['wide','phone'].filter(k=>v[k]).map(k=>'<button data-shot="'+v[k]+'" data-caption="'+esc(v.label)+' · '+v.kind+'">'+(k==='wide'?'Desktop':'Phone')+'</button>').join('')
+   return cardGuide.link(v.tag)+['wide','phone'].filter(k=>v[k]).map(k=>'<button data-shot="'+v[k]+'" data-caption="'+esc(v.label)+' · '+v.kind+'">'+(k==='wide'?'Desktop':'Phone')+'</button>').join('')
  }
  function render(){
    const seen=new Set()
@@ -426,6 +457,7 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
    sync()
  }
  function rows(){
+   cardGuide.select(select.value)
    const list=data.filter(r=>(select.value==='All'||r.tags.includes(select.value))&&[r.title,r.sha,...r.views.map(v=>v.label)].join(' ').toLowerCase().includes(search.value.toLowerCase().trim()))
    find('#shipCount').textContent=list.length+' successful deployments · Local time · Images shown where a release capture exists.'
    find('#shipRows').innerHTML=list.map(r=>'<div class="entryline"><div><small class="signal">'+r.tags.join(' / ')+'</small><time datetime="'+r.at+'">'+date(r.at)+'</time></div><div>'+esc(r.title)+'<div>'+r.views.map(v=>v.wide||v.phone?'<small>'+esc(v.label)+' · '+v.kind+'</small> '+preview(v):'').join(' ')+'</div></div><div>'+refs(r)+'</div></div>').join('')
@@ -437,7 +469,10 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
   box.querySelector('img').src=b.dataset.shot
   box.querySelector('img').alt=box.querySelector('span').textContent=b.dataset.caption
   box.querySelectorAll('[data-pin],[data-save]').forEach(b=>b.remove())
-  box.querySelector('span').after(pickButtons(byFile.get(b.dataset.shot)))
+  const i=byFile.get(b.dataset.shot),tag=mediaList[i]?.c
+  box.querySelector('span').after(pickButtons(i))
+  box.querySelector('span').insertAdjacentHTML('beforeend',cardGuide.link(tag))
+  cardGuide.select(tag)
   sync()
   box.showModal()
  }
