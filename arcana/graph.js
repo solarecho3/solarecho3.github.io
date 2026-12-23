@@ -4,12 +4,33 @@ const lanes=['Archive','Saved','Workflow','Screening room','Card guide','Live','
 let state,latest='',limit=24,selected=null,posting=false
 function format(s){return new Date(s.at).toTimeString().slice(0,8)}
 function desc(s){return [...new Set([s.item,s.action,s.position].filter(Boolean))].join('   ·   ')}
+// Resolve captured IDs only against known gallery items. Never fetch an event field.
+const artwork=new Map()
+function indexArt(src,preview){
+ if(!src||!preview)return
+ const name=src.split('/').pop()
+ artwork.set(name,preview)
+ artwork.set(preview.split('/').pop(),preview)
+}
+function activityArt(row,entry){
+ const key=entry?.asset?.split(',')[0]?.split('?')[0]
+ const src=artwork.get(key)||''
+ const old=row.querySelector(':scope > .logArt')
+ if(old?.getAttribute('src')===src)return
+ old?.remove()
+ if(!src)return
+ const pic=el('img','','logArt')
+ pic.alt='';pic.loading=row.id==='cursor'?'eager':'lazy';pic.decoding='async'
+ pic.onerror=()=>pic.remove()
+ pic.src=src
+ row.prepend(pic)
+}
 function current(){
  const c=state.current,d=c?Math.floor((Date.now()-c.at)/1000):0,active=c&&c.event!=='background'&&d<=8
- $('#at').textContent=state.paused?'Paused':(active?'● Now viewing':'Last view')+(c?'    /    '+c.page:'')
+ $('#at').textContent=state.paused?'Paused':(active?'● Now viewing':'Latest update')+(c?'    /    '+c.page:'')
  $('#age').textContent=c?d<60?Math.max(0,d)+'s ago':new Date(c.at).toLocaleString():''
- $('#now').textContent=c?.item||(state.paused?'Activity paused':'No current view')
- $('#meta').textContent=c?[c.position,c.over?'Over '+c.over:'',c.action].filter(Boolean).join('   ·   ')||c.route:'Return to the archive to explore.'
+ $('#now').textContent=c?.item||(state.paused?'Activity paused':'No recent update')
+ $('#meta').textContent=c?[c.position,c.over?'Over '+c.over:'',c.action].filter(Boolean).join('   ·   ')||c.page:'Return to the archive to explore.'
 }
 function mark(s){
  selected=s
@@ -19,7 +40,7 @@ function mark(s){
 const periods=[['5m',5],['15m',15],['30m',30],['1h',60],['3h',180],['6h',360],['12h',720],['Today',-1],['24h',1440],['7d',10080],['30d',43200],['All',0],['Custom',-2]]
 const spans=[1,5,10,15,30,60,120,300,600,900,1800,3600,7200,10800,21600,43200,86400,604800]
 const label=n=>n<60?n+'s':n<3600?n/60+'m':n<86400?n/3600+'h':n/86400+'d'
-const actions={Views:['view'],Clicks:['click'],Playback:['play','pause film','seek'],Plays:['play'],Pauses:['pause film'],Seeks:['seek']}
+const actions={Releases:['release'],Artifacts:['artifact'],Pages:['page']}
 const hues=[...tints,'#e795bb','#a6bbff','#e7de9d','#80cdd1','#ca987f']
 const modeButtons=[...document.querySelectorAll('[data-mode]')]
 const localTime=t=>new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,16)
@@ -122,7 +143,7 @@ function draw(){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  function add(tag,props,root=svg){let e=document.createElementNS(svg.namespaceURI,tag);for(let k in props)e.setAttribute(k,props[k]);root.append(e);return e}
  svg.setAttribute('height',h);svg.style.height=h+'px';svg.setAttribute('aria-label',summary+', earliest at left')
- if(!data.length){box.replaceChildren(el('p',state.entries.length?'No matching activity in this window.':'Your first view will appear here.'));picked=null}
+ if(!data.length){box.replaceChildren(el('p',state.entries.length?'No matching activity in this window.':'No project updates in this snapshot.'));picked=null}
  else if(path){
   box.replaceChildren(svg)
   const dataKeys=active.filter(k=>data.some(s=>series(s)===k))
@@ -220,6 +241,7 @@ function draw(){
   lane.style.color=color(series(s))
   button.append(el('span',stamp(s.at,span>86400000),'stamp'),lane,el('span',s.event,'phase'),el('span',desc(s)))
   button.title=new Date(s.at).toLocaleString();button.entry=s;button.onclick=()=>{mark(s);$('#chart').scrollIntoView({block:'center'})}
+  activityArt(button,s)
   list.append(button)
  }
  if(data.length&&path)mark(selected)
@@ -227,7 +249,7 @@ function draw(){
 }
 $('#moreLog').onclick=()=>{limit+=50;draw()}
 addEventListener('resize',()=>state&&draw())
-fetch('activity.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;current();$('#at').textContent='Last studio view';draw()})
+fetch('activity.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;current();activityArt($('#cursor'),d.current);$('#at').textContent='Latest project update';draw()})
 // Project changes from this static publication only.
 ;(()=>{
  const list=$('#inRows'),filters=['All','New','Live','Archive','Shipped','Cards','Pages']
@@ -240,20 +262,37 @@ fetch('activity.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;cur
   for(const id of ids)seen.add(id)
   try{localStorage.setItem(storageKey,JSON.stringify([...seen].slice(-4500)))}catch{}
  }
- const thumb=(s)=>/^plates\/[a-f0-9]{18}(-sm)?\.(jpg|png)$/.test(s)?s:''
+ const thumb=(s)=>/^plates\/(?:[a-f0-9]{18}(-sm)?|scene-(?:0|2|3|4|17))\.(jpg|png)$/.test(s)?s:''
  function compile(){
    const records=[]
+   const ids=new Map(sources.Archive.map(x=>[x.file,x.hash]))
+   artwork.clear()
    for(const x of sources.Archive){
-     const r={key:'a'+x.hash,at:x.time*1000,title:x.title,group:'Archive',label:x.name,note:x.state,img:thumb(x.thumb),url:'index.html?work='+x.hash+'#home'}
+     indexArt(x.file,thumb(x.thumb))
+     const r={key:'a'+x.hash,pick:x.hash,at:(x.time||1797975919)*1000,title:x.title,group:'Archive',label:x.name,note:x.state,img:thumb(x.thumb),url:'index.html?work='+x.hash+'#home'}
      records.push(r)
    }
    for(const x of sources.Shipped){
+     for(const v of x.views)for(const image of [v.wide,v.phone]){
+       indexArt(image,thumb(image))
+       const file=image?.match(/^plates\/([a-f0-9]{18})\.(?:jpg|png)$/)
+       if(file&&!ids.has(image))ids.set(image,'ship-'+file[1])
+     }
+     for(const v of x.shots||[])indexArt(v.file,thumb(v.preview))
      const r={key:'r'+x.sha,at:Date.parse(x.at),title:x.views.map(v=>v.label).join(' · ')||x.title,card:x.first?.some(t=>t!=='Arcana'&&t!=='Site'),group:'Shipped',label:x.tags.join(' + '),note:x.sha.slice(0,7)+' · '+x.title,img:thumb(x.shots?.[0]?.preview||x.views[0]?.wide),url:'index.html?release='+x.sha+'#shipped'}
+     const media=x.shots?.find(v=>v.preview===r.img)?.file||x.views.find(v=>v.wide===r.img)?.wide
+     const plate=media?.match(/^plates\/([a-f0-9]{18})\.(?:jpg|png)$/)
+     if(plate)r.pick=ids.get(media)||'ship-'+plate[1]
      records.push(r)
    }
    for(const x of sources.Live){
-     const r={key:'l'+x.version,at:x.at,title:x.title,group:'Live',label:x.thread,note:x.note,img:thumb(x.thumb),url:'index.html?post='+x.id+'#live'}
+     indexArt(x.src,thumb(x.thumb))
+     const r={key:'l'+x.version,pick:ids.get(x.src)||'live-'+x.id,at:x.at,title:x.title,group:'Live',label:x.thread,note:x.note,img:thumb(x.thumb),url:'index.html?post='+x.id+'#live'}
      records.push(r)
+   }
+   if(state){
+     activityArt($('#cursor'),state.current)
+     for(const row of document.querySelectorAll('#history button'))activityArt(row,row.entry)
    }
    records.push(...sources.Pages)
    changes=records.sort((a,b)=>b.at-a.at)
@@ -263,6 +302,32 @@ fetch('activity.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;cur
  for(const f of filters){
    const b=el('button',f);b.onclick=()=>{lane=f;take=36;list.scrollTop=0;drawList()};tabs.append(b)
  }
+ function syncPicks(){
+   const likes=gallerySaves(),pins=galleryPins()
+   updateTools(likes.length,pins.length)
+   for(const b of list.querySelectorAll('.inPicks button')){
+     const save='save' in b.dataset
+     markPick(b,save,(save?likes:pins).includes(b.dataset.save||b.dataset.pin),b.parentNode.dataset.work,true)
+   }
+ }
+ function inboxRow(row,r){
+   if(!r.pick)return row
+   const box=el('div','','inItem'),tools=el('span','','inPicks')
+   tools.dataset.work=r.title
+   for(const action of ['save','pin']){
+     const b=el('button')
+     b.type='button';b.dataset[action]=r.pick
+     b.onclick=()=>{
+       const save=action==='save'
+       if(writeIDs(save?'arcanaStars':'arcanaPins',nextIDs(save?gallerySaves():galleryPins(),r.pick)))syncPicks()
+       else $('#inInfo').textContent='Device storage unavailable'
+     }
+     tools.append(b)
+   }
+   box.append(row,tools)
+   return box
+ }
+ addEventListener('storage',e=>{if(e.key==='arcanaStars'||e.key==='arcanaPins')syncPicks()})
  function drawList(){
    const needle=$('#findIn').value.toLowerCase().trim().split(/\s+/)
    const fresh=x=>x.key&&!seen.has(x.key)
@@ -272,7 +337,7 @@ fetch('activity.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;cur
    $('#inInfo').textContent=all.length.toLocaleString()+' updates'+(unavailable.size?' · Reconnecting to '+[...unavailable].join(', '):'')
    $('#inMore').hidden=all.length<=take
    $('#inRead').disabled=!shown.some(fresh)
-   const prior=list.scrollTop,focused=document.activeElement.closest('#inRows a')?.href
+   const prior=list.scrollTop,focused=document.activeElement.closest('#inRows a')?.href, focusedKey=document.activeElement.closest('#inRows .inPicks button')?.dataset
    const fragment=document.createDocumentFragment()
    for(const r of shown){
      const row=el('a','',r.group.toLowerCase().split(' ')[0]+(fresh(r)?' fresh':''))
@@ -282,14 +347,16 @@ fetch('activity.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;cur
      if(r.note)name.append(el('small',r.note))
      const mark=el('span',r.group==='Pages'?'↗':'·','sign')
      let art=mark
-     if(r.img){art=el('img');art.alt='';art.loading='lazy';art.onerror=()=>art.replaceWith(mark);art.src=r.img}
+     if(r.img){art=el('img','','logArt');art.alt='';art.loading='lazy';art.onerror=()=>art.replaceWith(mark);art.src=r.img}
      row.append(el('i'),art,el('small',(r.card?'New card':r.group)+(r.label?' / '+r.label:''),'lane'),name,time)
      row.addEventListener('click',()=>{if(r.key){remember([r.key]);row.classList.remove('fresh')}})
-     fragment.append(row)
+     fragment.append(inboxRow(row,r))
    }
    if(!shown.length)fragment.append(el('p',lane==='New'?'No new proofs, milestones or releases.':'No matching updates.'))
    list.replaceChildren(fragment);list.scrollTop=prior
-   if(focused)[...list.children].find(a=>a.href===focused)?.focus({preventScroll:true})
+   syncPicks()
+   if(focusedKey)[...list.querySelectorAll('.inPicks button')].find(b=>focusedKey.save?b.dataset.save===focusedKey.save:b.dataset.pin===focusedKey.pin)?.focus({preventScroll:true})
+   if(focused)[...list.querySelectorAll('a')].find(a=>a.href===focused)?.focus({preventScroll:true})
  }
  $('#inRead').onclick=()=>{remember(shown.map(x=>x.key).filter(Boolean));drawList()}
  $('#inMore').onclick=()=>{take+=48;drawList()}
@@ -297,7 +364,7 @@ fetch('activity.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;cur
  let refreshAt=0
 
  // Track individual page revisions instead of treating each Pages rebuild as a change to every file.
- const pages=[["Archive", "index.html#home", "index.html"], ["Card Guide", "motion.html#0", "guide-art.js"], ["Screening Room", "motion.html#screening", "motion.html"], ["Workflow", "workflow.html", "workflow.html"], ["Activity", "activity.html#inbox", "activity.html"], ["Arcana navigation and music", "index.html#home", "studio.js"]]
+ const pages=[["Archive", "index.html#home", "index.html"], ["Card Guide", "motion.html#0", "guide-art.js"], ["Screening Room", "motion.html#screening", "motion.html"], ["Workflow", "workflow.html", "workflow.html"], ["Activity", "activity.html#inbox", "activity.html"], ["Arcana navigation", "index.html#home", "studio.js"]]
  const revisions={"index.html": 1797995072000, "guide-art.js": 1797993332000, "motion.html": 1797994061000, "workflow.html": 1797994061000, "activity.html": 1797995072000, "studio.js": 1797994061000}
  sources.Pages=pages.map(([title,url,file])=>({key:'p'+file+revisions[file],at:revisions[file],title,url,group:'Pages',note:'Page revision'}))
  async function update(){
@@ -313,7 +380,7 @@ fetch('activity.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;cur
      if(unavailable.delete(name)||JSON.stringify(arr)!==JSON.stringify(sources[name])){sources[name]=arr;changed=true}
     }catch{changed=changed||!unavailable.has(name);unavailable.add(name)}
   }
-  await Promise.all([collect('Live','updates.json?v=index25',JSON.parse),
+  await Promise.all([collect('Live','updates.json?v=studio26',JSON.parse),
    collect('Archive','milestones.js',s=>JSON.parse(s.slice(s.indexOf('=')+1).trim().replace(/;$/,''))),
    collect('Shipped','index.html',s=>JSON.parse(s.split('<script id="releases" type="application/json">')[1].split('</script>')[0]))
   ])
@@ -322,7 +389,7 @@ fetch('activity.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;cur
   if(changed)compile()
 
  }
- addEventListener('storage',e=>{if(e.key===storageKey){seen=read();drawList()}})
+ addEventListener('storage',e=>{if(e.key==='arcanaPins'||e.key==='arcanaStars')syncPicks();if(e.key===storageKey){seen=read();drawList()}})
  addEventListener('pageshow',()=>{seen=read();drawList();update()})
  document.addEventListener('visibilitychange',update)
  update();setInterval(update,30000)

@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Activity · Arcana</title><link rel=icon href=icon.svg><link rel=stylesheet href="style.css?v=index25"><style>
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Activity · Arcana</title><link rel=icon href=icon.svg><link rel=stylesheet href="style.css?v=studio26"><style>
 main{max-width:1440px;margin:auto;padding:clamp(24px,4vw,62px) var(--space) 72px}
 h1{font:normal clamp(36px,4vw,57px) var(--hh);margin:0}h2{font:normal clamp(22px,3vw,36px)/1.18 var(--hh);margin:12px 0;overflow-wrap:anywhere}
 h3{font:normal 22px var(--hh);margin:0}small,#age,.stamp,.phase{font:12px var(--hh);letter-spacing:.06em;text-transform:uppercase;color:#aab1bc}
@@ -69,6 +69,91 @@ main h3{font-weight:500;line-height:1.3}
  #inRows strong{grid-row:2;grid-column:3/-1;font-size:14px}
  #inRows time,#inRows small{font-size:11px}
 }
+/* Activity artwork */
+#cursor,#inRows a,#history button{isolation:isolate;position:relative}
+#inRows a{grid-template-columns:6px minmax(130px,18%) minmax(0,1fr) auto;gap:16px;min-height:63px;padding:10px 14px}
+#inRows a:has(img){min-height:96px}
+#inRows .sign{display:none}
+#inRows a img.logArt,#cursor .logArt,#history .logArt{
+ display:block;position:absolute;inset:0;grid-area:auto;z-index:-2;width:100%;height:100%;
+ object-fit:cover;object-position:50% 48%;pointer-events:none;background:#080c12;
+}
+#cursor:has(img)::before,#inRows a:has(img)::before,#history button:has(img)::before{
+ content:"";position:absolute;z-index:-1;pointer-events:none;inset:0;
+ background:linear-gradient(90deg,#02060be8,#030710cb 37%,#0307104d 74%,#030710cf);
+}
+#cursor:has(img){padding:28px 20px;min-height:186px;display:flex;flex-direction:column;justify-content:center}
+#cursor:has(img) #now{max-width:72%}
+#inRows a:has(img) strong,#cursor:has(img) #now{color:#fff}
+#inRows a:has(img) strong small,#inRows a:has(img) time,#cursor:has(img) #meta{color:#d8e3ef}
+#inRows a:has(img),#history button:has(img),#cursor:has(img){text-shadow:0 1px 5px #000,0 1px 13px #000}
+#history button:has(img){min-height:75px}
+#history button{padding-inline:14px}
+#history button.sel,#history button:hover,#inRows a:focus-visible,#inRows a:hover{box-shadow:inset 2px 0 var(--accent)}
+#history button:has(img)::before{background:linear-gradient(90deg,#030810e8,#030810bd 60%,#03081066)}
+#inRows a:has(img):is(:hover,:focus-visible)::before{background:linear-gradient(90deg,#030810e0,#03081099 41%,#03081036 74%,#030810be)}
+@media(max-width:670px){
+ #inRows a{grid-template-columns:6px 1fr auto;gap:7px 10px;padding:12px 8px}
+ #inRows a:has(img){min-height:112px}
+ #inRows strong{grid-row:2;grid-column:2/-1}
+ #inRows a:has(img)::before,#history button:has(img)::before,#cursor:has(img)::before{
+   background:linear-gradient(0deg,#02070af2,#0206109e 59%,#03081098);
+ }
+ #cursor:has(img){padding:16px;min-height:166px}
+ #cursor:has(img) #now{max-width:100%}
+ #history button{padding-inline:8px}
+}
+
+#inRows .inItem{position:relative}
+#inRows .inPicks{display:flex;position:absolute;right:10px;bottom:10px;background:#050b10ed;border:1px solid #43515c}
+#inRows .inPicks button{font-size:17px;min-height:38px;width:40px;line-height:1;color:#eaf3fe;border:0;padding:0}
+#inRows .inPicks button+button{border-left:1px solid #43515c}
+#inRows .inPicks button[aria-pressed=true]{color:var(--accent)}
+#inRows .inPicks button[data-save][aria-pressed=true]{color:#ffa8b3}
+#inRows .inItem a time{min-width:117px;align-self:start;text-align:right;margin-top:4px}
+#inRows .inItem a{min-height:95px}
+@media(max-width:670px){
+ #inRows .inItem strong{padding-right:82px;min-height:53px}
+ #inRows .inPicks{right:5px;bottom:10px}
+ #inRows .inItem a time{min-width:auto;margin-top:0}
+}
+/* Inbox images occupy the status column. */
+#inRows{--lane-width:clamp(180px,23%,288px)}
+#inRows a{
+ grid-template-columns:var(--lane-width) minmax(0,1fr) 154px;
+ grid-template-rows:auto;gap:0;padding:0;min-height:58px;position:relative;
+}
+#inRows a:has(img),#inRows .inItem a{min-height:102px}
+#inRows a:has(img)::before,#inRows a:has(img):is(:hover,:focus-visible)::before{
+ width:var(--lane-width);background:linear-gradient(0deg,#02060bed,#02060b79 42%,#02060b12 86%);
+}
+#inRows a img.logArt{width:var(--lane-width);object-fit:cover;object-position:center}
+#inRows a>i{position:absolute;left:10px;bottom:17px;grid-area:auto}
+#inRows a>.lane{
+ grid-area:1/1/2/2;align-self:end;padding:31px 8px 12px 24px;font-size:12px;
+ font-weight:500;text-shadow:0 1px 6px #010307,0 1px 4px #010307;
+}
+#inRows a:not(:has(img))>.lane{padding-top:12px}
+#inRows a>strong,#inRows .inItem strong{
+ grid-area:1/2/2/3;min-height:0;padding:14px 18px;line-height:1.3;
+}
+#inRows a>time,#inRows .inItem a time{
+ grid-area:1/3/2/4;min-width:0;padding:12px 12px 8px 0;margin:0;text-align:right;
+}
+#inRows .inItem a time{align-self:start}
+#inRows .inPicks{right:11px}
+#inRows a:has(img) strong small,#inRows a:has(img) time{color:#a6b6c6}
+@media(max-width:670px){
+ #inRows{--lane-width:clamp(98px,33%,176px)}
+ #inRows a{grid-template-columns:var(--lane-width) minmax(0,1fr);grid-template-rows:auto 1fr}
+ #inRows a:has(img),#inRows .inItem a{min-height:118px}
+ #inRows a>.lane{grid-area:1/1/3/2;font-size:11px;padding:26px 6px 10px 15px}
+ #inRows a>i{left:4px;bottom:14px;width:5px;height:5px}
+ #inRows a>time,#inRows .inItem a time{grid-area:1/2/2/3;text-align:left;padding:10px 8px 0 11px}
+ #inRows a>strong,#inRows .inItem strong{grid-area:2/2/3/3;align-self:start;padding:5px 9px 12px 11px}
+ #inRows .inItem strong{padding-bottom:56px}
+ #inRows .inPicks{right:6px;bottom:7px}
+}
 </style></head>
 <body><header><a class="brand" href="/"><img width=38 height=38 src=icon.svg alt="">HYPERHUMAN</a><nav></nav></header>
 <main><div class=bar><h1>Activity</h1></div>
@@ -79,15 +164,15 @@ main h3{font-weight:500;line-height:1.3}
  <div id="inRows" role="region" aria-label="Project updates"></div>
  <button id="inMore" hidden>Show earlier ↓</button>
 </section>
-<section id=cursor><div class=bar><small id=at>Last view</small><span id=age></span></div><h2 id=now>Waiting for a view</h2><div id=meta>Visit a study to start a trail.</div></section>
+<section id=cursor><div class=bar><small id=at>Latest project update</small><span id=age></span></div><h2 id=now>Loading project history</h2><div id=meta></div></section>
 <section id=times>
-<div class=bar><h3>Viewing history</h3><div id=modes><button data-mode="bars">Volume</button><button data-mode="line">Trends</button><button data-mode="sum">Cumulative</button><button data-mode="path">Path</button></div></div>
+<div class=bar><h3>Project history</h3><div id=modes><button data-mode="bars">Volume</button><button data-mode="line">Trends</button><button data-mode="sum">Cumulative</button><button data-mode="path">Path</button></div></div>
 <div id=periods aria-label="Time window"></div>
 <div id=dates hidden><label>From <input type=datetime-local id=from></label><label>Until <input type=datetime-local id=until></label><button id=apply>Apply</button><span role=status id=warning></span></div>
 <div class="bar setup">
 <div class=filters>
 <label>Group by<select id=group><option value=page>Section</option><option value=card>Card</option><option value=event>Action</option><option value=total>Total</option></select></label>
-<label>Events<select id=kind><option value="">All events</option><option>Views</option><option>Clicks</option><option>Playback</option><option>Plays</option><option>Pauses</option><option>Seeks</option></select></label>
+<label>Events<select id=kind><option value="">All events</option><option>Releases</option><option>Artifacts</option><option>Pages</option></select></label>
 <label id=binLabel>Interval<select id=bin></select></label>
 <label id=pathLabel hidden>Events shown<select id=range></select></label>
 </div>
@@ -96,6 +181,6 @@ main h3{font-weight:500;line-height:1.3}
 <div id=chart></div><div class=bar><div id=readout role=status></div><button id=clearPick hidden>Show whole window ×</button></div>
 </section>
 <div class=bar><h3>Recent activity</h3><input type=search id=filter placeholder="Filter by work or action" aria-label="Filter by work or action"></div><div id=history></div><button hidden id=moreLog>Show earlier events ↓</button>
-<p>Tap a time interval to see its events below. Select it again to return to the full window. Use the legend to isolate a series. Path spaces events equally in order, with larger dots for views. All times are local. This page stays out of the trail.</p>
-<p>Studio activity includes review and testing. Windows end at the last recorded event. Times are rounded to the second. Visitors are not recorded.</p></main>
-<script src="studio.js?v=index25"></script><script src="graph.js?v=index25"></script></body></html>
+<p>Tap a time interval to see its events below. Select it again to return to the full window. Use the legend to isolate a series. Path spaces events equally in order, with one point per event. All times are local. This page stays out of the trail.</p>
+<p>This snapshot shows project updates. Windows end at the last recorded event. Times are rounded to the second. Visitors are not recorded.</p></main>
+<script src="studio.js?v=studio26"></script><script src="graph.js?v=studio26"></script></body></html>

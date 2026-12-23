@@ -46,7 +46,7 @@ function updateTools(n,m){
  a.title='Saved works'
  a.setAttribute('aria-label','Saved works · '+n)
  q('#count').textContent=n
- if(q('#compareLink'))q('#compareLink span').textContent=m+'/2'
+ if(q('#compareLink'))q('#compareLink span').textContent=m
 }
 window.updateTools=updateTools
 const responsive=document.createElement('style')
@@ -105,7 +105,7 @@ document.head.append(responsive)
 nav.setAttribute('aria-label','Arcana workspace')
 window.arcanaPicks=Object.freeze(["f4816c15f7e28128ec","2cf27a454cce3268f5","cc2faa5fa46fd50254","f8d767376b087cc1e6","9c35075e9ac4a11861","afb2c155a78a33b51c","ee9c4fa577a3c41c14","06ebacb01286547825","aca9be5227fc534159","a3847ab06f8fa28855","b8c1f74b78c739a844","2be5a70736acbfab5e","a42bf5c7878703f245","5ad5f95c2cdaa6d67a","67e7ed1a48be701aae","f2bce6e7bf331c13ea"])
 // Only identifiers are persisted. Artwork and captions come from the current catalogs.
-const validID=x=>typeof x==='string'&&/^(?:[0-9a-f]{18}|[0-9a-f]{64}|live-[0-9a-f]{18,64}|ship-[0-9a-f]{18}|guide-[0-9a-f]{18}|room-jet)$/.test(x)
+const validID=x=>typeof x==='string'&&/^(?:[0-9a-f]{18}|[0-9a-f]{64}|live-[0-9a-f]{18,64}|ship-[0-9a-f]{18}|guide-[0-9a-f]{18}|room-jet|scene-(?:0|II|III|IV|XVII))$/.test(x)
 const ids=(key,fallback)=>{
  try {
    const list=JSON.parse(localStorage.getItem(key))
@@ -114,7 +114,7 @@ const ids=(key,fallback)=>{
  return fallback.slice()
 }
 window.gallerySaves=()=>ids('arcanaStars',arcanaPicks)
-window.galleryPins=()=>ids('arcanaPins',[]).slice(-2)
+window.galleryPins=()=>ids('arcanaPins',[])
 window.writeIDs=(key,list)=>{
  try{localStorage.setItem(key,JSON.stringify(list.filter(validID)));return true}catch{return false}
 }
@@ -148,10 +148,9 @@ if(!gallery){
      b.onclick=()=>{
        const save=action==='save'
        const list=nextIDs(save?gallerySaves():galleryPins(),w.hash)
-       const ok=writeIDs(save?'arcanaStars':'arcanaPins',save?list:list.slice(-2))
+       const ok=writeIDs(save?'arcanaStars':'arcanaPins',list)
        if(!ok){b.textContent='Storage unavailable';return}
        update()
-       if(!save&&list.length>=2)location.href=home+'index.html#compare'
      }
      tools.append(b)
    }
@@ -185,143 +184,4 @@ if(studio){
   }
  }
 }
-})()
-// Arcana listening dock. Only files explicitly chosen in this tab are decoded here.
-;(()=>{
- const tracks=[
-    {title:"Seven Forty Seven",artist:"Boards of Canada",url:"https://soundcloud.com/boardsofcanada/seven-forty-seven"},
-    {title:"Hurricane",artist:"Mitch Murder",url:"https://soundcloud.com/synthwavu/mitch-murder-hurricane"},
-    {"title":"The Middle of Her Nebula","artist":"VincentRemember","url":"https://soundcloud.com/vincent-remember/the-middle-of-her-nebula"},
-    {"title":"Uprising","artist":"Uppermost","url":"https://soundcloud.com/uppermost/uprising"},
-    {"title":"Derezzed (The Glitch Mob Remix)","artist":"Daft Punk","url":"https://soundcloud.com/sound-crasher67/daft-punk-derezzed-the-glitch-mob-remix"},
-    {"title":"AEON (Magnatron III)","artist":"Power Glove & PYLOT","url":"https://soundcloud.com/nrwrecords/power-glove-pylot-aeon"},
-    {"title":"Miami","artist":"Jasper Byrne","url":"https://soundcloud.com/devolverdigital/jasper-byrne-miami"},
-    {"title":"Navigator (Techno Viking)","artist":"Can-D-Music","url":"https://soundcloud.com/ricardo-hiroki-1/can-d-music-navigator-aka-techno-viking"},
-    {title:"Murder Was the Bass",artist:"DK8",url:"https://soundcloud.com/user-856934841/dk8-murder-was-the-bass"},
-    {title:"Untold (Original Mix)",artist:"Keith Carnal",url:"https://soundcloud.com/keithcarnal/keith-carnal-untold-original-mix-16bit-m1-conorglowcast-kopie"},
-    {title:"Protocol",artist:"Macroblank",url:"https://soundcloud.com/vaporwavearchive/macroblank-protocol-1"},
-    {title:"A New Morning",artist:"Eirik Suhrke",url:"https://soundcloud.com/devolverdigital/eirik-suhrke-a-new-morning-1",external:true}
-  ]
- const dock=document.createElement('div')
- dock.id='studioAudio'
- dock.innerHTML=`<button type="button" class="eq" aria-controls="soundPanel" aria-expanded="false">
-   <svg width="27" height="20" viewBox="0 0 27 20" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M1 7v6m4-10v14m4-12v10m4-14v18m4-12v6m4-10v14m4-11v8"/></svg>Music</button>
- <section id="soundPanel" aria-label="Music player" hidden>
-  <div class="soundRow"><div class="trackName" aria-live="polite" aria-atomic="true"><span></span><small></small></div>
-  <button type="button" class="hide" aria-label="Close player">×</button></div>
-  <div class="transport">
-   <button type="button" class="back" aria-label="Previous track">◀</button>
-   <button type="button" class="listen"><span class="action">▶ Play</span><span class="external">on SoundCloud ↗</span></button>
-   <button type="button" class="ahead" aria-label="Next track">▶</button>
-  </div>
-  <audio controls preload="none" hidden></audio>
-  <div class="cueList" role="group" aria-label="Choose a track"></div>
-  <div class="soundLinks"><span class="total"></span><button type="button" class="files">Open audio files</button><input type="file" accept="audio/*" multiple hidden></div>
-  <a hidden target="_blank" rel="noopener noreferrer">Open track on SoundCloud</a>
- </section>`
- const css=document.createElement('style')
- css.textContent=`
- html:has(#studioAudio){scroll-padding-bottom:calc(78px + env(safe-area-inset-bottom))}
- body:has(> #studioAudio)::after{content:"";display:block;height:calc(68px + env(safe-area-inset-bottom));pointer-events:none}
- #studioAudio{--r:max(14px,env(safe-area-inset-right));--b:calc(14px + env(safe-area-inset-bottom));position:fixed;right:var(--r);bottom:var(--b);z-index:120;font:13px/1.3 var(--hh,monospace);letter-spacing:0;color:#b5ddec;text-transform:none}
- #studioAudio [hidden]{display:none!important}
- #studioAudio button{box-sizing:border-box;font:inherit;color:inherit;background:none;letter-spacing:0;padding:0;margin:0;border:0;white-space:nowrap;text-transform:none;cursor:pointer;touch-action:manipulation;min-height:44px}
- #studioAudio button:disabled{opacity:.35;cursor:default}
- #studioAudio button:focus-visible{outline:2px solid #f7d191;outline-offset:-3px}
- #studioAudio .eq{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 15px;height:44px;border:1px solid #477087;background:#09121af7;box-shadow:0 4px 18px #0009;color:#c3e8f5;letter-spacing:.08em;text-transform:uppercase}
- #studioAudio .eq svg{display:block;width:27px;height:20px;color:#e7bf84}
- #studioAudio button:not(:disabled):hover,#studioAudio .eq[aria-expanded=true],#studioAudio .eq.on{color:#f5cf8c;background:#15222c;border-color:#b3915e}
- #studioAudio #soundPanel{
-   position:absolute;right:0;bottom:52px;box-sizing:border-box;display:flex;flex-direction:column;
-   width:min(386px,calc(100vw - var(--r) - max(14px,env(safe-area-inset-left))));
-   max-height:calc(100vh - var(--b) - 65px - env(safe-area-inset-top));
-   max-height:calc(100dvh - var(--b) - 65px - env(safe-area-inset-top));
-   padding:0;margin:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
-   background:#080e14fa;border:1px solid #486377;box-shadow:0 10px 45px #000c
- }
- @keyframes arcanaMusicIn{from{transform:translateX(44px);opacity:0}to{transform:translateX(0);opacity:1}}
- @media(prefers-reduced-motion:no-preference){#studioAudio #soundPanel{animation:arcanaMusicIn .23s cubic-bezier(.2,.8,.2,1)}}
- #studioAudio :is(.transport,.soundRow,.soundLinks){display:flex;align-items:center;justify-content:space-between;flex:none}
- #studioAudio .soundRow{padding:9px 3px 5px 14px}
- #studioAudio .trackName{min-width:0;font-size:16px;color:#e3edf1}
- #studioAudio .trackName>*{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
- #studioAudio .trackName small{font:12px var(--hh,monospace);color:#b29ac2;letter-spacing:0;margin:4px 0 0;text-transform:none}
- #studioAudio .hide{flex:none;width:44px;font-size:23px}
- #studioAudio .transport{border-block:1px solid #2a4151}
- #studioAudio :is(.ahead,.back){width:47px;flex:none}
- #studioAudio .listen{display:flex;align-items:center;justify-content:center;gap:8px;flex:1;background:#14262e;color:#f1cc93;border-inline:1px solid #344f61}
- #studioAudio .action{font-size:16px}
- #studioAudio .external{font-size:12px;color:#c3e8f5}
- #studioAudio .cueList{min-height:44px;overflow:auto;max-height:min(352px,46dvh);scrollbar-color:#395262 transparent;scrollbar-width:thin;overscroll-behavior:contain}
- #studioAudio .cueList button{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(0,33%);align-items:center;gap:6px;width:100%;border-bottom:1px solid #182635;padding:0 12px;text-align:left;font-size:12px}
- #studioAudio .cueList span{overflow:hidden;text-overflow:ellipsis}
- #studioAudio .cueList span:first-child{color:#7d99a8}
- #studioAudio .cueList span:last-child{color:#b2a5bb;text-align:right}
- #studioAudio .cueList button[aria-current=true]{background:#10202c;color:#efca92;box-shadow:inset 2px 0 #e5b879}
- #studioAudio .soundLinks{padding:0 12px;color:#afc6d0;font-size:12px;border-top:1px solid #263743}
- #studioAudio .files{color:#f0ca92}
- #studioAudio audio{display:block;flex:none;width:100%;height:42px;color-scheme:dark}
- @media(max-height:390px){#studioAudio{--b:calc(7px + env(safe-area-inset-bottom))}#studioAudio .soundRow{padding-block:2px}#studioAudio #soundPanel{bottom:48px}}
- `
- document.head.append(css)
- document.body.append(dock)
- const q=s=>dock.querySelector(s),btn=q('.eq'),panel=q('section'),queue=q('.cueList'),audio=q('audio'),file=q('input'),link=q('a'),op=q('.listen')
- let index=0
- function reveal(){
-   const b=queue.children[index]
-   queue.scrollTop=Math.max(0,b.offsetTop-queue.offsetTop-(queue.clientHeight-b.offsetHeight)/2)
- }
- function setOpen(on,restore=false){
-   panel.hidden=!on
-   btn.setAttribute('aria-expanded',String(on))
-   if(on){panel.scrollTop=0;reveal();op.focus({preventScroll:true})}
-   else if(restore)btn.focus({preventScroll:true})
- }
- btn.onclick=()=>setOpen(panel.hidden)
- q('.hide').onclick=()=>setOpen(false,true)
- window.addEventListener('keydown',e=>{
-   if(panel.hidden||e.key!=='Escape')return
-   e.preventDefault();e.stopPropagation();setOpen(false,true)
- },true)
- const outside=e=>{if(!panel.hidden&&!dock.contains(e.target))setOpen(false)}
- document.addEventListener('pointerdown',outside,true)
- document.addEventListener('focusin',outside,true)
- window.addEventListener('hashchange',()=>setOpen(false))
- window.addEventListener('resize',()=>{if(!panel.hidden)reveal()})
- function paint(){
-   const t=tracks[index],local=!!t.file
-   q('.trackName span').textContent=t.title;q('.trackName small').textContent=t.artist
-   if(t.url)link.href=t.url;else link.removeAttribute('href')
-   q('.back').disabled=!index;q('.ahead').disabled=index===tracks.length-1
-   q('.action').textContent=local&&!audio.paused?'Ⅱ Pause':'▶ Play'
-   q('.external').hidden=local
-   q('.total').textContent=(index+1)+' / '+tracks.length
-   op.setAttribute('aria-label',local?(audio.paused?'Play audio':'Pause audio'):'Play on SoundCloud (opens in a new tab)')
-   btn.classList.toggle('on',!audio.paused)
-   Array.from(queue.children).forEach((b,i)=>b.setAttribute('aria-current',String(i===index)))
- }
- function choose(n,play=false){
-   if(!tracks[n])return
-   audio.pause();audio.removeAttribute('src');audio.load()
-   index=n;const t=tracks[n]
-   audio.hidden=!t.file
-   if(t.file)audio.src=t.file
-   paint();reveal()
-   if(play&&t.file)audio.play().catch(()=>paint())
- }
- function append(t,i){
-   const b=document.createElement('button')
-   for(const text of [String(i+1).padStart(2,'0'),t.title,t.artist]){let x=document.createElement('span');x.textContent=text;b.append(x)}
-   b.title=t.title+' · '+t.artist
-   if(t.file)b.setAttribute('aria-label','Local audio '+(i+1))
-   b.onclick=()=>choose(i,!!t.file);queue.append(b)
- }
- tracks.forEach(append)
- op.onclick=()=>{if(!tracks[index].file){link.click();return}if(audio.paused)audio.play().catch(()=>paint());else audio.pause()}
- audio.onpause=audio.onplay=paint
- audio.onended=()=>{if(tracks[index+1]?.file)choose(index+1,true);else paint()}
- q('.back').onclick=()=>choose(index-1,!audio.paused);q('.ahead').onclick=()=>choose(index+1,!audio.paused)
- q('.files').onclick=()=>file.click()
- file.onchange=()=>{const n=tracks.length;for(const a of file.files){const t={title:a.name,artist:'Local audio',file:URL.createObjectURL(a)};append(t,tracks.length);tracks.push(t)}file.value='';choose(n)}
- paint()
 })()

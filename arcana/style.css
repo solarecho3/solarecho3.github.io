@@ -155,52 +155,6 @@ dialog .buttons :is([data-save],[data-pin]){min-height:38px;min-width:38px}
 #threads .topic:not([data-section="0"]){color:#cdb487}
 #incomingGrid .laneLabel{grid-column:1/-1;border-top:1px solid var(--stroke);padding-top:18px;color:var(--accent);font:15px var(--hh)}
 @media(max-width:950px){#threads .topic[data-section="0"]+.topic[data-section="1"]{margin:0 0 0 10px;border-top:0;border-left:1px solid var(--accent);padding-left:12px}}
-
-/* Shipped · navigation belongs to the heading, proof actions to a shared rail. */
-#shipments .shipgrid article{display:grid;grid-template-rows:auto 1fr auto auto}
-#shipments .releaseInfo{min-width:0;padding-top:11px}
-#shipments .releaseTitle,#shipments .releaseNote{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
-#shipments .releaseTitle h3{margin:0;line-height:1.25}
-#shipments .releaseTitle :is(a,.cardGuide),#shipments .releaseNote a{
- margin:0;padding:6px 0;white-space:nowrap;font:13px var(--hh);color:var(--accent)
-}
-#shipments .releaseNote{align-items:baseline;justify-content:flex-start;line-height:1.4}
-#shipments .releaseNote .signal{margin-right:auto}
-#shipments .releaseView{margin-top:12px;max-width:410px}
-#shipments .releaseView .releaseTitle{flex-wrap:nowrap}
-#shipments .releaseView small{min-width:0;overflow-wrap:anywhere}
-#shipments .proofStrip{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
- margin:14px 0 0;container-type:inline-size
-}
-#shipments .releaseView .proofStrip{margin-top:4px}
-#shipments .proofStrip .proofChoice{
- display:grid;grid-template-columns:minmax(0,1fr) 42px 42px;
- margin:0;border-block:1px solid #363b42;align-items:stretch;min-width:0
-}
-#shipments .proofStrip .proofChoice:only-child:has([data-viewport="phone"]){grid-column:2}
-#shipments .proofStrip .proofChoice button:not(.capture){
- display:grid;place-items:center;position:relative;height:44px;min-width:0;
- padding:0;margin:0;border:0;border-radius:0;color:#d2d7dd;background:#ffffff03
-}
-#shipments .proofStrip .proofChoice button[data-shot]{font:500 13px var(--hh);letter-spacing:.035em;text-transform:uppercase}
-#shipments .proofStrip .proofChoice button[data-pin]{font:20px/1 var(--hh)}
-#shipments .proofStrip .proofChoice button+button:before{
- content:"";position:absolute;left:0;top:calc(50% - 8px);height:16px;width:1px;background:#363b42
-}
-#shipments .proofStrip .proofChoice button:is(:hover,:focus-visible,[aria-pressed=true]){
- color:#f5d8a9;background:#ffffff09;box-shadow:inset 0 -2px var(--accent)
-}
-#shipments .proofStrip .proofChoice button[data-save][aria-pressed=true]{color:#ff9f9c;box-shadow:inset 0 -2px}
-#shipments .proofStrip .proofChoice button:focus-visible{outline:1px solid #a9ddea;outline-offset:-3px}
-@container(max-width:320px){
- #shipments .proofStrip .proofChoice{grid-template-columns:minmax(0,1fr) 38px 38px}
- #shipments .proofStrip .proofChoice button[data-shot]{font-size:12px;letter-spacing:0}
-}
-@container(max-width:275px){
- #shipments .proofStrip .proofChoice{grid-column:1/-1}
-}
-
 /* Archive index rail */
 #filters{
  gap:0;overflow-x:auto;overflow-y:hidden;padding:0;
@@ -256,3 +210,120 @@ header .archiveTools #compareLink,body header .archiveTools #compare{border-radi
  scroll-padding-inline:18px;
 }
 @media(pointer:coarse){.railBox>button{width:44px}}
+
+/* Shipped · navigation belongs to the heading, proof actions to a shared rail. */
+#shipments .shipgrid article{display:grid;grid-template-rows:auto 1fr auto auto}
+#shipments .releaseInfo{min-width:0;padding-top:11px}
+#shipments .releaseTitle,#shipments .releaseNote{display:flex;align-items:center;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+#shipments .releaseTitle h3{margin:0;line-height:1.25}
+#shipments .releaseTitle :is(a,.cardGuide),#shipments .releaseNote a{
+ margin:0;padding:6px 0;white-space:nowrap;font:13px var(--hh);color:var(--accent)
+}
+#shipments .releaseNote{align-items:baseline;justify-content:flex-start;line-height:1.4}
+#shipments .releaseNote .signal{margin-right:auto}
+#shipments .releaseView{margin-top:12px;max-width:410px}
+#shipments .releaseView .releaseTitle{flex-wrap:nowrap}
+#shipments .releaseView small{min-width:0;overflow-wrap:anywhere}
+#shipments .proofStrip{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+ margin:14px 0 0;container-type:inline-size
+}
+#shipments .releaseView .proofStrip{margin-top:4px}
+#shipments .proofStrip .proofChoice{
+ display:grid;grid-template-columns:minmax(0,1fr) 42px 42px;
+ margin:0;border-block:1px solid #363b42;align-items:stretch;min-width:0
+}
+#shipments .proofStrip .proofChoice:only-child:has([data-viewport="phone"]){grid-column:2}
+#shipments .proofStrip .proofChoice button:not(.capture){
+ display:grid;place-items:center;position:relative;height:44px;min-width:0;
+ padding:0;margin:0;border:0;border-radius:0;color:#d2d7dd;background:#ffffff03
+}
+#shipments .proofStrip .proofChoice button[data-shot]{font:500 13px var(--hh);letter-spacing:.035em;text-transform:uppercase}
+#shipments .proofStrip .proofChoice button[data-pin]{font:20px/1 var(--hh)}
+#shipments .proofStrip .proofChoice button+button:before{
+ content:"";position:absolute;left:0;top:calc(50% - 8px);height:16px;width:1px;background:#363b42
+}
+#shipments .proofStrip .proofChoice button:is(:hover,:focus-visible,[aria-pressed=true]){
+ color:#f5d8a9;background:#ffffff09;box-shadow:inset 0 -2px var(--accent)
+}
+#shipments .proofStrip .proofChoice button[data-save][aria-pressed=true]{color:#ff9f9c;box-shadow:inset 0 -2px}
+#shipments .proofStrip .proofChoice button:focus-visible{outline:1px solid #a9ddea;outline-offset:-3px}
+@container(max-width:320px){
+ #shipments .proofStrip .proofChoice{grid-template-columns:minmax(0,1fr) 38px 38px}
+ #shipments .proofStrip .proofChoice button[data-shot]{font-size:12px;letter-spacing:0}
+}
+@container(max-width:275px){
+ #shipments .proofStrip .proofChoice{grid-column:1/-1}
+}
+
+/* Edge-to-edge archive artwork */
+#hero>img{inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;mask-image:none;opacity:1}
+#hero:before{
+ pointer-events:none;
+ background:linear-gradient(90deg,#02060ae3,#02060a9e 25%,#02060a15 51%,transparent 70%),
+ linear-gradient(0deg,#02060a88,transparent 22%);
+}
+#hero .story,#hero .ctrl{text-shadow:0 1px 6px #000,0 1px 18px #000c}
+#hero .story :is(button,a){pointer-events:auto}
+#hero .story p{color:#d5dae1}
+#hero .story h2{max-width:100%}
+#results:not(.assets) article:has(.art img){
+ display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;
+ position:relative;isolation:isolate;min-height:236px;
+ padding:0 clamp(14px,1.3vw,24px) 14px;background:#05090c;
+}
+#results:not(.assets) article:has(.art img)::before{
+ content:"";display:block;width:100%;aspect-ratio:2.18;min-height:130px;pointer-events:none;
+}
+#results:not(.assets) .art:has(img){
+ position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;z-index:-1;
+}
+#results:not(.assets) .art:has(img)::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(0deg,#03070bed 0%,#03070bbb 64px,#03070b40 120px,transparent 168px);
+ box-shadow:inset 0 0 0 1px #b1c5dd29;
+}
+#results:not(.assets) .art img{object-fit:cover;object-position:50% 47%}
+#results:not(.assets) .badge{inset:10px auto auto 10px;z-index:1}
+#results:not(.assets) article:has(.art img) .meta{
+ margin:0 0 5px;color:#d1d7df;line-height:1.5;letter-spacing:.55px;
+ text-shadow:0 1px 3px #000,0 1px 10px #000;pointer-events:none;
+}
+#results:not(.assets) .meta a{pointer-events:auto}
+#results:not(.assets) article:has(.art img) h3{max-width:100%;width:100%}
+#results:not(.assets) h3 button,#results:not(.assets) .playDrawing{text-shadow:0 1px 3px #000,0 1px 10px #000}
+#results:not(.assets) article:has(.art img) .playDrawing{margin:4px 0 -5px!important;font-size:13px}
+@media(max-width:700px){
+ #hero:before{background:linear-gradient(0deg,#01060be0,#01060b9c 33%,transparent 68%)}
+ #hero .story h2{font-size:clamp(27px,8vw,42px)}
+ #hero .ctrl button{width:40px;height:40px}
+ #results:not(.assets){gap:16px}
+}
+/* A single scroll surface keeps the two columns and their captions in step. */
+#viewer.comparing .stage{
+ --height:clamp(164px,min(49vw,61dvh),820px);
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;align-items:start;
+ align-content:start;gap:18px clamp(8px,1.4vw,28px);padding:0 2% 12px;
+ overflow-y:auto;overscroll-behavior:contain;outline-offset:-1px;scrollbar-color:#756548 #11151a
+}
+#viewer.comparing .stage:not(:has(figure:nth-child(3))){--height:min(70vw,67dvh);align-content:safe center}
+#viewer.comparing .stage figure{height:auto;display:block;overflow:visible}
+#viewer.comparing .compareMedia{display:grid;place-items:center;height:var(--height);background:#020407;overflow:hidden}
+#viewer.comparing .compareMedia :is(img,video,iframe){display:block;object-fit:contain;width:100%;height:var(--height)}
+#viewer.comparing figure.zoom .compareMedia{display:block;overflow:auto}
+#viewer.comparing figure.zoom img{width:auto;min-width:150%;height:auto}
+#viewer.comparing .stage figure figcaption{display:flex;flex-wrap:nowrap;align-items:center;text-align:left;
+ gap:5px 12px;max-height:none;overflow:visible;padding:8px 0;border-bottom:1px solid var(--stroke)}
+#viewer.comparing .compareTools{margin:0}
+#viewer.comparing .compareTools button,#viewer.comparing [data-unpin],#viewer.comparing [data-clear],dialog [data-compare]{
+ border:1px solid var(--stroke);min-height:40px;min-width:40px;padding:4px 9px;font-size:13px;color:var(--accent)}
+#viewer.comparing .compareTools button:hover,#viewer.comparing .compareTools button:focus-visible{border-color:var(--accent)}
+#viewer.comparing .compareTools button[data-save]{font:21px/1 'Segoe UI Symbol',sans-serif}
+#viewer.comparing .compareTools button[data-save].active{color:#ff9f9c}
+#viewer.comparing .stage figcaption .cardGuide{white-space:normal}
+@media(max-width:700px){
+ #viewer.comparing .stage figure figcaption{flex-direction:column;align-items:flex-start}
+ #viewer.comparing .stage figcaption .cardGuide{display:block;margin:0}
+ #viewer.comparing .row small{font-size:11px;letter-spacing:0}
+ #viewer.comparing .row [data-clear]{font-size:12px}
+}
