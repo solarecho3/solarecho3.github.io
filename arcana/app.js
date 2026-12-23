@@ -1,4 +1,13 @@
 const $=s=>document.querySelector(s),v=$('#viewer'),cards={'0':'Fool',I:'Magician',II:'High Priestess',III:'Empress',IV:'Emperor',V:'Hierophant',VI:'Lovers',VII:'Chariot',VIII:'Strength',IX:'Hermit',X:'Wheel of Fortune',XI:'Justice',XII:'Hanged Man',XIII:'Death',XIV:'Temperance',XV:'Devil',XVI:'Tower',XVII:'Star',XVIII:'Moon',XIX:'Sun',XX:'Judgement',XXI:'World',Lab:'Figure studies'}
+// Recovered records are restricted to Archive. Leave the Deck selection and Live intact.
+const priorDesigns=new Set(window.archiveIndex?.retired)
+const knownIDs=new Set(works.map(w=>w.hash))
+for(const item of window.archiveIndex?.records||[]){
+ if(!knownIDs.has(item.hash)){works.push(item);knownIDs.add(item.hash)}
+}
+function archiveState(w){
+ return priorDesigns.has(w.hash)&&w.state!=='Retired'?'Retired · '+w.state:w.state
+}
 let cat='',mode='All work',rows=[],pinned=new Set(),likes=[],timer,page=0,saved=false
 likes=gallerySaves()
 for(const w of works)if(/^screening room$/i.test(w.state))w.state='Media'
@@ -12,7 +21,7 @@ $('#title').after(restore)
 function storeLikes(){if(!writeIDs('arcanaStars',likes))toast('Saved for this page only. Device storage unavailable.')}
 const keys=new Map(mediaList.map((w,i)=>[w.hash,i]))
 const byFile=new Map(mediaList.map((w,i)=>[w.file,i]))
-// Keep supplemental material out of curated archive rows. Resolve IDs afresh on every visit.
+// Resolve saved IDs afresh on every visit.
 function registerMedia(item){
  // A Live post, a release and a guide may all use one image. Keep the
  // original record intact and accept every previously saved identifier.
@@ -186,17 +195,17 @@ new ResizeObserver(railState).observe(cardRail)
 document.fonts.ready.then(railState)
 function draw(){
  const q=$('#q').value.trim().toLowerCase(),order=$('#sort').value
- rows=(saved?mediaList:works).filter(w=>(!cat||w.c===cat)&&(!saved||likes.includes(w.hash))&&[w.title,w.name,w.state,w.type,w.path].join(' ').toLowerCase().includes(q)&&(mode==='All work'||w.type===mode||mode===w.state))
+ rows=(saved?mediaList:works).filter(w=>(!cat||w.c===cat)&&(!saved||likes.includes(w.hash))&&[w.title,w.name,archiveState(w),w.type,w.path].join(' ').toLowerCase().includes(q)&&(mode==='All work'||w.type===mode||mode===w.state||(mode==='Retired'&&priorDesigns.has(w.hash))))
  const rank=w=>featured.includes(w.title)?featured.indexOf(w.title):200
  rows.sort((x,y)=>order==='new'?y.time-x.time:order==='old'?x.time-y.time:order==='name'?x.title.localeCompare(y.title):rank(x)-rank(y))
  $('#trail').textContent=`Collection  /  ${rows.length} ${rows.length===1?'milestone':'milestones'}`
  const options=saved?{...cards,...Object.fromEntries(Object.entries(guideCards).filter(([c])=>mediaList.some(w=>w.c===c&&likes.includes(w.hash))))}:cards
  if(!['#live','#shipped'].includes(location.hash)){
    const single=rows.length&&rows.every(w=>w.c===rows[0].c)?rows[0].c:''
-   cardGuide.select(cat||single||(!saved&&!q&&mode==='All work'?shots[page][0]:''))
+   cardGuide.select(cat||single||(!saved&&!q?shots[page][0]:''))
  }
  $('#title').textContent=saved?'Saved works':cat?cards[cat]:'Arcana archive'
- $('#hero').hidden=saved||!!cat||!!q||mode!=='All work'
+ $('#hero').hidden=saved||!!cat||!!q
  const rail=$('#filters'), focused=rail.contains(document.activeElement)
  const oldCard=rail.querySelector('.sel')?.dataset.c
  $('#filters').innerHTML=['',...Object.keys(options)].map(c=>`<button data-c="${c}" aria-pressed="${cat===c}" class="${cat===c?'sel':''}">${c?`${c==='Lab'?'':`<b>${c}</b>`}${esc(options[c])}`:'All cards'}</button>`).join('')
@@ -210,7 +219,7 @@ function draw(){
  $('#modes').innerHTML=['All work','Art','Studies','Films','Covers','Deck','Retired',...(saved?['Deck','Live','Shipped'].filter(key=>mediaList.some(w=>w.state===key&&likes.includes(w.hash))):[])].map(t=>`<button aria-pressed="${mode===t}" class="${mode===t?'sel':''}" data-mode="${t}">${t==='Art'?'Concept art':t==='Deck'?'Guide art':t}</button>`).join('')
  $('#results').innerHTML=rows.map(w=>{
   const i=id(w),film=w.type==='Films'
-  return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${film?'<span class="badge">▶ Film</span>':''}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${w.state}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
+  return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${film?'<span class="badge">▶ Film</span>':''}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${esc(archiveState(w))}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
  }).join('')||`<div class="empty">${saved&&!likes.length?'Use ♡ to keep works here on this device.':'No milestones match these filters.'} <button id="reset">Show all ↗</button></div>`
  sync()
 }
@@ -514,7 +523,7 @@ async function refresh(){
  if(pending)return
  pending=true
  try{
- const res=await fetch(api+'updates.json?v=edge52',{cache:'no-store',signal:AbortSignal.timeout(5000)})
+ const res=await fetch(api+'updates.json?v=library53',{cache:'no-store',signal:AbortSignal.timeout(5000)})
  if(!res.ok)throw Error()
  const next=await res.json()
  const key=next.map(x=>x.id+x.version+x.title+x.note+x.thread+x.at+(x.link||"")).join('|')
