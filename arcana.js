@@ -71,21 +71,21 @@
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=returns-2"],
-    1: ["model/real/drawings.js?v=tide40"],
-    2: ["model/real/drawings.js?v=tide40"],
+    1: ["model/real/drawings.js?v=choir42"],
+    2: ["model/real/drawings.js?v=choir42"],
     3: ["model/empress.js?v=flow24"],
-    4: ["model/real/drawings.js?v=tide40"],
-    5: ["model/real/drawings.js?v=tide40"],
-    6: ["model/real/drawings.js?v=tide40"],
-    7: ["model/real/drawings.js?v=tide40"],
-    8: ["model/real/drawings.js?v=tide40"],
-    9: ["model/real/drawings.js?v=tide40"],
-    10: ["model/real/drawings.js?v=tide40"],
-    11: ["model/real/drawings.js?v=tide40"],
-    12: ["model/real/drawings.js?v=tide40"],
-    13: ["model/real/drawings.js?v=tide40"],
-    18: ["model/real/drawings.js?v=tide40"],
-    20: ["model/real/drawings.js?v=tide40"],
+    4: ["model/real/drawings.js?v=choir42"],
+    5: ["model/real/drawings.js?v=choir42"],
+    6: ["model/real/drawings.js?v=choir42"],
+    7: ["model/real/drawings.js?v=choir42"],
+    8: ["model/real/drawings.js?v=choir42"],
+    9: ["model/real/drawings.js?v=choir42"],
+    10: ["model/real/drawings.js?v=choir42"],
+    11: ["model/real/drawings.js?v=choir42"],
+    12: ["model/real/drawings.js?v=choir42"],
+    13: ["model/real/drawings.js?v=choir42"],
+    18: ["model/real/drawings.js?v=choir42"],
+    20: ["model/real/drawings.js?v=choir42"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=pedestal-1"]
   };
   const loads=new Map(), loaded=new Set();
@@ -163,7 +163,7 @@
     document.body.dataset.figure=String(i);
     document.querySelector(".figure-title").textContent=number+" · "+name;
     document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
-    document.querySelector("#human").setAttribute("aria-label",i===20 ? "An overhead light isolates one face in a crowd. The water carries the response." : i===18 ? "A silver crescent hangs over dark mountains. Wind and crossing ripples break its reflection." : i===10 ? "A wheel of luminous needles converges above a lone traveller on a causeway" : i===11 ? "A blade of white light meets the eye of Justice and descends through the city" : i===12 ? "The Hanged Man and a drop of water suspended together as two engraved rivers of light fall away" : i===13 ? "A face of luminous grains slowly disintegrates, the closed eye lingering before the face reforms" : i===9 ? "The Hermit at a small fire as waves spread across the floor and rise through a vault of stars" : i===6 ? "The Lovers sharing a constellation across two faces of blue wire and gold thread" : i===7 ? "The Chariot skating into a turn as a crystalline track forms beneath his foot" : i===8 ? "Strength holding a fragment in an open palm beneath opposing stellar orbits" : i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
+    document.querySelector("#human").setAttribute("aria-label",i===20 ? "A luminous figure in the water faces a bank of people joined by a single wireframe." : i===18 ? "A silver crescent hangs over dark mountains. Wind and crossing ripples break its reflection." : i===10 ? "A wheel of luminous needles converges above a lone traveller on a causeway" : i===11 ? "A blade of white light meets the eye of Justice and descends through the city" : i===12 ? "The Hanged Man and a drop of water suspended together as two engraved rivers of light fall away" : i===13 ? "A face of luminous grains slowly disintegrates, the closed eye lingering before the face reforms" : i===9 ? "The Hermit at a small fire as waves spread across the floor and rise through a vault of stars" : i===6 ? "The Lovers sharing a constellation across two faces of blue wire and gold thread" : i===7 ? "The Chariot skating into a turn as a crystalline track forms beneath his foot" : i===8 ? "Strength holding a fragment in an open palm beneath opposing stellar orbits" : i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
       "The Star receiving a signal and pouring light into a pool" :
       "The Magician pinching a point of light above a nebula cradled in an open hand");
   }
@@ -692,7 +692,7 @@
       'How few could make this one person?'
     ],
     20: [
-      'Look at the face in the light.',
+      'Look for the one white figure in the water.',
       'Now look at the first stranger who answers.',
       'At a phase transition, energy can go into changing the state of matter while the temperature holds steady.',
       'For years, she thought nothing was changing.',

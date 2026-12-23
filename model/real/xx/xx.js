@@ -2,7 +2,6 @@
 export default async function create(){
  const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false});
  if(!gl)throw Error('WebGL2 unavailable')
-
  const photo=new Image()
  photo.src=new URL('./surface.png',import.meta.url)
  await photo.decode()
@@ -29,8 +28,7 @@ float h(vec2 p){vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));v+=dot(v,v.yzx+33.33
 float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 float fb(vec2 q){float a=.51,v=0.;for(int i=0;i<6;i++){v+=a*n(q);q=mat2(1.67,1.24,-1.24,1.67)*q+6.4;a*=.5;}return v;}
 float fine(float f,float w){float v=max(.0001,fwidth(f));return (1.-smoothstep(w*.35,w+v*.55,abs(fract(f+.5)-.5)))*min(1.,(w*1.5+.015)/v)*(1.-smoothstep(.42,1.,v));}
-vec3 blue=vec3(.18,.55,1.),ice=vec3(.76,.91,1.),gold=vec3(1.,.56,.21),red=vec3(1.,.085,.048);
-const bool choir=true;
+vec3 blue=vec3(.18,.55,1.),ice=vec3(.76,.91,1.),gold=vec3(1.,.56,.21),red=vec3(1.,.085,.048);const bool choir=true;
 const vec3 violet=vec3(.48,.24,1.),cyan=vec3(.05,.87,1.);
 void main(){
  vec2 st=gl_FragCoord.xy/res;float aspect=res.x/res.y;
@@ -122,43 +120,6 @@ void main(){
  col+=vec3(.075,.31,.82)*glow((y-body)*11.)*glow(x*16.)*(.15+.21*cos(t*.93));
  col+=red*.21*bell((y-body)*23.)*bell(x*16.)*(.66+.34*sin(t*1.55));
  col+=ice*(.05+front*.3)*pow(grain,53.)*(.06+density);
- // The searchlight comes in at a shallow angle from behind the assembly.
- // Scattered light in a cone of suspended water, clipped at the surface.
- float age=mod(t+3.05,15.);
- float lock=smoothstep(.7,2.25,age)*(1.-smoothstep(12.3,14.7,age));
- float shift=(1.-lock)*(.29-.58*smoothstep(.18,1.35,age)+.58*smoothstep(12.,14.1,age));
- float drive=.065+.935*lock;
- float beamX=.065*(y-.695)+shift+.0017*sin(2.2*t);
- float slopeWidth=.018+.072*y;
- float dist=abs(x-beamX)/slopeWidth;
- float cone=(1.-smoothstep(.68,1.17,dist))*drive;
- float volume=fb(vec2((x-beamX)/slopeWidth*2.,y*5.)+vec2(.16*t,-.41*t));
- float rays=.39+.51*volume+.21*n(vec2((x-beamX)/slopeWidth*28.,.06*t));
- float headMask=bell((z+.0004)*40.)*bell((y-.649)*34.);
- float litBody=smoothstep(.23,.64,min(ink.r,ink.g)+ink.r*.21)*smoothstep(.589,.628,y)*(1.-smoothstep(.697,.712,y))*(1.-smoothstep(.033,.052,abs(z)));
- float litWater=smoothstep(.692,.728,y);
- float ex=1.-.72*drive;
- // Keep the crowd's strongest wire highlights, pulling exposure down as the beam settles.
- col*=mix(vec3(.83,1.,1.05)*ex,vec3(.59,.66,.78),litWater*.61);
- col+=blue*pow(ink.b,2.)*.17*edge;
- vec3 argon=vec3(.62,.84,1.);
- float lightPath=cone*(1.-litWater);
- col+=argon*lightPath*rays*(.16+.15*bell(y*1.9))*(1.-litBody);
- col+=argon*.092*bell(dist*.53)*drive*(1.-litWater);
- col+=ice*pow(h(floor(vec2((x-.012*t)*1047.,(y+.032*t)*929.))),170.)*lightPath*.88;
- col+=ice*pow(h(floor(vec2(x*713.,(y-.04*t)*558.))),203.)*lightPath*.54;
- col+=vec3(1.,.78,.58)*headMask*.52*drive;
- col=mix(col,ink*mix(vec3(.34,.41,.51),vec3(1.14,1.04,.925),drive)*(.79+.23*bell((y-.635)*28.)),litBody);
- // Elliptical intersection and ragged penumbra in the reflected light.
- vec2 pool=vec2((x-shift+2.2*slope)/.147,(y-.70+slope*.52)/.032);
- float spread=length(pool);
- float shadow=1.-smoothstep(.006,.029,abs(x-.28*(y-.694)+slope*4.)-.049*(y-.694));
- shadow*=smoothstep(.706,.723,y)*(1.-smoothstep(.846,.925,y));
- col+=drive*(vec3(.72,.90,1.)*(.24*glow(spread*2.)+.19*glow((spread-.82)*9.))*(.67+chop)+gold*fleck*.54*glow(spread))*(1.-litBody);
- col+=drive*argon*glow((x-.025*(y-.7)+slope*4.)*17.)*litWater*max(0.,.12+chop+.53*fineChop);
- col*=1.-.71*shadow*drive;
- col+=ice*glow((y-.643)*731.)*glow((x+.008)*21.)*.23*drive;
-
  col*=.972+.028*cos(gl_FragCoord.y*2.69);
  frag=vec4(col+(.021+.015*density)*(grain-.5),1.);
 }
@@ -185,6 +146,6 @@ void main(){
   gl.viewport(0,0,W,H);gl.uniform2f(u[0],W,H);gl.uniform1f(u[1],t);gl.drawArrays(gl.TRIANGLES,0,3)
   ctx.drawImage(canvas,0,0,w,h)
   const a=w/h
-  return {x:w*.5,y:h*.643,color:'#fff1ca',pulse:t%6}
+  return {x:w*.5,y:h*.658,color:'#ffdba7',pulse:t%6}
  },dispose(){canvas.removeEventListener('webglcontextrestored',init);gl.getExtension('WEBGL_lose_context')?.loseContext()}}
 }
