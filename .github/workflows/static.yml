@@ -6,19 +6,21 @@ on:
   push:
     branches: ["main"]
 
+  pull_request:
+    branches: ["main"]
+
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
   contents: read
-  pages: write
-  id-token: write
+
 
 # Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
 # However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
 concurrency:
-  group: "pages"
+  group: ${{ github.event_name == 'pull_request' && format('check-{0}', github.event.number) || 'pages' }}
   cancel-in-progress: false
 
 jobs:
@@ -30,17 +32,34 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-      - name: Setup Pages
-        uses: actions/configure-pages@v6
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
         with:
-          # Upload entire repository, including .nojekyll.
-          path: '.'
-          include-hidden-files: true
+          persist-credentials: false
+      - name: Check registry, runtime modules, study targets and public size
+        run: node .github/check-pages.mjs
+      # Keep the Pages tar layout, with .nojekyll and no repository metadata.
+      # Most bytes are compressed films or illustrations. Skip a second deflate.
+      - name: Pack the public tree
+        if: github.event_name != 'pull_request'
+        run: |
+          tar --dereference --hard-dereference --exclude=.git --exclude=.github \
+            --exclude=.gitignore -cf "$RUNNER_TEMP/artifact.tar" .
+      - name: Upload artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: upload
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment_retry.outputs.page_url || steps.deployment.outputs.page_url }}
