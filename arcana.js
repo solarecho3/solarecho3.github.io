@@ -19,9 +19,9 @@
     ["XV", "The Devil", "M5 5L11 12H29L35 5M10 12L20 35L30 12M4 25L20 5L36 25ZM20 12V24"],
     ["XVI", "The Tower", "M9 35L12 12L18 16L24 10L28 15L31 35ZM23 3L16 21H23L18 32M4 12L8 16M36 12L32 16"],
     ["XVII", "The Star", "M20 1L23 16L39 20L23 23L20 39L17 23L1 20L17 16ZM7 7L15 15M25 25L33 33M7 33L15 25M25 15L33 7", "star-study.png","?figure=17#top"],
-    ["XVIII", "The Moon", "M25 4A16 16 0 1 0 25 36A19 19 0 0 1 25 4ZM25 20H37M31 14V26"],
+    ["XVIII", "The Moon", "M25 4A16 16 0 1 0 25 36A19 19 0 0 1 25 4ZM25 20H37M31 14V26","tidemark-study.png","?figure=18#top"],
     ["XIX", "The Sun", "M29 20A9 9 0 1 0 11 20A9 9 0 1 0 29 20M20 2V8M20 32V38M2 20H8M32 20H38M7 7L11 11M29 29L33 33M7 33L11 29M29 11L33 7"],
-    ["XX", "Judgement", "M20 37V5M14 11L20 5L26 11M9 18Q20 29 31 18M5 23Q20 38 35 23M3 12Q20 3 37 12"],
+    ["XX", "Judgement", "M20 37V5M14 11L20 5L26 11M9 18Q20 29 31 18M5 23Q20 38 35 23M3 12Q20 3 37 12","choir-study.png","?figure=20#top"],
     ["XXI", "The World", "M36 20A16 16 0 1 0 4 20A16 16 0 1 0 36 20M4 20H36M20 4Q3 20 20 36Q37 20 20 4ZM7 11Q20 18 33 11M7 29Q20 22 33 29"]
   ];
   // Each record supplies one figure page and its compact spine preview.
@@ -71,19 +71,21 @@
   // until all of the incoming scripts have executed in dependency order.
   const scripts = {
     0: ["model/fool-data.js","model/fool.js?v=returns-2"],
-    1: ["model/real/drawings.js?v=trio26"],
-    2: ["model/real/drawings.js?v=trio26"],
+    1: ["model/real/drawings.js?v=tide40"],
+    2: ["model/real/drawings.js?v=tide40"],
     3: ["model/empress.js?v=flow24"],
-    4: ["model/real/drawings.js?v=trio26"],
-    5: ["model/real/drawings.js?v=trio26"],
-    6: ["model/real/drawings.js?v=trio26"],
-    7: ["model/real/drawings.js?v=trio26"],
-    8: ["model/real/drawings.js?v=trio26"],
-    9: ["model/real/drawings.js?v=trio26"],
-    10: ["model/real/drawings.js?v=trio26"],
-    11: ["model/real/drawings.js?v=trio26"],
-    12: ["model/real/drawings.js?v=trio26"],
-    13: ["model/real/drawings.js?v=trio26"],
+    4: ["model/real/drawings.js?v=tide40"],
+    5: ["model/real/drawings.js?v=tide40"],
+    6: ["model/real/drawings.js?v=tide40"],
+    7: ["model/real/drawings.js?v=tide40"],
+    8: ["model/real/drawings.js?v=tide40"],
+    9: ["model/real/drawings.js?v=tide40"],
+    10: ["model/real/drawings.js?v=tide40"],
+    11: ["model/real/drawings.js?v=tide40"],
+    12: ["model/real/drawings.js?v=tide40"],
+    13: ["model/real/drawings.js?v=tide40"],
+    18: ["model/real/drawings.js?v=tide40"],
+    20: ["model/real/drawings.js?v=tide40"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=pedestal-1"]
   };
   const loads=new Map(), loaded=new Set();
@@ -161,7 +163,7 @@
     document.body.dataset.figure=String(i);
     document.querySelector(".figure-title").textContent=number+" · "+name;
     document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
-    document.querySelector("#human").setAttribute("aria-label",i===10 ? "A wheel of luminous needles converges above a lone traveller on a causeway" : i===11 ? "A blade of white light meets the eye of Justice and descends through the city" : i===12 ? "The Hanged Man and a drop of water suspended together as two engraved rivers of light fall away" : i===13 ? "A face of luminous grains slowly disintegrates, the closed eye lingering before the face reforms" : i===9 ? "The Hermit at a small fire as waves spread across the floor and rise through a vault of stars" : i===6 ? "The Lovers sharing a constellation across two faces of blue wire and gold thread" : i===7 ? "The Chariot skating into a turn as a crystalline track forms beneath his foot" : i===8 ? "Strength holding a fragment in an open palm beneath opposing stellar orbits" : i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
+    document.querySelector("#human").setAttribute("aria-label",i===20 ? "An overhead light isolates one face in a crowd. The water carries the response." : i===18 ? "A silver crescent hangs over dark mountains. Wind and crossing ripples break its reflection." : i===10 ? "A wheel of luminous needles converges above a lone traveller on a causeway" : i===11 ? "A blade of white light meets the eye of Justice and descends through the city" : i===12 ? "The Hanged Man and a drop of water suspended together as two engraved rivers of light fall away" : i===13 ? "A face of luminous grains slowly disintegrates, the closed eye lingering before the face reforms" : i===9 ? "The Hermit at a small fire as waves spread across the floor and rise through a vault of stars" : i===6 ? "The Lovers sharing a constellation across two faces of blue wire and gold thread" : i===7 ? "The Chariot skating into a turn as a crystalline track forms beneath his foot" : i===8 ? "Strength holding a fragment in an open palm beneath opposing stellar orbits" : i===3 ? "The Empress forming a living watershed from her tears" : i===4 ? "The Emperor beneath a celestial dial, holding an orrery above his palm" : i===2 ? "The face of the High Priestess revealed by light passing through cosmic dust" : i===5 ? "The Hierophant sending a wave of light through three listeners" : i===0 ? "The Fool stepping onto ground forming beneath his feet" : i===17 ?
       "The Star receiving a signal and pouring light into a pool" :
       "The Magician pinching a point of light above a nebula cradled in an open hand");
   }
@@ -688,6 +690,20 @@
       'For equally likely states, entropy S = k ln Ω. Here k is the Boltzmann constant and Ω counts the microscopic ways to make the same visible state.',
       'How many ways could these grains make a cloud?',
       'How few could make this one person?'
+    ],
+    20: [
+      'Look at the face in the light.',
+      'Now look at the first stranger who answers.',
+      'At a phase transition, energy can go into changing the state of matter while the temperature holds steady.',
+      'For years, she thought nothing was changing.',
+      'When did you first feel the change?'
+    ],
+    18: [
+      'Watch the moon in the water.',
+      'A gust crosses it. The moon above holds still.',
+      'When two crests meet, their displacements add. When a crest meets an equal trough, the water can be level for an instant.',
+      'Both waves are still travelling.',
+      'What have you mistaken for stillness?'
     ],
     17: [
       "Follow the light through his fingers. Now turn toward the stars.",
