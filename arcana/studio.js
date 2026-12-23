@@ -13,7 +13,7 @@ const nav=q('header nav')
 const slot=(url,title,id,sel=false)=>'<a id="'+id+'" href="'+url+'"'+(sel?' class="sel" aria-current="page"':'')+'>'+title+'</a>'
 nav.innerHTML=slot(target+'#home','Archive','archive')+
  slot(home+'deck.html#0','Deck','brief')+
- (offline?'':slot(target+'#live','Live <b></b>','arrivals'))+
+ (offline?'':slot(target+'#live','Studies <b></b>','arrivals'))+
  slot(home+'workflow.html','Workflow','ledger',studio)+
  (offline?'':slot(home+'activity.html','Activity','activity',!!q('#chart')))
 // Guide hashes are card numbers, independent of the installed artwork and release state.
@@ -30,7 +30,7 @@ window.cardGuide={
  },
  select(value){
    const n=code(value)
-   for(const a of document.querySelectorAll('#brief,#incoming .line .outline')){
+   for(const a of document.querySelectorAll('#brief')){
      a.href=home+'deck.html#'+(n||'0')
      a.title=n?'Deck · '+n:'Deck'
    }

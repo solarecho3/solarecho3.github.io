@@ -3,30 +3,11 @@ const $=id=>document.getElementById(id),n=cards.length,guide='motion.html#'
 const fan=$('fan'), reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const loop=i=>(i%n+n)%n, initial=()=>cards.findIndex(c=>c.id===location.hash.slice(1));
 let pos=initial()<0?3:initial(),goal=pos,focus=-1,W,H,extent,raf=0,last=0,drag=null,ignoreClicks=0;
-const add=(parent,tag,cls,text)=>{
- const el=document.createElement(tag);
- el.className=cls;
- if(text!=null)el.textContent=text;
- parent.append(el);return el
-};
 for(const [i,c] of cards.entries()){
- const link=add(fan,'a','card');
+ const link=document.createElement('a');link.className='card';fan.append(link);
  link.href=guide+c.id;link.draggable=false;link.tabIndex=-1;
  link.setAttribute('aria-label',c.id+' · '+c.name);link.dataset.num=i;
- const face=add(link,'div','ink');
- add(face,'div','numeral',c.id);
- const art=add(face,'div','art');
- if(c.art){
-   const img=add(art,'img','');
-   img.draggable=false;img.alt='';img.decoding='async';
-   c.image=img;
- }else{
-   add(art,'div','type','Card brief');
-   add(art,'blockquote','',c.quote);
-   add(art,'div','math',c.math);
- }
- const foot=add(face,'div','caption');
- add(foot,'span','',c.name);add(foot,'small','',c.theme);
+ c.image=printFace(link,c);
  c.link=link;
 }
 function identify(i){

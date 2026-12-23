@@ -398,7 +398,7 @@ addEventListener('pageshow',e=>{if(e.persisted)refreshSelection()})
 const offline=location.protocol==='file:',api=""
 if(offline)return
 const ui=document.createElement('section');ui.id='incoming';ui.hidden=true
-ui.innerHTML=`<div class="line"><div><small id="connection" role="status">Connecting</small><h1>Live studies</h1></div><div><a class="outline">Deck ↗</a></div></div>
+ui.innerHTML=`<div class="line"><div><small id="connection" role="status">Connecting</small><h1>Live studies</h1></div></div>
 <p>Follow the threads you want to see. Open a work to mark it viewed.</p>
 <div class="streambar"><button data-tab="all">All threads</button><button data-tab="watch">Watching</button><button data-tab="new">Unseen</button><button id="ack">Mark visible as seen</button></div>
 <div class="inbox"><div id="threads"></div><div id="incomingGrid"></div></div>`
@@ -523,7 +523,7 @@ async function refresh(){
  if(pending)return
  pending=true
  try{
- const res=await fetch(api+'updates.json?v=sun54',{cache:'no-store',signal:AbortSignal.timeout(5000)})
+ const res=await fetch(api+'updates.json?v=folio55',{cache:'no-store',signal:AbortSignal.timeout(5000)})
  if(!res.ok)throw Error()
  const next=await res.json()
  const key=next.map(x=>x.id+x.version+x.title+x.note+x.thread+x.at+(x.link||"")).join('|')
