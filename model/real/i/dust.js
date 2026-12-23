@@ -53,11 +53,18 @@ vec3 glint(vec2 d){
  return vec3(.20,.56,1.)*(2.7*exp(-r*.041)+.31*exp(-r*.010))+
  vec3(.73,.91,1.)*(exp(-abs(d.y)*1.65-abs(d.x)*.013)+exp(-abs(d.x)*1.35-abs(d.y)*.035));
 }
+#ifdef RESOLVED
+uniform sampler2D disc;
+#endif
 void main(){
  vec2 p=(vec2(gl_FragCoord.x,res.y-gl_FragCoord.y)-res*.5)*span/res.y+vec2(448.,670.);
  float a=6.28318530718*t/24.;
  vec2 h=p-vec2(296,441);
+#ifdef RESOLVED
+ vec3 L=texture(disc,gl_FragCoord.xy/res).rgb;
+#else
  vec3 L=hole(p,a);
+#endif
  vec2 uv=clamp(p/vec2(896.,1344.),vec2(.001),vec2(.999));
  float within=1.-smoothstep(371.,446.,abs(p.x-448.));
  float skin=smoothstep(.46,.97,texture(silhouette,uv).a)*within*(1.-smoothstep(1070.,1297.,p.y));

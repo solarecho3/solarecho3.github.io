@@ -41,7 +41,7 @@ window.arcanaDrawings=(()=>{
     const [id,length]=cards[card];
     const state=active={card,length,t:times.get(card)??0,start:null};
     const moduleURL=new URL(id+'/'+id+'.js',loader);
-    moduleURL.search=loader.search;
+    moduleURL.search=(card===1||card===7)?loader.search:'?v=pair-1';
     import(moduleURL).then(async mod=>{
       if(state!==active)return;
       const scene=await mod.default();
@@ -74,7 +74,7 @@ window.arcanaDrawings=(()=>{
       state.timer=setTimeout(()=>{
         state.timer=null;
         if(state===active&&state.start!=null)refresh();
-      },Math.max(0,24-(performance.now()-begin)));
+      },card===7?0:Math.max(0,24-(performance.now()-begin)));
     }
     return lead || true;
   }

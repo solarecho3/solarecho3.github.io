@@ -97,6 +97,9 @@ float infall(float R,float az,float sec){
  float shock=smoothstep(-.30,.04,dt)*exp(-2.15*after);
  return warm*(.31*knot+.23*second+.09*wake+shock*(.54+.32*hit.w)*(knot+.38*wake));
 }
+#ifdef RESOLVED
+uniform sampler2D backdrop;
+#endif
 vec3 hole(vec2 p,float a){
  const float C=5.196152423;
  const float inc=.153;
@@ -104,12 +107,20 @@ vec3 hole(vec2 p,float a){
  float b=max(.001,length(D)), x=b<C?.44*(1.-sqrt(max(0.,1.-b/C))):.44+.56*sqrt((b-C)/74.);
  x=clamp(x,0.,.999);
  vec2 e=D/b;
+#ifdef RESOLVED
+ vec3 sky=texelFetch(backdrop,ivec2(gl_FragCoord.xy),0).rgb;
+#else
  float exitAngle=mix(texelFetch(geodesic,ivec2(int(x*2048.),767),0).r,texelFetch(geodesic,ivec2(int(x*2048.)+1,767),0).r,fract(x*2048.));
  vec3 sky=voidSky(vec3(e*sin(exitAngle),cos(exitAngle)))*step(C,b)*step(.1,exitAngle);
+#ifdef DISTANT
+ return sky;
+#endif
+#endif
  float phi=atan(sin(inc),cos(inc)*e.y);
  vec3 emission=vec3(0.);
  float transmit=1.;
  for(int l=0;l<3;l++){
+  if(transmit<.003) break;
   float angle=phi+float(l)*PI;
   float u=lookup(vec2(x,angle/(3.*PI)));
   float R=1./max(.00001,u);
