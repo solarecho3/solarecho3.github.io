@@ -230,3 +230,55 @@ html:has(#arcana-reader[open]) {overflow:hidden;scrollbar-gutter:stable}
 #arcana a.cycle-door::before{display:none}
 #arcana a.cycle-door svg{width:29px;height:29px;stroke-width:1.5}
 #arcana a.cycle-door:is(:hover,:focus-visible){--element:#efd3a9}
+
+/* The guide and signature leave the cover together on scroll. */
+.atlas .stage .sign {
+  /* The chamber can exceed the visible height in landscape. */
+  bottom:calc(var(--dock-gap) + max(0px,100% - 100svh) + var(--guide-lift,0px));
+  display:flex;
+  align-items:stretch;
+  gap:7px;
+  padding:0;
+  background:none;
+  border:0;
+}
+.sign > span, .sign .guide-symbol {
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  background:#05070bdc;
+  border:1px solid #53554c;
+}
+.sign > span { padding:7px 12px }
+.sign .guide-symbol:not([href]) { display:none }
+.sign .guide-symbol {
+  width:32px;
+  height:32px;
+  color:inherit;
+  touch-action:manipulation;
+}
+.sign .guide-symbol svg {
+  width:68%;
+  height:68%;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linejoin:round;
+  stroke-linecap:round;
+}
+.sign .guide-symbol:is(:hover,:focus-visible) {
+  background:#231f16;
+  border-color:currentColor;
+  color:#ffe3ab;
+}
+.sign .guide-symbol:focus-visible { outline:1px solid currentColor; outline-offset:3px }
+@media (pointer:coarse), (max-width:860px) {
+  .sign .guide-symbol { width:44px; height:44px }
+}
+@media (max-width:860px) {
+  .sign > span { display:none }
+  .atlas .stage .sign { right:max(2%,10px) }
+}
+@media (max-width:630px) {
+  .atlas .stage .sign { --guide-lift:56px }
+}

@@ -163,8 +163,17 @@
     return node;
   }
   const rail = document.getElementById("arcana");
+  const guidePage = new URL("motion.html", document.querySelector(".arcana-link").href);
+  function setGuide(link, i) {
+    const [number, name, path] = items[i];
+    link.href = guidePage.href + "#" + number;
+    link.title = "Open guide · " + name;
+    link.setAttribute("aria-label", link.title);
+    link.querySelector("path").setAttribute("d", path);
+  }
   function identify(i) {
     const [number,name]=items[i];
+    setGuide(document.querySelector(".sign .guide-symbol"), i);
     document.body.dataset.figure=String(i);
     document.querySelector(".figure-title").textContent=number+" · "+name;
     document.title="Hyperhuman "+number+" — "+name+" · Adam Smith";
@@ -192,6 +201,7 @@
     for (const selector of [".chapter",".scene-nav",".sign"]) {
       stage.append(cover.querySelector(selector).cloneNode(true));
     }
+    setGuide(stage.querySelector(".guide-symbol"), i);
     const instrumentation = document.createElement("div");
     instrumentation.className = "figure-instruments";
     stage.append(instrumentation);
