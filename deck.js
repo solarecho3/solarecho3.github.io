@@ -12,7 +12,7 @@
     {title:"Murder Was the Bass",artist:"DK8",url:"https://soundcloud.com/user-856934841/dk8-murder-was-the-bass"},
     {title:"Untold (Original Mix)",artist:"Keith Carnal",url:"https://soundcloud.com/keithcarnal/keith-carnal-untold-original-mix-16bit-m1-conorglowcast-kopie"},
     {title:"Protocol",artist:"Macroblank",url:"https://soundcloud.com/vaporwavearchive/macroblank-protocol-1"},
-    {title:"A New Morning",artist:"Eirik Suhrke",url:"https://soundcloud.com/devolverdigital/eirik-suhrke-a-new-morning-1",external:true}
+    {title:"A New Morning",artist:"Eirik Suhrke",url:"https://soundcloud.com/mambohm/a-new-morning"}
   ];
   const deck=document.querySelector("#deck");
   const toggle=deck.querySelector(".transport");

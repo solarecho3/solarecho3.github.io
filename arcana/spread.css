@@ -1,20 +1,16 @@
-@font-face{font-family:HH;src:url(mono.woff) format('woff');font-display:swap}
 :root{color-scheme:dark;--gold:#e1bd80;--grey:#919ba5;--ink:#090c10;--rule:#343a42;--gutter:clamp(18px,3.6vw,90px)}
 *{box-sizing:border-box}
-body{height:100vh;height:100dvh;margin:0;background:var(--ink);color:#f0efea;font:16px/1.25 HH,monospace;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;user-select:none;-webkit-user-select:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+body{height:100vh;height:100dvh;margin:0;background:var(--ink);color:#f0efea;font:16px/1.25 "Hyperhuman Mono",monospace;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;user-select:none;-webkit-user-select:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 a,button,[role=slider]{color:inherit;cursor:pointer;font:inherit;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 a:hover,button:hover{color:var(--gold)}
 :focus-visible{outline:1px solid var(--gold);outline-offset:2px}
 header,footer{margin-inline:var(--gutter);display:flex;align-items:center;justify-content:space-between}
 header{height:clamp(56px,9vh,90px);border-bottom:1px solid var(--rule);font-size:15px}
 header a{display:flex;align-items:center;min-height:44px}
-.brand,h1{letter-spacing:.13em;text-transform:uppercase}
+.brand{letter-spacing:.13em;text-transform:uppercase}
 .brand{gap:12px}
 .brand img{width:31px}
-h1{position:absolute;left:50%;transform:translateX(-50%);font:inherit;color:var(--gold);letter-spacing:.18em}
-#back{color:#b7c6d1}
-#back:hover{color:white}
-main{display:grid;grid-template-rows:1fr auto;min-height:0;overflow:hidden;background:radial-gradient(ellipse 62% 74% at 50% 54%,#181f2b,transparent)}
+main{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;overflow:hidden;background:radial-gradient(ellipse 62% 74% at 50% 54%,#181f2b,transparent)}
 #fan{position:relative;overflow:visible;touch-action:none;cursor:grab;outline-offset:-2px;isolation:isolate}
 #fan.hold,#fan.hold .card{cursor:grabbing}
 .card{position:absolute;display:block;left:50%;top:50%;width:var(--w);height:var(--h);margin:0;transform-origin:center;will-change:transform;container-type:inline-size;background:#0d1015;border:1px solid #85704e;box-shadow:0 1px #000,0 2px #937d5c,0 3px #19140e,0 6px 25px #000b;overflow:hidden;cursor:pointer;contain:strict}
@@ -48,7 +44,6 @@ footer{position:relative;height:clamp(64px,11vh,105px);border-top:1px solid var(
 #markers span.on,#markers span:hover{color:var(--gold)}
 #markers span.on:before{height:19px;margin-top:-10px;opacity:1;box-shadow:0 0 6px #e1bd80aa}
 @media(max-width:825px){
- h1{display:none}
  #markers span{font-size:0;gap:0}
  #markers span:before{height:13px}
  #markers span.on:before{height:24px;margin:0;width:2px}

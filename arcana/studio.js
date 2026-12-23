@@ -1,4 +1,4 @@
-// Canonical navigation for the archive, studio ledger, screening room and art briefs.
+// Canonical navigation for the archive, studio ledger, media and art briefs.
 ;(()=>{
 const q=s=>document.querySelector(s)
 const offline=location.protocol==='file:',legacy=location.port==='18773'
@@ -12,8 +12,8 @@ if(!offline){
 const nav=q('header nav')
 const slot=(url,title,id,sel=false)=>'<a id="'+id+'" href="'+url+'"'+(sel?' class="sel" aria-current="page"':'')+'>'+title+'</a>'
 nav.innerHTML=slot(target+'#home','Archive','archive')+(offline?'':slot(target+'#live','Live <b></b>','arrivals'))+
- slot(show+'#0','Card Guide','brief')+slot(show+'#screening','Screening Room','room')+
- slot(home+'workflow.html','Workflow','ledger',studio)+slot(target+'#shipped','Shipped','shipped')+
+ slot(home+'deck.html#0','Card Guide','brief')+
+ slot(home+'workflow.html','Workflow','ledger',studio)+
  (offline?'':slot(home+'activity.html','Activity','activity',!!q('#chart')))
 // Guide hashes are card numbers, independent of the installed artwork and release state.
 const idsByNumber='0 I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX XXI'.split(' ')
@@ -25,16 +25,58 @@ window.cardGuide={
  code,
  link(value){
    const n=code(value)
-   return n?'<a class="cardGuide" href="'+show+'#'+n+'" aria-label="Card Guide · '+n+'">Card Guide ↗</a>':''
+   return n?'<a class="cardGuide" href="'+home+'deck.html#'+n+'" aria-label="Card Guide · '+n+'">Card Guide ↗</a>':''
  },
  select(value){
    const n=code(value)
    for(const a of document.querySelectorAll('#brief,#incoming .line .outline')){
-     a.href=show+'#'+(n||'0')
+     a.href=home+'deck.html#'+(n||'0')
      a.title=n?'Card Guide · '+n:'Card Guide'
    }
  }
 }
+// Keep old study and release addresses usable from the two parent sections.
+const sub=document.createElement('div')
+sub.className='workspaceTabs'
+sub.setAttribute('role','navigation')
+const group=(href,label,id,active)=>slot(href,label,id,active)
+const libraryTabs=()=>group(home+'index.html#home','Collection','collection',gallery)+group(home+'motion.html#screening','Media','screenTab',player)
+const activityTabs=()=>group(home+'activity.html#inbox','Inbox','inboxTab',!gallery)+group(target+'#shipped','Shipped','shipped',gallery)+group(home+'activity.html#user','User','userTab',false)
+function groupTabs(){
+ if(studio)return
+ const shipped=gallery&&location.hash==='#shipped'
+ const activity=!gallery&&!player||shipped
+ const visible=activity||player&&q('#book').hidden||gallery&&!['#live','#saved','#compare'].includes(location.hash)
+ sub.hidden=!visible
+ sub.setAttribute('aria-label',activity?'Activity':'Archive')
+ // Preserve a permanent Shipped link for the gallery route handler.
+ if(!sub.firstChild){
+   sub.innerHTML='<div class="collectionTabs">'+libraryTabs()+'</div><div class="activityTabs">'+activityTabs()+'</div>'
+   q('header').after(sub)
+ }
+ sub.querySelector('.collectionTabs').hidden=activity
+ sub.querySelector('.activityTabs').hidden=!activity
+ const panel=q('#userPanel')
+ if(panel){
+   const user=['#user','#times','#history'].includes(location.hash)
+   const changed=panel.hidden===user
+   panel.hidden=!user
+   q('#inbox').hidden=user
+   for(const id of ['userTab','inboxTab']){
+     const tab=q('#'+id),current=(id==='userTab')===user
+     tab.classList.toggle('sel',current)
+     if(current)tab.setAttribute('aria-current','page')
+     else tab.removeAttribute('aria-current')
+   }
+   if(changed||!location.hash){
+     if(['#times','#history'].includes(location.hash))requestAnimationFrame(()=>q(location.hash).scrollIntoView())
+     else scrollTo(0,0)
+   }
+   if(user&&changed)requestAnimationFrame(()=>dispatchEvent(new Event('resize')))
+ }
+}
+groupTabs()
+addEventListener('hashchange',()=>setTimeout(groupTabs,0))
 const quick=document.createElement('div')
 quick.className='archiveTools'
 quick.innerHTML=slot(target+'#saved','<span aria-hidden="true">♥</span> <span id="count"></span>','savedLink')
@@ -51,6 +93,14 @@ function updateTools(n,m){
 window.updateTools=updateTools
 const responsive=document.createElement('style')
 responsive.textContent=`
+.workspaceTabs{margin:0 var(--space,0px);font:14px var(--hh,"Hyperhuman Mono",monospace);border-bottom:1px solid #283139}
+.workspaceTabs>div:not([hidden]){display:flex;gap:26px;align-items:center}
+.workspaceTabs a{display:flex;align-items:center;min-height:46px;color:#acbac6;padding:0;text-decoration:none;border-bottom:1px solid transparent}
+.workspaceTabs a.sel,.workspaceTabs a:hover{color:#f1c582;border-color:currentColor}
+.workspaceTabs[hidden],.workspaceTabs>div[hidden]{display:none!important}
+.workspaceTabs select{font:inherit;background:#090d11;color:#c8d4db;padding:5px 7px;border:1px solid #354047;border-radius:0;min-height:34px;margin-left:auto}
+@media(max-width:550px){.workspaceTabs{font-size:13px}.workspaceTabs>div:not([hidden]){gap:14px}.workspaceTabs select{max-width:104px}}
+
 body header nav a{white-space:nowrap;text-transform:none;letter-spacing:0}
 .archiveTools{display:flex;align-items:center;gap:10px;white-space:nowrap;flex-shrink:0}
 .archiveTools #savedLink,.archiveTools #compareLink{display:inline-flex;align-items:center;gap:5px;color:inherit;font:13px var(--hh,monospace);text-transform:none;letter-spacing:0;min-height:38px;padding:0 5px}
@@ -162,7 +212,7 @@ if(!gallery){
  update()
 }
 function markPage(){
- const id=gallery?({'#live':'arrivals','#shipped':'shipped','#saved':'savedLink'}[location.hash]||'archive'):studio?'ledger':player?(!q('#book').hidden?'brief':'room'):'activity'
+ const id=gallery?({'#live':'arrivals','#shipped':'activity','#saved':'savedLink'}[location.hash]||'archive'):studio?'ledger':player?(!q('#book').hidden?'brief':'archive'):'activity'
  for(const a of document.querySelectorAll('header nav a,#savedLink')){
   a.classList.toggle('sel',a.id===id)
   if(a.id===id)a.setAttribute('aria-current','page')

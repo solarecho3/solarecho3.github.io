@@ -1,6 +1,7 @@
-const $=s=>document.querySelector(s),v=$('#viewer'),cards={'0':'Fool',I:'Magician',II:'High Priestess',III:'Empress',IV:'Emperor',V:'Hierophant',VI:'Lovers',VII:'Chariot',VIII:'Strength',IX:'Hermit',X:'Wheel of Fortune',XI:'Justice',XII:'Hanged Man',XIII:'Death',XVII:'Star',Lab:'Figure studies'}
+const $=s=>document.querySelector(s),v=$('#viewer'),cards={'0':'Fool',I:'Magician',II:'High Priestess',III:'Empress',IV:'Emperor',V:'Hierophant',VI:'Lovers',VII:'Chariot',VIII:'Strength',IX:'Hermit',X:'Wheel of Fortune',XI:'Justice',XII:'Hanged Man',XIII:'Death',XVII:'Star',XVIII:'Moon',XX:'Judgement',Lab:'Figure studies'}
 let cat='',mode='All work',rows=[],pinned=new Set(),likes=[],timer,page=0,saved=false
 likes=gallerySaves()
+for(const w of works)if(/^screening room$/i.test(w.state))w.state='Media'
 const mediaList=[...works]
 const guideCards=Object.fromEntries((window.guideMedia||[]).map(w=>[w.c,w.name.replace(/^The /,'')]))
 const restore=document.createElement('button')
@@ -175,7 +176,7 @@ function draw(){
    if(left<box.left+18 || right>box.right-18)rail.scrollLeft+=left<box.left+18?left-box.left-18:right-box.right+18
    if(focused)chosen.focus({preventScroll:true})
  }
- $('#modes').innerHTML=['All work','Art','Studies','Films','Covers','Deck','Screening room','Retired',...(saved?['Card Guide','Live','Shipped'].filter(key=>mediaList.some(w=>w.state===key&&likes.includes(w.hash))):[])].map(t=>`<button aria-pressed="${mode===t}" class="${mode===t?'sel':''}" data-mode="${t}">${t==='Art'?'Concept art':t}</button>`).join('')
+ $('#modes').innerHTML=['All work','Art','Studies','Films','Covers','Deck','Retired',...(saved?['Card Guide','Live','Shipped'].filter(key=>mediaList.some(w=>w.state===key&&likes.includes(w.hash))):[])].map(t=>`<button aria-pressed="${mode===t}" class="${mode===t?'sel':''}" data-mode="${t}">${t==='Art'?'Concept art':t}</button>`).join('')
  $('#results').innerHTML=rows.map(w=>{
   const i=id(w),film=w.type==='Films'
   return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${film?'<span class="badge">▶ Film</span>':''}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${w.state}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
@@ -556,8 +557,9 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
  @media(max-width:760px){#shipments .entryline{grid-template-columns:1fr;gap:8px}#shipments .shipbar>*{font-size:14px}#shipments .shipgrid{margin-bottom:35px}}`
  document.head.append(css)
  el.innerHTML=`<small class="signal">GITHUB PAGES &nbsp; / &nbsp; PRODUCTION</small><h1>Shipped</h1>
+ <a href="?log=1#shipped" id="jumpLog">Release Log ↓</a>
  <p id="shippedAt"></p><div id="shipCurrent" class="shipgrid"></div>
- <div class="line"><h2>Release history</h2><a href="https://solarecho3.github.io/" target="_blank" rel="noopener">Open site ↗</a></div>
+ <div class="line"><h2 id="releaseLog" tabindex="-1" style="scroll-margin-top:130px">Release Log</h2><a href="https://solarecho3.github.io/" target="_blank" rel="noopener">Open site ↗</a></div>
  <div class="shipbar"><select id="shipCard" aria-label="Filter by card"></select><input id="shipSearch" type="search" aria-label="Search releases" placeholder="Search change or commit"></div>
  <p id="shipCount"></p><div id="shipRows"></div>
  <dialog id="proofBox"><img alt=""><div><span></span><button type="button">Close ×</button></div></dialog>`
@@ -635,6 +637,11 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
    sync()
  }
  for(const r of data)if(!r.shots?.length)r.shots=r.views.filter(v=>v.wide||v.phone).map(v=>({file:v.wide||v.phone,preview:v.wide||v.phone,title:v.label,tag:v.tag}))
+ find('#jumpLog').onclick=e=>{
+   e.preventDefault()
+   find('#releaseLog').focus({preventScroll:true})
+   find('#releaseLog').scrollIntoView({block:'start',behavior:'instant'})
+ }
  const proofOnly=document.createElement('button')
  proofOnly.id='proofOnly'
  proofOnly.textContent='With images'

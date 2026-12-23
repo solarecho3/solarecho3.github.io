@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),el=(tag,s='',cls='')=>{let e=document.createElement(tag);e.textContent=s;e.className=cls;return e}
-const lanes=['Archive','Saved','Workflow','Screening room','Card guide','Live','Shipped'],tints=['#e8c88f','#efac9a','#b1b0ef','#7cc6ee','#b6cca9','#5cdbbd']
+const lanes=['Archive','Saved','Workflow','Media','Card guide','Live','Shipped'],tints=['#e8c88f','#efac9a','#b1b0ef','#7cc6ee','#b6cca9','#5cdbbd']
 
 let state,latest='',limit=24,selected=null,posting=false
 function format(s){return new Date(s.at).toTimeString().slice(0,8)}
@@ -150,7 +150,7 @@ function draw(){
   const y=k=>25+(h-57)*(dataKeys.indexOf(k)+.5)/dataKeys.length
   for(const k of dataKeys){
    add('line',{x1:left-5,y1:y(k),x2:right,y2:y(k),stroke:'#282e39'})
-   add('text',{x:small?5:12,y:y(k)+4}).textContent=small?k.replace('Screening room','Screening').slice(0,12):k
+   add('text',{x:small?5:12,y:y(k)+4}).textContent=small?k.slice(0,12):k
   }
   let prev
   data.forEach((s,i)=>{
@@ -269,7 +269,7 @@ fetch('activity.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;cur
    artwork.clear()
    for(const x of sources.Archive){
      indexArt(x.file,thumb(x.thumb))
-     const r={key:'a'+x.hash,pick:x.hash,at:(x.time||1797975919)*1000,title:x.title,group:'Archive',label:x.name,note:x.state,img:thumb(x.thumb),url:'index.html?work='+x.hash+'#home'}
+     const r={key:'a'+x.hash,pick:x.hash,at:(x.time||1797975919)*1000,title:x.title,group:'Archive',label:x.name,note:/^screening room$/i.test(x.state)?'Media':x.state,img:thumb(x.thumb),url:'index.html?work='+x.hash+'#home'}
      records.push(r)
    }
    for(const x of sources.Shipped){
@@ -364,7 +364,7 @@ fetch('activity.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;cur
  let refreshAt=0
 
  // Track individual page revisions instead of treating each Pages rebuild as a change to every file.
- const pages=[["Archive", "index.html#home", "index.html"], ["Card Guide", "motion.html#0", "guide-art.js"], ["Screening Room", "motion.html#screening", "motion.html"], ["Workflow", "workflow.html", "workflow.html"], ["Activity", "activity.html#inbox", "activity.html"], ["Arcana navigation", "index.html#home", "studio.js"]]
+ const pages=[["Archive", "index.html#home", "index.html"], ["Card Guide", "deck.html#0", "guide-art.js"], ["Media", "motion.html#screening", "motion.html"], ["Workflow", "workflow.html", "workflow.html"], ["Activity", "activity.html#inbox", "activity.html"], ["Arcana navigation", "index.html#home", "studio.js"]]
  const revisions={"index.html": 1797995072000, "guide-art.js": 1797993332000, "motion.html": 1797994061000, "workflow.html": 1797994061000, "activity.html": 1797995072000, "studio.js": 1797994061000}
  sources.Pages=pages.map(([title,url,file])=>({key:'p'+file+revisions[file],at:revisions[file],title,url,group:'Pages',note:'Page revision'}))
  async function update(){
