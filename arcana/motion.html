@@ -76,6 +76,16 @@ aside.reels small output{letter-spacing:.03em;color:#9aafbf}
  #book{max-width:1440px;margin-top:clamp(16px,2.2vw,34px)}
  #book h1{font-weight:700;font-size:clamp(32px,4.7vw,80px);margin:.25em 0 .14em;letter-spacing:-.044em}
  #book #theme{letter-spacing:.1em;font-weight:500}
+ #book .deckNav{margin-top:10px;justify-content:flex-start}
+ #book .deckNav select{min-height:44px}
+ #book .deckNav [download]{margin-left:auto}
+ #browseDeck{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:44px;padding:9px 15px;color:var(--gold);background:#181612;border:1px solid #8a724d;font-size:14px;letter-spacing:.02em;text-transform:none}
+ #browseDeck:hover,#browseDeck:focus-visible{color:#0a0c0f;background:var(--gold)}
+ @media(max-width:600px){
+  #book .deckNav select{order:-1}
+  #browseDeck{flex:1}
+  #book .deckNav [download]{padding-inline:10px}
+ }
  #guidePair{display:grid;grid-template-columns:1.82239fr var(--shape,1.778fr);gap:clamp(16px,1.7vw,30px);margin:clamp(18px,2vw,32px) 0 32px}
  .guidePanel>a{display:block;padding:0;background:#000;outline:1px solid #ffffff20;outline-offset:-1px}
  .guidePanel>a:is(:focus-visible,:hover){outline:1px solid var(--gold)}
@@ -97,7 +107,9 @@ aside.reels small output{letter-spacing:.03em;color:#9aafbf}
 <figure></figure>
 <div class=bar><span id=info></span><a id=open target=_blank rel=noopener></a></div></article></main>
 <section id=book hidden>
-<div class=bar><select aria-label="Choose a character"></select><a href="Character-Briefs.md" download>All 22 ↓</a></div>
+<div class="bar deckNav"><select aria-label="Choose a card"></select>
+<a id="browseDeck" href="deck.html#0"><svg aria-hidden="true" width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="currentColor"><path d="M7.5 2.5h9v15h-9zM6 4 1.5 5.5 5 18l2.5-.7M18 4l4.5 1.5L19 18l-2.5-.7"/></svg>Browse deck</a>
+<a href="Character-Briefs.md" download>All 22 ↓</a></div>
 <h1></h1><small id=theme></small><div id="guidePair" role="group" aria-label="Cover and artwork"></div><p></p><small>The image</small><p></p>
 <section id=math><small>The mathematics</small><div id=formula></div><div id=meaning></div><small>In motion</small><div id=translation></div><button id=copyMath>Copy math brief</button></section>
 <div class=bar><button id=prev>← Previous</button><button id=copy>Copy art brief</button><button id=next>Next →</button></div>
@@ -294,6 +306,7 @@ if(i>=0){
  btn.onclick=async()=>{try{await navigator.clipboard.writeText([n+' · '+title,physics,formula,meaning,'In motion',motion].join('\n\n'));btn.textContent='Copied ✓'}catch{let r=document.createRange();r.setStartBefore($('#formula'));r.setEndAfter($('#translation'));getSelection().removeAllRanges();getSelection().addRange(r);btn.textContent='Text selected'}}
  $('#brief').href='#'+n;$('select').value=n;$('#book h1').textContent=title;$('#theme').textContent=n+'   /   '+physics
  $('#room').href='#'+({I:'penumbra',VI:'filigree',VII:'palm',VIII:'counterorbit',IX:'vault',II:'outflow',III:'tide',IV:'regalia-motion',V:'woven',0:'livewire'}[n]||'counterorbit')
+ $('#browseDeck').hash=n
  window.showGuideArt?.(n,title)
  if(compact.matches)$('#room').href='#screening'
  $('#book p').textContent=story;$('#book p:last-of-type').textContent=art
