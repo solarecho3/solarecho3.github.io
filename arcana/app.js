@@ -2,38 +2,88 @@ const $=s=>document.querySelector(s),v=$('#viewer'),cards={'0':'Fool',I:'Magicia
 let cat='',mode='All work',rows=[],pair=[],likes=[],timer,page=0,saved=false
 likes=gallerySaves()
 const mediaList=[...works]
+const guideCards=Object.fromEntries((window.guideMedia||[]).map(w=>[w.c,w.name.replace(/^The /,'')]))
 const restore=document.createElement('button')
 restore.id='restorePicks'
 restore.textContent='Add missing curator picks'
 restore.onclick=()=>{likes=[...new Set([...likes,...arcanaPicks])];storeLikes();draw()}
 $('#title').after(restore)
-function storeLikes(){try{localStorage.arcanaStars=JSON.stringify(likes)}catch{}}
-function mediaIndex(file,title,state,movie=false){
- let i=mediaList.findIndex(w=>w.file===file)
- if(i===-1)i=mediaList.push({file,title,state,type:movie?'Films':'Art'})-1
- return i
+function storeLikes(){if(!writeIDs('arcanaStars',likes))toast('Saved for this page only. Device storage unavailable.')}
+const keys=new Map(mediaList.map((w,i)=>[w.hash,i]))
+const byFile=new Map(mediaList.map((w,i)=>[w.file,i]))
+// Keep supplemental material out of curated archive rows. Resolve IDs afresh on every visit.
+function registerMedia(item){
+ const i=keys.get(item.hash)??byFile.get(item.file)
+ if(i!==undefined){
+   if(i>=works.length)Object.assign(mediaList[i],item)
+   byFile.set(item.file,i)
+   return i
+ }
+ const j=mediaList.push(item)-1
+ keys.set(item.hash,j)
+ byFile.set(item.file,j)
+ return j
 }
-function pinButton(i){
- const b=document.createElement('button')
- b.dataset.pin=i
- return b
+function shippedMedia(releases){
+ for(const row of releases)for(const view of row.views)for(const size of ['wide','phone']){
+   const file=view[size],match=/^plates\/([a-f0-9]{18})\.(?:jpg|png)$/.exec(file)
+   if(!match||byFile.has(file))continue
+   const title=view.label+' · '+(size==='phone'?'Phone':'Desktop')
+   registerMedia({hash:'ship-'+match[1],file,thumb:file,title,type:'Art',c:view.tag,name:cards[view.tag]||'Site',state:'Shipped',time:Date.parse(row.at)/1000,path:file,source:title+' · '+row.sha.slice(0,7)})
+ }
 }
-function pin(i,ensure=false){
- if(!mediaList[i])return
- if(!pair.includes(i))pair=[...pair.slice(-1),i]
- else if(!ensure)pair=pair.filter(k=>k!==i)
- try{sessionStorage.setItem('compareWorks',JSON.stringify(pair.map(k=>mediaList[k].file)))}catch{}
- sync()
- if(pair.length===2){
-  toast('')
-  document.querySelectorAll('dialog[open]:not(#viewer)').forEach(d=>d.close())
-  show(pair[0],true)
- }else if(pair.length&&!document.querySelector('dialog[open]'))toast('Select + on another work to compare')
+shippedMedia(JSON.parse($('#releases').textContent))
+for(const art of window.guideMedia||[])registerMedia(art)
+function liveMedia(x,api){
+ const file=api+x.src,thumb=api+x.thumb
+ const title=x.title,c=x.thread.split(' · ')[0]
+ return registerMedia({hash:'live-'+x.id,file,thumb,title,name:x.thread,c:Object.hasOwn(cards,c)||Object.hasOwn(guideCards,c)?c:'',state:'Live',type:x.media==='video'?'Films':'Art',source:title+' · '+x.thread,path:x.src.split('/').pop(),time:x.at/1000})
 }
+function pickButtons(i){
+ const tools=document.createDocumentFragment()
+ for(const action of ['save','pin']){
+   const b=document.createElement('button')
+   b.type='button'
+   b.dataset[action]=i
+   tools.append(b)
+ }
+ return tools
+}
+let pinIDs=galleryPins()
 try{
  const prior=JSON.parse(sessionStorage.getItem('compareWorks'))
- if(Array.isArray(prior))pair=prior.map(src=>works.findIndex(w=>w.file===src)).filter(i=>i>=0).slice(-2)
+ if(!pinIDs.length&&Array.isArray(prior)){
+   pinIDs=prior.map(file=>mediaList[byFile.get(file)]?.hash).filter(Boolean).slice(-2)
+   writeIDs('arcanaPins',pinIDs)
+ }
+ sessionStorage.removeItem('compareWorks')
 }catch{}
+function resolvePins(){
+ pair=pinIDs.map(key=>keys.get(key)).filter(Number.isInteger)
+}
+resolvePins()
+function setPins(next){
+ pinIDs=next.slice(-2)
+ if(!writeIDs('arcanaPins',pinIDs))toast('Pinned for this page only. Device storage unavailable.')
+ resolvePins()
+ sync()
+}
+function comparePair(){
+ if(pair.length!==2){
+   toast(pinIDs.length===2?'Waiting for the selected posts to load':'Choose + on a second work')
+   return
+ }
+ document.querySelectorAll('dialog[open]:not(#viewer)').forEach(d=>d.close())
+ show(pair[0],true)
+}
+function pin(i,ensure=false){
+ const w=mediaList[i]
+ if(!w)return
+ if(!ensure||!pinIDs.includes(w.hash))setPins(nextIDs(pinIDs,w.hash))
+ if(pair.length===2)comparePair()
+ else if(v.open&&duo)v.close()
+ else if(pair.length&&!document.querySelector('dialog[open]'))toast('Select + on another work to compare')
+}
 const shots=[
  ['III','Watershed','Her face becomes a landscape. Rivers of light begin at the corners of her eyes.'],
  ['II','First Light','The outline of a face appears in the light of a hidden star.'],
@@ -42,53 +92,57 @@ const shots=[
  ['I','Registration','Two hands bring a hidden structure into focus.']
 ]
 const at=(c,t)=>works.findIndex(x=>x.c===c&&x.title===t)
-const id=x=>works.indexOf(x)
+const id=x=>mediaList.indexOf(x)
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 function hero(p){
  page=(p+shots.length)%shots.length
  const [c,t,copy]=shots[page],i=at(c,t)
- $('#hero').innerHTML=`<img src="${works[i].file}" alt=""><div class="story"><small>${c} &nbsp;/&nbsp; The ${cards[c]} &nbsp; · &nbsp; Selected study</small><h2>${t}</h2><p>${copy}</p><button data-open="${i}">View artwork &nbsp; ↗</button></div><div class="ctrl"><span>0${page+1} &nbsp; / &nbsp; 0${shots.length}</span><button aria-label="Previous feature" data-page="-1">←</button><button aria-label="Next feature" data-page="1">→</button></div>`
+ $('#hero').innerHTML=`<img src="${works[i].file}" alt=""><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div><div class="story"><small>${c} &nbsp;/&nbsp; The ${cards[c]} &nbsp; · &nbsp; Selected study</small><h2>${t}</h2><p>${copy}</p><button data-open="${i}">View artwork &nbsp; ↗</button></div><div class="ctrl"><span>0${page+1} &nbsp; / &nbsp; 0${shots.length}</span><button aria-label="Previous feature" data-page="-1">←</button><button aria-label="Next feature" data-page="1">→</button></div>`
 }
 function toast(s){$('#toast').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',2400)}
 function sync(){
- $('#compare span').textContent=pair.length+'/2';$('#compare').disabled=!pair.length
- $('#count').textContent=likes.length||''
+ $('#compare span').textContent=pinIDs.length+'/2';$('#compare').disabled=!pinIDs.length
+ updateTools(likes.length,pinIDs.length)
  restore.hidden=!saved||arcanaPicks.every(h=>likes.includes(h))
  document.querySelectorAll('[data-save],[data-pin]').forEach(b=>{
-  let saving='save'in b.dataset,i=Number(b.dataset.save??b.dataset.pin),on=saving?likes.includes(works[i].hash):pair.includes(i)
-  b.classList.toggle('active',on);b.setAttribute('aria-pressed',on)
-  b.title=saving?(on?'Remove from saved':'Save for later'):(on?'Remove from comparison':'Pin for comparison')
-  b.ariaLabel=b.title+' · '+mediaList[i].title
-  b.textContent=saving?(on?'★':'☆'):b.closest('dialog,.shipbar')?(on?'Unpin':'Compare +'):(on?'✓':'+')
+  const saving='save'in b.dataset,i=Number(b.dataset.save??b.dataset.pin)
+  markPick(b,saving,saving?likes.includes(mediaList[i].hash):pair.includes(i),mediaList[i].title,!!b.closest('.actions,.proofChoice,figcaption'))
  })
 }
 const featured=['First Light','The Fork','Weave · Flat animation','The Emperor · Review','The Fool · Spine','The Star · Spine','The red throne','Nocturne','Portrait 05B','Registration','The orrery','Phase Zero','Portrait 05C','Portrait 06a']
 function draw(){
  const q=$('#q').value.trim().toLowerCase(),order=$('#sort').value
- rows=works.filter(w=>(!cat||w.c===cat)&&(!saved||likes.includes(w.hash))&&[w.title,w.name,w.state,w.type,w.path].join(' ').toLowerCase().includes(q)&&(mode==='All work'||w.type===mode||mode===w.state))
+ rows=(saved?mediaList:works).filter(w=>(!cat||w.c===cat)&&(!saved||likes.includes(w.hash))&&[w.title,w.name,w.state,w.type,w.path].join(' ').toLowerCase().includes(q)&&(mode==='All work'||w.type===mode||mode===w.state))
  const rank=w=>featured.includes(w.title)?featured.indexOf(w.title):200
  rows.sort((x,y)=>order==='new'?y.time-x.time:order==='old'?x.time-y.time:order==='name'?x.title.localeCompare(y.title):cat?0:rank(x)-rank(y))
  $('#trail').textContent=`Collection  /  ${rows.length} ${rows.length===1?'milestone':'milestones'}`
+ const options=saved?{...cards,...Object.fromEntries(Object.entries(guideCards).filter(([c])=>mediaList.some(w=>w.c===c&&likes.includes(w.hash))))}:cards
  $('#title').textContent=saved?'Saved works':cat?cards[cat]:'Arcana archive'
  $('#hero').hidden=saved||!!cat||!!q||mode!=='All work'
- $('#filters').innerHTML=['',...Object.keys(cards)].map(c=>`<button data-c="${c}" class="${cat===c?'sel':''}">${c?`${c==='Lab'?'':`<b>${c}</b>`}${cards[c]}`:'All cards'}</button>`).join('')
- $('#modes').innerHTML=['All work','Art','Studies','Films','Covers','Deck','Screening room','Retired'].map(t=>`<button class="${mode===t?'sel':''}" data-mode="${t}">${t==='Art'?'Concept art':t}</button>`).join('')
+ $('#filters').innerHTML=['',...Object.keys(options)].map(c=>`<button data-c="${c}" class="${cat===c?'sel':''}">${c?`${c==='Lab'?'':`<b>${c}</b>`}${esc(options[c])}`:'All cards'}</button>`).join('')
+ $('#modes').innerHTML=['All work','Art','Studies','Films','Covers','Deck','Screening room','Retired',...(saved?['Card Guide','Live','Shipped'].filter(key=>mediaList.some(w=>w.state===key&&likes.includes(w.hash))):[])].map(t=>`<button class="${mode===t?'sel':''}" data-mode="${t}">${t==='Art'?'Concept art':t}</button>`).join('')
  $('#results').innerHTML=rows.map(w=>{
   const i=id(w),film=w.type==='Films'
-  return `<article><button class="art" data-open="${i}" aria-label="View ${w.title}"><img src="${w.thumb}" alt="" loading="lazy">${film?'<span class="badge">▶ Film</span>':''}</button><div class="meta"><b>${w.c}</b>${w.name} &nbsp; / &nbsp; ${w.state}</div><h3><button data-open="${i}">${w.title}</button></h3><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
- }).join('')||`<div class="empty">${saved&&!likes.length?'Use ☆ to keep works here on this device.':'No milestones match these filters.'} <button id="reset">Show all ↗</button></div>`
+  return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${film?'<span class="badge">▶ Film</span>':''}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${w.state}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
+ }).join('')||`<div class="empty">${saved&&!likes.length?'Use ♡ to keep works here on this device.':'No milestones match these filters.'} <button id="reset">Show all ↗</button></div>`
  sync()
 }
 let active,duo=false
 function show(i,two=false){
  active=i;duo=two
  let w=mediaList[i],idx=rows.indexOf(w),film=w.type==='Films'
- v.innerHTML=`<div class="row"><small>${two?'Side by side':w.name+' &nbsp; / &nbsp; '+(idx+1)+' of '+rows.length}</small><div class="buttons">${two?'<button data-clear>Clear comparison</button>':`<button data-save="${i}"></button><button data-pin="${i}"></button><a download="${esc(w.path.split('\\').pop())}" href="${w.file}">Download ↓</a>`}<button data-close class="circle" aria-label="Close">×</button></div></div>
+ v.innerHTML=`<div class="row"><small>${two?'Side by side':esc(w.name)+' &nbsp; / &nbsp; '+(idx+1)+' of '+rows.length}</small><div class="buttons">${two?'<button data-clear>Clear comparison</button>':`<button data-save="${i}"></button><button data-pin="${i}"></button><a download="${esc(w.path.split('\\').pop())}" href="${esc(w.file)}">Download ↓</a>`}<button data-close class="circle" aria-label="Close">×</button></div></div>
  <div class="stage">${(two?pair:[i]).map(j=>`<figure>${mediaList[j].type==='Films'?`<video controls playsinline ${matchMedia("(prefers-reduced-motion:reduce)").matches?"":"autoplay"} muted loop src="${esc(mediaList[j].file)}"></video>`:`<img src="${esc(mediaList[j].file)}" alt="${esc(mediaList[j].title)}">`}<figcaption>${esc(mediaList[j].title)} &nbsp; · &nbsp; ${esc(mediaList[j].state)}</figcaption></figure>`).join('')}</div>
  <div class="row">${two?'<small>Select an image to zoom. Films have separate playback controls.</small>':`<div class="info" title="Asset">${esc(w.source)}</div><div class="buttons"><button data-path>Copy asset link</button><button data-step="-1" class="circle" aria-label="Previous">←</button><button data-step="1" class="circle" aria-label="Next">→</button></div>`}</div>`
+ if(two)v.querySelectorAll('figcaption').forEach((caption,k)=>{
+   const buttons=document.createElement('span')
+   buttons.className='compareTools'
+   buttons.append(pickButtons(pair[k]))
+   caption.prepend(buttons)
+ })
  if(!v.open)v.showModal();sync()
 }
-function step(n){show(id(rows[(rows.indexOf(works[active])+n+rows.length)%rows.length]))}
+function step(n){if(rows.length)show(id(rows[(rows.indexOf(mediaList[active])+n+rows.length)%rows.length]))}
 v.onclose=()=>{v.innerHTML='';if(saved)draw()}
 function route(){
  let h=location.hash.slice(1);saved=h==='saved';cat=Object.hasOwn(cards,h)?h:''
@@ -100,32 +154,53 @@ function route(){
   if(i>=0)pin(i,true)
  }
  if(h==='weave')show(at('III','Weave · Flat animation'))
- if(h==='faces'){pair=[at('Lab','Portrait 05B'),at('Lab','Portrait 05C')];show(pair[0],true)}
+ if(h==='faces'){setPins([at('Lab','Portrait 05B'),at('Lab','Portrait 05C')].map(i=>works[i].hash));comparePair()}
+ if(h==='compare'&&pair.length===2){history.replaceState(null,'','#home');comparePair()}
 }
 document.addEventListener('click',async e=>{
  if(e.target.closest('figure img')){e.target.closest('figure').classList.toggle('zoom');return}
  let b=e.target.closest('button');if(!b)return
  const d=b.dataset
- if('page'in d)hero(page+Number(d.page))
+ if('page'in d){hero(page+Number(d.page));sync()}
  if('open'in d)show(+d.open)
  if('c'in d){cat=d.c;mode='All work';if(!saved)history.replaceState(null,'','#'+(cat||'home'));draw()}
  if('mode'in d){mode=d.mode;draw()}
  if('pin'in d)pin(+d.pin)
- if('save'in d){let h=works[+d.save].hash;likes=likes.includes(h)?likes.filter(x=>x!==h):[...likes,h];storeLikes();if(saved&&!v.open)draw();else sync()}
- if('path'in d){try{await navigator.clipboard.writeText(new URL(works[active].file,location.href).href);b.textContent='Copied'}catch{let r=document.createRange();r.selectNodeContents(v.querySelector('.info'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Press Ctrl+C'}}
+ if('save'in d){let h=mediaList[+d.save].hash;likes=likes.includes(h)?likes.filter(x=>x!==h):[...likes,h];storeLikes();if(saved&&!v.open)draw();else sync()}
+ if('path'in d){try{await navigator.clipboard.writeText(new URL(mediaList[active].file,location.href).href);b.textContent='Copied'}catch{let r=document.createRange();r.selectNodeContents(v.querySelector('.info'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Press Ctrl+C'}}
  if('close'in d)v.close()
- if('clear'in d){pair=[];try{sessionStorage.removeItem('compareWorks')}catch{}v.close();sync()}
+ if('clear'in d){setPins([]);v.close()}
  if('step'in d)step(+d.step)
- if(b.id==='compare'){if(pair.length===2)show(pair[0],true);else toast('Choose + on a second work')}
+ if(b.id==='compare')comparePair()
  if(b.id==='reset'){history.replaceState(null,'','#home');route()}
 })
+// The active element can be BODY after a slide change or a native video control.
+ // Listen outside each replaced subtree and leave browser shortcuts and Escape alone.
+function bindSlides(box,move){
+ window.addEventListener('keydown',e=>{
+   if(!box.open||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.isComposing||
+      (e.key!=='ArrowLeft'&&e.key!=='ArrowRight')||document.fullscreenElement)return
+   if(box===v&&duo)return
+   e.preventDefault()
+   e.stopPropagation()
+   move(e.key==='ArrowLeft'?-1:1)
+   box.querySelector('.circle[aria-label^="Close"]')?.focus({preventScroll:true})
+ },true)
+}
+bindSlides(v,step)
 document.addEventListener('keydown',e=>{
- if(v.open&&!duo&&e.target.tagName!=='VIDEO'&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}
+
  if(!v.open&&!['#live','#shipped'].includes(location.hash)&&e.key==='/'&&e.target!==$('#q')){e.preventDefault();$('#q').focus()}
 })
 $('#q').oninput=draw;$('#sort').onchange=draw;onhashchange=route
 $('footer').innerHTML=`<span>Hyperhuman &nbsp; / &nbsp; Archive</span><span>${works.length} milestones · ${Math.round(works.reduce((t,w)=>w.size+t,0)/1e6)} MB of studies</span>`
 hero(0);route()
+function refreshSelection(){
+ likes=gallerySaves();pinIDs=galleryPins();resolvePins()
+ if(saved)draw();else sync()
+}
+addEventListener('storage',e=>{if(!e.key||['arcanaPins','arcanaStars'].includes(e.key))refreshSelection()})
+addEventListener('pageshow',e=>{if(e.persisted)refreshSelection()})
 
 ;(()=>{
 const offline=location.protocol==='file:',api=""
@@ -195,7 +270,7 @@ function display(){
  $('#incomingGrid').querySelectorAll('article').forEach((a,i)=>{
    const x=list[i],actions=document.createElement('div')
    actions.className='actions'
-   actions.append(pinButton(mediaIndex(api+x.src,x.title,x.thread,x.media==='video')))
+   actions.append(pickButtons(liveMedia(x,api)))
    a.append(actions)
  })
  sync()
@@ -210,7 +285,7 @@ function inspect(i){
  const orig=viewerList[shown],x=data.find(y=>y.id===orig.id)||orig
  dlg.dataset.title=x.title;const url=api+x.src
  dlg.innerHTML=`<div class="row"><small>${esc(x.thread)} &nbsp; / &nbsp; ${time(x)}</small><div class="buttons">${x.link?'<a href="'+esc(x.link)+'" target="_blank" rel="noopener">Open study ↗</a>':''}<a href="${url}" target="_blank" rel="noopener">Full size ↗</a><button class="circle" aria-label="Close review" id="leave">×</button></div></div><div class="stage"><figure>${x.media==='video'?'<video controls '+(matchMedia('(prefers-reduced-motion:reduce)').matches?'':'autoplay')+' playsinline loop muted src="'+url+'"></video>':'<img alt="'+esc(x.title)+'" src="'+url+'">'}<figcaption>${esc(x.title)} &nbsp; · &nbsp; ${esc(x.note)}</figcaption></figure></div><div class="row"><small>${shown+1} of ${viewerList.length}</small><div class="buttons"><button class="circle" id="older" aria-label="Previous">←</button><button class="circle" id="newer" aria-label="Next">→</button></div></div>`
- dlg.querySelector('.buttons').prepend(pinButton(mediaIndex(url,x.title,x.thread,x.media==='video')))
+ dlg.querySelector('.buttons').prepend(pickButtons(liveMedia(x,api)))
  sync()
  if(!dlg.open)dlg.showModal()
  $('#leave').onclick=()=>dlg.close();$('#older').onclick=()=>inspect(shown-1);$('#newer').onclick=()=>inspect(shown+1)
@@ -218,7 +293,7 @@ function inspect(i){
  media.addEventListener(x.media==='video'?'loadeddata':'load',()=>{seen[x.id]=x.version;put('seen',seen);stamp()},{once:true})
 }
 dlg.onclose=()=>{dlg.innerHTML='';display()}
-dlg.onkeydown=e=>{if(e.target.tagName!=='VIDEO'&&['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();inspect(shown+(e.key==='ArrowRight'?1:-1))}}
+bindSlides(dlg,n=>inspect(shown+n))
 function change(){
  const open=location.hash==='#live'
  ui.hidden=!open;$('main').hidden=open;$('#compare').hidden=false
@@ -240,6 +315,10 @@ async function refresh(){
 
  if(liveKey!==key||!wasUp){
    data=next;liveKey=key;wasUp=true
+   for(const x of data)liveMedia(x,api)
+   resolvePins()
+   if(saved&&!v.open)draw();else sync()
+   if(location.hash==='#compare'&&pair.length===2){history.replaceState(null,'','#home');comparePair()}
    if(loaded&&arrivals.length&&!dlg.open&&!v.open)toast(arrivals[0].thread+'  ·  '+arrivals[0].title+(arrivals.length>1?'  +'+(arrivals.length-1):''))
    loaded=true
    let anchor=[...ui.querySelectorAll('article .art')].find(b=>b.getBoundingClientRect().top>=0)
@@ -295,11 +374,12 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
  <p id="shipCount"></p><div id="shipRows"></div>
  <dialog id="proofBox"><img alt=""><div><span></span><button type="button">Close ×</button></div></dialog>`
  const find=s=>el.querySelector(s),box=find('dialog'),link=document.querySelector('#shipped')
- const options={All:"All cards",0:"0 · Fool",I:"I · Magician",II:"II · High Priestess",III:"III · Empress",IV:"IV · Emperor",V:"V · Hierophant",XVII:"XVII · Star",Site:"Site"}
+ const options={All:"All cards",0:"0 · Fool",I:"I · Magician",II:"II · High Priestess",III:"III · Empress",IV:"IV · Emperor",V:"V · Hierophant",XVII:"XVII · Star",Arcana:"Arcana",Site:"Site"}
  const select=find('select'),search=find('input')
- for(const tag of ['All','0','I','II','III','IV','V','XVII','Site'])select.add(new Option(options[tag],tag))
+ for(const tag of ['All','0','I','II','III','IV','V','XVII','Arcana','Site'])select.add(new Option(options[tag],tag))
  let data=JSON.parse(document.getElementById('releases').textContent)
  function receipts(){
+   shippedMedia(data);resolvePins()
    window.releaseBadge=new Map()
    for(const row of data)for(const view of row.views)for(const version of view.versions||[])window.releaseBadge.set(version,row)
  }
@@ -334,9 +414,14 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
    find('#shippedAt').textContent='Release snapshot · '+date(data[0].at)+' · '+data[0].sha.slice(0,7)+' · Local time'
    find('#shipCurrent').innerHTML=current
    rows()
-   for(const a of find('#shipCurrent').querySelectorAll('article')){
-    const b=a.querySelector('[data-shot]')
-    a.querySelector('.shipbar').append(pinButton(mediaIndex(b.dataset.shot,b.dataset.caption+' · Desktop','Shipped')))
+   insertControls(find('#shipCurrent'))
+ }
+ function insertControls(root){
+   for(const b of root.querySelectorAll('button[data-shot]:not(.capture)')){
+     const tools=document.createElement('span')
+     tools.className='proofChoice'
+     b.before(tools)
+     tools.append(b,pickButtons(byFile.get(b.dataset.shot)))
    }
    sync()
  }
@@ -344,15 +429,15 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
    const list=data.filter(r=>(select.value==='All'||r.tags.includes(select.value))&&[r.title,r.sha,...r.views.map(v=>v.label)].join(' ').toLowerCase().includes(search.value.toLowerCase().trim()))
    find('#shipCount').textContent=list.length+' successful deployments · Local time · Images shown where a release capture exists.'
    find('#shipRows').innerHTML=list.map(r=>'<div class="entryline"><div><small class="signal">'+r.tags.join(' / ')+'</small><time datetime="'+r.at+'">'+date(r.at)+'</time></div><div>'+esc(r.title)+'<div>'+r.views.map(v=>v.wide||v.phone?'<small>'+esc(v.label)+' · '+v.kind+'</small> '+preview(v):'').join(' ')+'</div></div><div>'+refs(r)+'</div></div>').join('')
+   insertControls(find('#shipRows'))
  }
  el.onclick=e=>{
   const b=e.target.closest('[data-shot]')
   if(!b)return
   box.querySelector('img').src=b.dataset.shot
   box.querySelector('img').alt=box.querySelector('span').textContent=b.dataset.caption
-  box.querySelector('[data-pin]')?.remove()
-  const size=b.textContent==='Phone'?'Phone':'Desktop'
-  box.querySelector('span').after(pinButton(mediaIndex(b.dataset.shot,b.dataset.caption+' · '+size,'Shipped')))
+  box.querySelectorAll('[data-pin],[data-save]').forEach(b=>b.remove())
+  box.querySelector('span').after(pickButtons(byFile.get(b.dataset.shot)))
   sync()
   box.showModal()
  }

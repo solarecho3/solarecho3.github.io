@@ -570,6 +570,20 @@ function projectVision(age){
 function finishOpening(card) {
   window.arcanaDial?.painted(card);
 }
+let framing={x:0,y:0}
+function framePoint(px,py){
+ const r=canvas.getBoundingClientRect()
+ return {x:(px-r.left)/r.width,y:(py-r.top)/r.height}
+}
+function adjustDrawing(scale,p,original={...framing,zoom,point:p}){
+ const next=Math.min(1.4,Math.max(1,scale))
+ for(const key of ['x','y']){
+   const shift=p[key]-(original.point[key]-original[key])*next/original.zoom
+   framing[key]=Math.max(1-next,Math.min(0,shift))
+ }
+ zoom=next
+ queue()
+}
 function draw(){
   const card = Number(document.body.dataset.figure);
   if (window.arcanaDial && !window.arcanaDial.canDraw(card)) return;
@@ -600,7 +614,11 @@ function draw(){
     return;
   }
   if (drawnCard) {
-    if (window.arcanaDrawings?.draw(ctx, card, w, h, reducedMotion.matches, drawingActive)) finishOpening(card);
+    ctx.save()
+    ctx.translate(framing.x*w,framing.y*h)
+    ctx.scale(zoom,zoom)
+    if (window.arcanaDrawings?.draw(ctx, card, w, h, reducedMotion.matches, drawingActive)) finishOpening(card)
+    ctx.restore()
     return;
   }
   if (isFool) {
@@ -726,17 +744,33 @@ if (figureStage && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
   cover.addEventListener("dragstart",event=>event.preventDefault());
   let drag;
   figureStage.style.touchAction = "pan-y";
-  let pinch;
+  let pinch,origin,tapStart,lastTap
+  const center=([a,b])=>framePoint((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2)
+  figureStage.addEventListener("touchstart",e=>{
+    tapStart=drawnCard&&e.touches.length===1&&!control(e.target)?[e.touches[0].clientX,e.touches[0].clientY,performance.now()]:null
+    if(!tapStart)lastTap=null
+  },{passive:true})
+  figureStage.addEventListener("touchend",e=>{
+    if(!tapStart||!drawnCard)return
+    const [x,y,t]=tapStart,b=e.changedTouches[0]
+    tapStart=null
+    if(performance.now()-t>260||Math.hypot(b.clientX-x,b.clientY-y)>9){lastTap=null;return}
+    if(lastTap&&t-lastTap.t<340&&Math.hypot(lastTap.x-x,lastTap.y-y)<32){
+      adjustDrawing(1,framePoint(x,y));lastTap=null
+    }else lastTap={x,y,t}
+  },{passive:true})
   const span=([a,b])=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
   figureStage.addEventListener("touchstart",e=>{
-    if(drawnCard || e.touches.length!==2 || [...e.touches].some(t=>control(t.target))) return;
+    if(e.touches.length!==2 || [...e.touches].some(t=>control(t.target))) return;
     drag=null;
+    if(drawnCard)origin={...framing,zoom,point:center(e.touches)};
     pinch=zoom/Math.max(1,span(e.touches));
     if(e.cancelable)e.preventDefault();
   },{passive:false});
   figureStage.addEventListener("touchmove",e=>{
     if(!pinch || e.touches.length!==2)return;
     if(e.cancelable)e.preventDefault();
+    if(drawnCard){adjustDrawing(pinch*span(e.touches),center(e.touches),origin);return}
     zoom=Math.max(.55,Math.min(3,pinch*span(e.touches)));
     queue();
   },{passive:false});
@@ -766,6 +800,9 @@ if (figureStage && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
     if (drag?.id===e.pointerId) drag=null;
   });
   figureStage.addEventListener("wheel",e=>{
+    if(drawnCard&&(e.ctrlKey||e.shiftKey)&&!control(e.target)){
+      e.preventDefault();adjustDrawing(zoom*Math.exp(-(e.deltaY||e.deltaX)*.003),framePoint(e.clientX,e.clientY));return
+    }
     if (drawnCard || !e.shiftKey || e.ctrlKey || e.metaKey || control(e.target)) return;
     const delta=(e.deltaY || e.deltaX)*(e.deltaMode===1 ? 16 : e.deltaMode===2 ? innerHeight : 1);
     if (!delta) return;
@@ -777,7 +814,7 @@ if (figureStage && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
     if (control(e.target)) return;
     yaw=-.21;
     pitch=openingPitch();
-    zoom=1;
+    zoom=1;framing={x:0,y:0};
     queue();
   });
 }
@@ -901,7 +938,7 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
   buildMenu();
   const views=new Map();
   document.addEventListener("figure-change",()=>{
-    views.set(isEmpress?3:drawnCard?drawnCard:isFool?0:isStar?17:1,{yaw,pitch,zoom,time:motionTime});
+    views.set(isEmpress?3:drawnCard?drawnCard:isFool?0:isStar?17:1,{yaw,pitch,zoom,framing:{...framing},time:motionTime});
     isEmpress=document.body.dataset.figure==="3";
     isStar=document.body.dataset.figure==="17";
     isFool=document.body.dataset.figure==="0";
@@ -911,7 +948,7 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
     const view=views.get(Number(document.body.dataset.figure));
     yaw=view?.yaw ?? -.21;
     pitch=view?.pitch ?? openingPitch();
-    zoom=view?.zoom ?? 1;
+    zoom=view?.zoom ?? 1;framing=view?.framing ?? {x:0,y:0};
     motionTime=view?.time ?? 0;
     last=null;
     lensView?.hide();

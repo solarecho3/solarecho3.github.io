@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),el=(tag,s='',cls='')=>{let e=document.createElement(tag);e.textContent=s;e.className=cls;return e}
-const lanes=['Archive','Saved','Studio','Screening room','Art briefs','Live'],tints=['#e8c88f','#efac9a','#b1b0ef','#7cc6ee','#b6cca9','#5cdbbd']
+const lanes=['Archive','Saved','Workflow','Screening room','Card guide','Live','Shipped'],tints=['#e8c88f','#efac9a','#b1b0ef','#7cc6ee','#b6cca9','#5cdbbd']
 
 let state,latest='',limit=24,selected=null,posting=false
 function format(s){return new Date(s.at).toTimeString().slice(0,8)}

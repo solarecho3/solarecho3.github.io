@@ -11,15 +11,56 @@ if(!offline){
 }
 const nav=q('header nav')
 const slot=(url,title,id,sel=false)=>'<a id="'+id+'" href="'+url+'"'+(sel?' class="sel" aria-current="page"':'')+'>'+title+'</a>'
-nav.innerHTML=slot(target+'#home','Archive','archive')+slot(target+'#saved','Saved <span id="count"></span>','savedLink')+
-slot(show+'#0','Card guide','brief')+slot(home+'workflow.html','Workflow','ledger',studio)+slot(show+'#woven','Screening room','room')+
-(offline?'':slot(target+'#live','Live <b></b>','arrivals'))+slot(target+'#shipped','Shipped','shipped')+(offline?'':slot(home+'activity.html','Activity','activity',!!q('#chart')))
+nav.innerHTML=slot(target+'#home','Archive','archive')+(offline?'':slot(target+'#live','Live <b></b>','arrivals'))+
+ slot(show+'#0','Card Guide','brief')+slot(show+'#woven','Screening Room','room')+
+ slot(home+'workflow.html','Workflow','ledger',studio)+slot(target+'#shipped','Shipped','shipped')+
+ (offline?'':slot(home+'activity.html','Activity','activity',!!q('#chart')))
+const quick=document.createElement('div')
+quick.className='archiveTools'
+quick.innerHTML=slot(target+'#saved','<span aria-hidden="true">♥</span> <span id="count"></span>','savedLink')
+nav.after(quick)
+if(gallery)quick.append(q('#compare'))
+else quick.insertAdjacentHTML('beforeend',slot(target+'#compare','Compare <span></span>','compareLink'))
+function updateTools(n,m){
+ const a=q('#savedLink')
+ a.title='Saved works'
+ a.setAttribute('aria-label','Saved works · '+n)
+ q('#count').textContent=n
+ if(q('#compareLink'))q('#compareLink span').textContent=m+'/2'
+}
+window.updateTools=updateTools
 const responsive=document.createElement('style')
 responsive.textContent=`
-body header nav a{white-space:nowrap}
+body header nav a{white-space:nowrap;text-transform:none;letter-spacing:0}
+.archiveTools{display:flex;align-items:center;gap:10px;white-space:nowrap;flex-shrink:0}
+.archiveTools #savedLink,.archiveTools #compareLink{display:inline-flex;align-items:center;gap:5px;color:inherit;font:13px var(--hh,monospace);text-transform:none;letter-spacing:0;min-height:38px;padding:0 5px}
+.archiveTools #savedLink :first-child{font:19px "Segoe UI Symbol",sans-serif;color:#dbb47e}
+.archiveTools #savedLink.sel :first-child,.archiveTools #savedLink:hover :first-child{color:#ff9f9c}
+.archiveTools #savedLink #count{font:13px var(--hh,monospace);color:inherit;margin:0}
+.archiveTools #compareLink,header .archiveTools #compare{border:1px solid #46474a;padding:6px 10px;min-height:36px;border-radius:4px}
+.archiveTools #compareLink span{color:#dbb47e}
+@media(max-width:460px){
+ body header .brand,body header .brand b{font-size:12px!important;letter-spacing:1px;gap:5px}
+ body header .brand img{margin-right:2px;width:28px;height:28px}
+ .archiveTools{gap:3px}
+ .archiveTools #compareLink,header .archiveTools #compare{padding:4px 6px;font-size:11px}
+}
+@media(max-width:370px){
+ body header .brand,body header .brand b{font-size:0!important;letter-spacing:0}
+}
+.pickTools{display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.pickTools button{border:1px solid #ffffff38;border-radius:4px;min-width:42px;min-height:42px;font:14px var(--hh,monospace);padding:6px 10px;color:inherit;letter-spacing:0;text-transform:none}
+.pickTools button[data-save]{font:23px/1 "Segoe UI Symbol",sans-serif}
+.pickTools button.active,.pickTools button:hover{color:#ebc387;border-color:#bc9464}
+.pickTools button.active[data-save]{color:#ff9f9c;border-color:#af6664}
+.tiles>div>a{display:block}
+article .bar:has(#open){gap:12px;flex-wrap:wrap;align-items:center}
+article .bar:has(#open) #info{flex:1 1 220px}
+article .bar .pickTools{margin:0}
+article .bar #open{white-space:nowrap}
 body header nav{gap:clamp(12px,1.6vw,26px);font-size:14px}
 @media(max-width:1250px){body header nav{gap:12px!important;font-size:13px!important}body header nav a{font-size:13px!important}}
-@media(max-width:1040px){
+@media(max-width:1160px){
  body header{height:auto!important;min-height:96px;display:flex;flex-wrap:wrap;align-content:center;row-gap:9px;padding-block:12px!important}
  body header .brand{font-size:15px;gap:9px}
  body header nav{order:5;display:flex!important;width:100%;justify-content:space-between;gap:5px!important;margin:0}
@@ -27,28 +68,75 @@ body header nav{gap:clamp(12px,1.6vw,26px);font-size:14px}
  body header nav a.sel:after{bottom:1px!important}
 }
 @media(max-width:740px){
- body header nav{display:grid!important;grid-template-columns:repeat(4,max-content)!important;gap:1px 5px!important;text-align:left}
+ body header nav{display:flex!important;flex-wrap:wrap;justify-content:space-between;gap:1px 11px!important;text-align:left}
  body header nav a,body header nav a :is(span,b){font-size:clamp(11px,3.15vw,14px)!important}
 }
-@media(max-width:350px){body header nav{grid-template-columns:repeat(3,max-content)!important}}
+@media(max-width:740px){body header nav>a:nth-child(4){margin-right:1px}body header nav a{padding-block:8px!important}}
 `
 document.head.append(responsive)
 nav.setAttribute('aria-label','Arcana workspace')
 window.arcanaPicks=Object.freeze(["f4816c15f7e28128ec","2cf27a454cce3268f5","cc2faa5fa46fd50254","f8d767376b087cc1e6","9c35075e9ac4a11861","afb2c155a78a33b51c","ee9c4fa577a3c41c14","06ebacb01286547825","aca9be5227fc534159","a3847ab06f8fa28855","b8c1f74b78c739a844","2be5a70736acbfab5e","a42bf5c7878703f245"])
-window.gallerySaves=()=>{
- try{
-  const ids=JSON.parse(localStorage.getItem('arcanaStars'))
-  if(Array.isArray(ids))return ids
+// Only identifiers are persisted. Artwork and captions come from the current catalogs.
+const validID=x=>typeof x==='string'&&/^(?:[0-9a-f]{18}|[0-9a-f]{64}|live-[0-9a-f]{18,64}|ship-[0-9a-f]{18}|guide-[0-9a-f]{18}|room-jet)$/.test(x)
+const ids=(key,fallback)=>{
+ try {
+   const list=JSON.parse(localStorage.getItem(key))
+   if(Array.isArray(list))return [...new Set(list.filter(validID))]
  }catch{}
- return [...window.arcanaPicks]
+ return fallback.slice()
+}
+window.gallerySaves=()=>ids('arcanaStars',arcanaPicks)
+window.galleryPins=()=>ids('arcanaPins',[]).slice(-2)
+window.writeIDs=(key,list)=>{
+ try{localStorage.setItem(key,JSON.stringify(list.filter(validID)));return true}catch{return false}
+}
+window.nextIDs=(list,key)=>list.includes(key)?list.filter(x=>x!==key):[...list,key]
+window.markPick=(b,saving,on,title,compact=false)=>{
+ b.classList.toggle('active',on)
+ b.setAttribute('aria-pressed',on)
+ b.title=saving?(on?'Remove from saved':'Save for later'):(on?'Remove from comparison':'Pin for comparison')
+ b.setAttribute('aria-label',b.title+' · '+title)
+ b.textContent=saving?(on?'♥':'♡'):compact?(on?'✓':'+'):(on?'Unpin':'Compare +')
 }
 if(!gallery){
- let count=gallerySaves().length
- q('#count').textContent=count||''
+ const update=()=>{
+   const saved=gallerySaves(),pins=galleryPins()
+   updateTools(saved.length,pins.length)
+   for(const b of document.querySelectorAll('.pickTools button')){
+     const save='save'in b.dataset
+     markPick(b,save,(save?saved:pins).includes(b.dataset.save||b.dataset.pin),b.parentNode.dataset.work)
+   }
+ }
+ window.pickTools=(target,w,film=false)=>{
+   if(!w)return
+   const tools=document.createElement('span')
+   tools.className='pickTools'
+   tools.dataset.work=w.title
+   for(const action of ['save','pin']){
+     const b=document.createElement('button')
+     b.type='button'
+     b.dataset[action]=w.hash
+     if(film)b.id=action+'Film'
+     b.onclick=()=>{
+       const save=action==='save'
+       const list=nextIDs(save?gallerySaves():galleryPins(),w.hash)
+       const ok=writeIDs(save?'arcanaStars':'arcanaPins',save?list:list.slice(-2))
+       if(!ok){b.textContent='Storage unavailable';return}
+       update()
+       if(!save&&list.length>=2)location.href=home+'index.html#compare'
+     }
+     tools.append(b)
+   }
+   target.after(tools)
+   update()
+ }
+ addEventListener('storage',update)
+ addEventListener('pageshow',update)
+ update()
 }
 function markPage(){
  const id=gallery?({'#live':'arrivals','#shipped':'shipped','#saved':'savedLink'}[location.hash]||'archive'):studio?'ledger':player?(!q('#book').hidden?'brief':'room'):'activity'
- for(const a of nav.querySelectorAll('a')){
+ for(const a of document.querySelectorAll('header nav a,#savedLink')){
   a.classList.toggle('sel',a.id===id)
   if(a.id===id)a.setAttribute('aria-current','page')
   else a.removeAttribute('aria-current')
@@ -59,7 +147,13 @@ window.addEventListener('DOMContentLoaded',markPage)
 if(studio){
  for(const [id,t] of [['animation','Weave · Flat animation'],['king','The orrery'],['faces','Portrait 05B']]){
   const work=works.find(w=>w.title===t)
-  if(work)q('#'+id).src=work.thumb
+  if(work){
+    const img=q('#'+id),link=img.closest('a'),tile=document.createElement('div')
+    img.src=work.thumb
+    link.before(tile)
+    tile.append(link)
+    pickTools(link,work)
+  }
  }
 }
 })()

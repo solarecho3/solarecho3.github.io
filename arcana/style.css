@@ -124,3 +124,29 @@ header .brand{font-weight:700}
  #viewer .row .buttons,#arrivalView .row .buttons{flex-wrap:wrap;gap:11px;font-size:12px}
  #viewer .row{gap:8px}
  }
+/* Artwork actions are separate from image links and video controls. */
+#hero .actions{z-index:3;inset:18px var(--space) auto auto}
+body .actions button,.compareTools button,#proofBox button{min-width:38px;min-height:38px;border-radius:4px;border:1px solid #ffffff38;background:#070b11eb}
+body button[data-save],body #shipments button[data-save]:not(.capture){font:22px/1 "Segoe UI Symbol",sans-serif}
+body button[data-save][aria-pressed=true],#incoming button[data-save][aria-pressed=true],#shipments button[data-save][aria-pressed=true]{color:#ff9f9c}
+body button[data-pin][aria-pressed=true]{color:var(--accent)}
+dialog .buttons :is([data-save],[data-pin]){min-height:38px;min-width:38px}
+#viewer iframe{border:0;width:100%;min-height:0;flex:1}
+.compareTools{display:inline-flex;vertical-align:middle;gap:5px;margin:0 10px 0 0}
+#viewer .stage figcaption:has(.compareTools){max-height:42%;padding-block:5px}
+.proofChoice{display:inline-flex;align-items:center;margin:4px 8px 4px 0;gap:0}
+#shipments .proofChoice button:not(.capture){min-height:40px;min-width:40px;margin:0;padding:5px 9px}
+#shipments .proofChoice button+button{border-left:none}
+#shipments #proofBox{height:auto;max-height:96dvh;margin:auto;overflow:auto}
+#shipments #proofBox div{justify-content:flex-start;gap:8px}
+#shipments #proofBox img{max-height:calc(96dvh - 134px)}
+#shipments #proofBox div span{flex:1 1 170px;overflow-wrap:anywhere}
+#shipments #proofBox div button{min-height:42px}
+@media(max-width:700px){
+ #hero .actions{top:10px}
+ #viewer .row .buttons,#arrivalView .row .buttons{gap:6px}
+ #viewer .row .buttons a,#arrivalView .row .buttons a{padding:6px 0}
+ #viewer .stage:has(figure+figure) figcaption{display:flex;align-items:center;flex-shrink:0;text-align:left;width:100%;overflow-wrap:anywhere}
+ .compareTools{flex-shrink:0}
+ #viewer .row small{overflow-wrap:anywhere}
+}
