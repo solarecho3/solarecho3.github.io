@@ -12,7 +12,7 @@ window.guideMedia=[{"hash":"guide-65ed16b6b0b6654ee8","file":"guide-art/65ed16b6
    const card=document.createElement('div'),link=document.createElement('a'),img=new Image(),caption=document.createElement('div'),desc=document.createElement('span')
    card.className='guidePanel'
    img.width=w;img.height=h;img.alt=title+' · '+label
-   link.href=viewerLink(file);link.target='_blank';link.rel='noopener'
+   link.href=viewerLink(file);link.target='_self'
    link.setAttribute('aria-label',img.alt+' · Open in viewer')
    img.src=file;link.append(img)
    caption.className='guideLegend';desc.textContent=label+' ↗'
@@ -57,3 +57,20 @@ window.guideMedia=[{"hash":"guide-65ed16b6b0b6654ee8","file":"guide-art/65ed16b6
    }
  }
 })()
+
+// Carry the Guide sequence only for a same-tab visit. Shared URLs stay standalone.
+if(location.pathname.endsWith('/motion.html')){
+ document.addEventListener('click',e=>{
+   const a=e.target.closest('.guidePanel a[href],#open')
+   if(!a||e.defaultPrevented||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return
+   const key=link=>new URL(link.href).searchParams.get('asset')
+   if(!key(a))return
+   const items=[...new Set([...document.querySelectorAll('.guidePanel a[href]')].map(key).filter(Boolean))]
+   history.replaceState({...history.state,guideY:scrollY},'')
+   a.target='_self'
+   try{sessionStorage.setItem('guideVisit',JSON.stringify({href:a.href,items}))}catch{}
+ })
+ addEventListener('pageshow',()=>{
+   if(history.state?.guideY!=null)scrollTo({top:history.state.guideY,behavior:'instant'})
+ })
+}

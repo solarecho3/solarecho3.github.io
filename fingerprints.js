@@ -23,9 +23,9 @@
    const url=new URL(file,location.href)
    const key=window.privatePrints?url.pathname.slice(1):url.href.split('?')[0].slice(root.href.length)
    const value=window.fileIDs?.[key]||window.fileIDs?.[url.pathname.slice(1)]
-   const h=value?.[0]||known
+   const h=value?.[1]||value?.[0]||known
    if(!valid(h))return ''
-   return '<button type="button" class="fingerprint" title="View SHA-256" data-sha="'+h+'" data-input="'+(value?.[1]||'')+'">'+short(h)+'</button>'
+   return '<button type="button" class="fingerprint" title="View SHA-256" data-sha="'+h+'" data-input="'+(value?.[0]||'')+'">'+short(h)+'</button>'
  }
  function show(h,source,parts){
    const d=document.createElement('dialog')
@@ -39,15 +39,15 @@
      add('code',id)
      d.lastElementChild.dataset.sha256=id
    }
-   row(parts?'Live drawing':'File',h)
+   row(parts?'Card edition':'Work',h)
    if(parts){
      const info=add('details','')
      const label=document.createElement('summary')
-     label.textContent='Drawing files · '+Object.keys(parts).length
+     label.textContent='Edition files · '+Object.keys(parts).length
      const list=document.createElement('pre')
      list.textContent=Object.entries(parts).map(([k,v])=>v+'  '+k+'\n').join('')
      info.append(label,list)
-   }else if(valid(source)&&source!==h)row('Source before tagging',source)
+   }else if(valid(source)&&source!==h)row('Download',source)
    d.onclose=()=>d.remove()
    document.body.append(d);d.showModal()
  }
@@ -60,11 +60,11 @@
  },true)
  if(document.querySelector('#top')&&document.body.dataset.figure&&window.drawingIDs&&!location.pathname.includes('/_review/')){
    const edge=document.createElement('button')
-   edge.type='button';edge.className='fingerprint edgeID';edge.title='Live drawing · SHA-256'
+   edge.type='button';edge.className='fingerprint edgeID';edge.title='Card edition · SHA-256'
    const update=()=>{
      const id=window.drawingIDs[document.body.dataset.figure]?.[0]
      edge.hidden=!id
-     if(id){edge.dataset.sha256=id;edge.textContent=id.slice(0,32).match(/.{4}/g).join(" ");edge.setAttribute('aria-label','Drawing fingerprint '+short(id))}
+     if(id){edge.dataset.sha256=id;edge.textContent=id.slice(0,32).match(/.{4}/g).join(" ");edge.setAttribute('aria-label','Edition fingerprint '+short(id))}
    }
    document.querySelector('#top').append(edge)
    new MutationObserver(update).observe(document.body,{attributes:true,attributeFilter:['data-figure']})

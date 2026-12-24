@@ -296,10 +296,8 @@ function artwork(w,grid=false){
  return `<img ${lazy} src="${esc(w.file)}" alt="${esc(w.title)}">`
 }
 
-function resolveAsset(){
- const key=new URL(location.href).searchParams.get('asset')
- if(!key)return
- if(!Object.hasOwn(window.fileIDs||{},key)){toast('This file is unavailable.');return}
+function assetIndex(key){
+ if(!Object.hasOwn(window.fileIDs||{},key))return -1
  const file=(key.startsWith('arcana/')?key.slice(7):'../'+key)
  let i=byFile.get(file)
  if(i===undefined){
@@ -307,8 +305,20 @@ function resolveAsset(){
    const title=name.replace(/[-_]/g,' ').replace(/\.[^.]+$/,'')
    i=registerMedia({file,hash:'file-'+fileIDs[key][0],name:'Hyperhuman',title,path:name,source:key,state:'Archive',type:key.endsWith('.mp4')?'Films':'Art',c:'',thumb:file})
  }
- if(!rows.includes(mediaList[i]))rows=[mediaList[i]]
- show(i)
+ return i
+}
+function resolveAsset(){
+ const key=new URL(location.href).searchParams.get('asset')
+ const i=assetIndex(key)
+ if(i<0){toast('This file is unavailable.');return}
+ try{
+   const visit=JSON.parse(sessionStorage.getItem('guideVisit'))
+   sessionStorage.removeItem('guideVisit')
+   if(visit?.href===location.href)history.replaceState({...history.state,guideItems:visit.items},'')
+ }catch{}
+ const w=mediaList[i],items=history.state?.guideItems
+ const series=items?.includes(key)?[...new Set(items.map(assetIndex).map(n=>mediaList[n]).filter(Boolean))]:null
+ show(i,series)
 }
 function address(file){
  const u=new URL(location.href)
@@ -317,12 +327,15 @@ function address(file){
  else u.searchParams.delete('asset')
  if(u.href!==location.href)history.replaceState(history.state,'',u)
 }
-function show(i){
+let slides=[]
+function show(i,series){
  active=i
- const w=mediaList[i],idx=rows.indexOf(w)
+ const w=mediaList[i]
+ slides=series||(rows.includes(w)?rows:w.c?mediaList.filter(x=>x.c===w.c):[w])
+ const idx=slides.indexOf(w)
  address(w.file)
  cardGuide.select(w.c)
- v.innerHTML=`<div class="row"><small>${esc(w.name)} &nbsp; / &nbsp; ${idx+1} of ${rows.length}${cardGuide.link(w.c)}</small><div class="buttons"><button data-save="${i}"></button><button data-pin="${i}"></button><a download="${esc(w.path.split('\\').pop())}" href="${esc(originalFilm(w.file))}">${w.type==="Films"?"Original ↗":"Download ↓"}</a><button data-close class="circle" aria-label="Close">×</button></div></div>
+ v.innerHTML=`<div class="row"><small>${esc(w.name)} &nbsp; / &nbsp; ${idx+1} of ${slides.length}${cardGuide.link(w.c)}</small><div class="buttons"><button data-save="${i}"></button><button data-pin="${i}"></button><a download="${esc(w.path.split('\\').pop())}" href="${esc(originalFilm(w.file))}">${w.type==="Films"?"Original ↗":"Download ↓"}</a><button data-close class="circle" aria-label="Close">×</button></div></div>
  <div class="stage"><figure>${artwork(w)}<figcaption>${esc(w.title)} &nbsp; · &nbsp; ${esc(w.state)}${filePrintRow(w.file)}</figcaption></figure></div>
  <div class="row"><div class="info" title="Asset">${esc(w.source)}</div><div class="buttons"><button data-path>Copy asset link</button><button data-step="-1" class="circle" aria-label="Previous">←</button><button data-step="1" class="circle" aria-label="Next">→</button></div></div>`
  if(w.type==='Films'){
@@ -346,6 +359,7 @@ function show(i){
    const open=v.querySelector('a[download]')
    open.removeAttribute('download');open.textContent='Open study ↗';open.target='_blank';open.rel='noopener'
  }
+ if(slides.length<2)v.querySelectorAll('[data-step]').forEach(b=>b.remove())
  if(!v.open)v.showModal()
  sync()
 }
@@ -408,8 +422,9 @@ function renderComparison(){
    if(stage.children[index]!==item)stage.insertBefore(item,stage.children[index]||null)
  })
 }
-function step(n){if(rows.length)show(id(rows[(rows.indexOf(mediaList[active])+n+rows.length)%rows.length]))}
+function step(n){if(slides.length>1)show(id(slides[(slides.indexOf(mediaList[active])+n+slides.length)%slides.length]),slides)}
 v.onclose=()=>{
+ if(history.state?.guideItems&&history.length>1){history.back();return}
  address(null)
  comparing=false
  filmObserver?.disconnect()

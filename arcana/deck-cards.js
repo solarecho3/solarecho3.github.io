@@ -43,7 +43,7 @@ function printFace(link,c){
  }
  const foot=add(face,'div','caption');
  add(foot,'span','',c.name);add(foot,'small','',c.theme);
- const digest=c.art&&window.fileIDs[new URL(c.art,location.href).pathname.slice(1)]?.[1]
+ const digest=window.drawingIDs?.[c.index]?.[0]
  if(digest){
    const seal=add(face,'span','sourceSeal')
    seal.setAttribute('aria-hidden','true')
