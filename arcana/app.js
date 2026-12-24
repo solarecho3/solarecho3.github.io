@@ -29,7 +29,6 @@ function mediaMark(w){
  const kind=mediaKind(w)
  return '<span class="badge mediaMark"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="bevel"><path d="'+mediaMarks[kind]+'"/></svg>'+kind+'</span>'
 }
-const mediaOrigin='<a class="mediaOrigin" href="https://hyper-human.io/" target="_blank" rel="noopener">hyper-human.io ↗</a>'
 const chapters=window.conceptSeries||{}
 const chapterOrder=Object.keys(cards).flatMap(c=>Object.keys(chapters).filter(k=>chapters[k].c===c))
 let chapterKey=''
@@ -180,7 +179,7 @@ function hero(p){
  page=(p+shots.length)%shots.length
  const [c,t,copy]=shots[page],i=at(c,t)
  if(!['#live','#shipped'].includes(location.hash))cardGuide.select(c)
- $('#hero').innerHTML=`<img src="${c==='XV'?'plates/pressure-feature.jpg':works[i].file}" alt=""><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div><div class="story"><small>${c} &nbsp;/&nbsp; ${['VIII','XIII'].includes(c)?'':'The '}${cards[c]} &nbsp; · &nbsp; ${cardGuide.link(c)}</small><h2>${t}</h2><p>${copy}</p><button data-open="${i}">View artwork &nbsp; ↗</button>${['XV','XIII'].includes(c)?' <a href="../?figure='+(c==='XV'?15:13)+'#top">Open card ↗</a>':''} ${mediaOrigin}</div><div class="ctrl"><span>0${page+1} &nbsp; / &nbsp; 0${shots.length}</span><button aria-label="Previous feature" data-page="-1">←</button><button aria-label="Next feature" data-page="1">→</button></div>`
+ $('#hero').innerHTML=`<img src="${c==='XV'?'plates/pressure-feature.jpg':works[i].file}" alt=""><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div><div class="story"><small>${c} &nbsp;/&nbsp; ${['VIII','XIII'].includes(c)?'':'The '}${cards[c]} &nbsp; · &nbsp; ${cardGuide.link(c)}</small><h2>${t}</h2><p>${copy}</p><button data-open="${i}">View artwork &nbsp; ↗</button>${['XV','XIII'].includes(c)?' <a href="../?figure='+(c==='XV'?15:13)+'#top">Open card ↗</a>':''}</div><div class="ctrl"><span>0${page+1} &nbsp; / &nbsp; 0${shots.length}</span><button aria-label="Previous feature" data-page="-1">←</button><button aria-label="Next feature" data-page="1">→</button></div>`
  const incoming=root.querySelector('img')
  if(focused)root.querySelector('[data-page="'+focused+'"]')?.focus({preventScroll:true})
  if(prior&&motionOK.matches){
@@ -281,9 +280,9 @@ function draw(){
   const i=id(w)
   if(chapterKey){
    const plate=chapters[chapterKey].items.find(x=>x.hash===w.hash)
-   return '<figure class="folioPlate"><button data-open="'+i+'"><img src="'+plate.file+'" width="'+plate.dimensions[0]+'" height="'+plate.dimensions[1]+'" alt="'+esc(plate.title)+'"></button><figcaption><span>'+String(n+1).padStart(2,'0')+' / '+esc(plate.title)+'</span>'+mediaOrigin+'<button data-save="'+i+'"></button><button data-pin="'+i+'"></button></figcaption></figure>'
+   return '<figure class="folioPlate"><button data-open="'+i+'"><img src="'+plate.file+'" width="'+plate.dimensions[0]+'" height="'+plate.dimensions[1]+'" alt="'+esc(plate.title)+'"></button><figcaption><span>'+String(n+1).padStart(2,'0')+' / '+esc(plate.title)+'</span><button data-save="'+i+'"></button><button data-pin="'+i+'"></button></figcaption></figure>'
   }
-  return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)} · ${mediaKind(w)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${mediaMark(w)}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${esc(archiveState(w))}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3>${watchFilm(w)}${mediaOrigin}<div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
+  return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)} · ${mediaKind(w)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${mediaMark(w)}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${esc(archiveState(w))}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3>${watchFilm(w)}<div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
  }).join('')||`<div class="empty">${saved&&!likes.length?'Use ♡ to keep works here on this device.':'No milestones match these filters.'} <button id="reset">Show all ↗</button></div>`
  sync()
 }
@@ -301,7 +300,7 @@ function show(i){
  const w=mediaList[i],idx=rows.indexOf(w)
  cardGuide.select(w.c)
  v.innerHTML=`<div class="row"><small>${esc(w.name)} &nbsp; / &nbsp; ${idx+1} of ${rows.length}${cardGuide.link(w.c)}</small><div class="buttons"><button data-save="${i}"></button><button data-pin="${i}"></button><a download="${esc(w.path.split('\\').pop())}" href="${esc(originalFilm(w.file))}">${w.type==="Films"?"Original ↗":"Download ↓"}</a><button data-close class="circle" aria-label="Close">×</button></div></div>
- <div class="stage"><figure>${artwork(w)}<figcaption>${esc(w.title)} &nbsp; · &nbsp; ${esc(w.state)} ${mediaOrigin}</figcaption></figure></div>
+ <div class="stage"><figure>${artwork(w)}<figcaption>${esc(w.title)} &nbsp; · &nbsp; ${esc(w.state)}</figcaption></figure></div>
  <div class="row"><div class="info" title="Asset">${esc(w.source)}</div><div class="buttons"><button data-path>Copy asset link</button><button data-step="-1" class="circle" aria-label="Previous">←</button><button data-step="1" class="circle" aria-label="Next">→</button></div></div>`
  if(w.type==='Films'){const link=v.querySelector('a[download]');link.removeAttribute('download');link.target='_blank';link.rel='noopener'}
  if(w.type==='Interactive'){
@@ -359,7 +358,7 @@ function renderComparison(){
      item.dataset.key=key
      item.dataset.file=w?.file||''
      if(w){
-       item.innerHTML=`<div class="compareMedia">${artwork(w,true)}</div><figcaption><span class="compareTools"></span><span>${esc(w.title)} · ${esc(w.state)}${cardGuide.link(w.c)}</span>${mediaOrigin}</figcaption>`
+       item.innerHTML=`<div class="compareMedia">${artwork(w,true)}</div><figcaption><span class="compareTools"></span><span>${esc(w.title)} · ${esc(w.state)}${cardGuide.link(w.c)}</span></figcaption>`
        item.querySelector('.compareTools').append(pickButtons(i))
        const film=item.querySelector('video')
        if(film)filmObserver?.observe(film)
@@ -423,7 +422,7 @@ document.addEventListener('click',async e=>{
  const d=b.dataset
  if('page'in d){hero(page+Number(d.page));sync()}
  if('open'in d)show(+d.open)
- if('c'in d){chapterKey='';cat=d.c;mode='All work';if(!saved)history.replaceState(null,'','#'+(cat||'home'));draw()}
+ if('c'in d){chapterKey='';cat=d.c;if(!saved)history.replaceState(null,'','#'+(cat||'home'));draw()}
  if('mode'in d){if(['#films','#media','#screening','#concepts'].includes(location.hash))history.replaceState(null,'','#home');mode=d.mode;draw()}
  if('pin'in d)pin(+d.pin)
  if('save'in d){let h=mediaList[+d.save].hash;likes=likes.includes(h)?likes.filter(x=>x!==h):[...likes,h];storeLikes();if(saved&&!v.open)draw();else sync()}
@@ -551,7 +550,7 @@ function display(){
  const list=rowsNow()
  cardGuide.select(tab==='thread'?thread:reviewed||(list.length&&list.every(x=>x.thread===list[0].thread)?list[0].thread:''))
  $('#ack').disabled=!list.some(unread)
- $('#incomingGrid').innerHTML=list.map((x,i)=>`<article><button class="art" data-choice="${i}" data-keep="x${x.id}" aria-label="Inspect ${esc(x.title)}"><img loading="lazy" src="${api+x.thumb}" alt="">${mediaMark(x)}</button><div class="meta">${esc(threadName(x.thread))} ${receipt(x)} ${unread(x)?'<b>NEW</b>':''}</div><h3><button data-choice="${i}">${esc(x.title)}</button></h3><p>${esc(x.note)}</p><div class="when">${time(x)}${cardGuide.link(x.thread)} ${studyAction(x)}</div>${mediaOrigin}</article>`).join('')||`<div class="empty">${!wasUp?'Waiting for the feed.':tab==='watch'?'Select a star beside any thread to follow it here.':tab==='new'?'Everything here has been viewed.':'Waiting for the first proof.'}</div>`
+ $('#incomingGrid').innerHTML=list.map((x,i)=>`<article><button class="art" data-choice="${i}" data-keep="x${x.id}" aria-label="Inspect ${esc(x.title)}"><img loading="lazy" src="${api+x.thumb}" alt="">${mediaMark(x)}</button><div class="meta">${esc(threadName(x.thread))} ${receipt(x)} ${unread(x)?'<b>NEW</b>':''}</div><h3><button data-choice="${i}">${esc(x.title)}</button></h3><p>${esc(x.note)}</p><div class="when">${time(x)}${cardGuide.link(x.thread)} ${studyAction(x)}</div></article>`).join('')||`<div class="empty">${!wasUp?'Waiting for the feed.':tab==='watch'?'Select a star beside any thread to follow it here.':tab==='new'?'Everything here has been viewed.':'Waiting for the first proof.'}</div>`
  $('#incomingGrid').querySelectorAll('article').forEach((a,i)=>{
    const x=list[i],actions=document.createElement('div')
    if(group(x.thread)&&i&&list[i-1].thread!==x.thread){
@@ -576,7 +575,7 @@ function inspect(i){
  reviewed=x.thread
  cardGuide.select(reviewed)
  dlg.dataset.title=x.title;const url=api+x.src
- dlg.innerHTML=`<div class="row"><small>${esc(threadName(x.thread))} &nbsp; / &nbsp; ${time(x)}${cardGuide.link(x.thread)}</small><div class="buttons">${studyAction(x,true)}<button class="circle" aria-label="Close review" id="leave">×</button></div></div><div class="stage"><figure>${x.media==='video'?'<video controls '+(matchMedia('(prefers-reduced-motion:reduce)').matches?'':'autoplay')+' playsinline loop muted data-film="'+url+'"></video>':'<img alt="'+esc(x.title)+'" src="'+url+'">'}<figcaption>${esc(x.title)} &nbsp; · &nbsp; ${esc(x.note)} ${mediaOrigin}</figcaption></figure></div><div class="row"><small>${shown+1} of ${viewerList.length}</small><div class="buttons"><button class="circle" id="older" aria-label="Previous">←</button><button class="circle" id="newer" aria-label="Next">→</button></div></div>`
+ dlg.innerHTML=`<div class="row"><small>${esc(threadName(x.thread))} &nbsp; / &nbsp; ${time(x)}${cardGuide.link(x.thread)}</small><div class="buttons">${studyAction(x,true)}<button class="circle" aria-label="Close review" id="leave">×</button></div></div><div class="stage"><figure>${x.media==='video'?'<video controls '+(matchMedia('(prefers-reduced-motion:reduce)').matches?'':'autoplay')+' playsinline loop muted data-film="'+url+'"></video>':'<img alt="'+esc(x.title)+'" src="'+url+'">'}<figcaption>${esc(x.title)} &nbsp; · &nbsp; ${esc(x.note)}</figcaption></figure></div><div class="row"><small>${shown+1} of ${viewerList.length}</small><div class="buttons"><button class="circle" id="older" aria-label="Previous">←</button><button class="circle" id="newer" aria-label="Next">→</button></div></div>`
  dlg.querySelector('.buttons').prepend(pickButtons(liveMedia(x,api)))
  sync()
  if(!dlg.open)dlg.showModal()
