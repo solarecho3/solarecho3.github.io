@@ -53,5 +53,9 @@ def build(deploy=False):
         Path(file).write_bytes(('window.'+key+'='+json.dumps(obj,separators=(',',':'),sort_keys=True)+';\n').encode())
     emit('drawing-ids.js','drawingIDs',drawings)
     emit('arcana/file-ids.js','fileIDs',{k:[v,inputs[k]] for k,v in downloads.items()})
+    report={'algorithm':'SHA-256','drawing_format':'SHA-256 of sorted UTF-8 lines: source digest, two spaces, relative path, LF. Source images precede metadata. Code uses LF.', 'drawings':{k:{'sha256':h,'files':parts} for k,(h,parts) in drawings.items()},'media':{k:{'sha256':v,'source':inputs[k]} for k,v in downloads.items()}}
+    from urllib.parse import quote
+    for key,item in report['media'].items():item['viewer']='arcana/index.html?asset='+quote(key,safe='')+'#home'
+    Path('hashes.json').write_bytes((json.dumps(report,sort_keys=True,indent=1)+'\n').encode())
     print(len(drawings),'drawings',len(downloads),'files')
 if __name__=='__main__':build('--deploy' in sys.argv)

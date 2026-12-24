@@ -295,14 +295,53 @@ function artwork(w,grid=false){
  }
  return `<img ${lazy} src="${esc(w.file)}" alt="${esc(w.title)}">`
 }
+
+function resolveAsset(){
+ const key=new URL(location.href).searchParams.get('asset')
+ if(!key)return
+ if(!Object.hasOwn(window.fileIDs||{},key)){toast('This file is unavailable.');return}
+ const file=(key.startsWith('arcana/')?key.slice(7):'../'+key)
+ let i=byFile.get(file)
+ if(i===undefined){
+   const name=key.split('/').pop()
+   const title=name.replace(/[-_]/g,' ').replace(/\.[^.]+$/,'')
+   i=registerMedia({file,hash:'file-'+fileIDs[key][0],name:'Hyperhuman',title,path:name,source:key,state:'Archive',type:key.endsWith('.mp4')?'Films':'Art',c:'',thumb:file})
+ }
+ if(!rows.includes(mediaList[i]))rows=[mediaList[i]]
+ show(i)
+}
+function address(file){
+ const u=new URL(location.href)
+ const key=file&&assetKey(file)
+ if(key&&Object.hasOwn(window.fileIDs||{},key))u.searchParams.set('asset',key)
+ else u.searchParams.delete('asset')
+ if(u.href!==location.href)history.replaceState(history.state,'',u)
+}
 function show(i){
  active=i
  const w=mediaList[i],idx=rows.indexOf(w)
+ address(w.file)
  cardGuide.select(w.c)
  v.innerHTML=`<div class="row"><small>${esc(w.name)} &nbsp; / &nbsp; ${idx+1} of ${rows.length}${cardGuide.link(w.c)}</small><div class="buttons"><button data-save="${i}"></button><button data-pin="${i}"></button><a download="${esc(w.path.split('\\').pop())}" href="${esc(originalFilm(w.file))}">${w.type==="Films"?"Original ↗":"Download ↓"}</a><button data-close class="circle" aria-label="Close">×</button></div></div>
  <div class="stage"><figure>${artwork(w)}<figcaption>${esc(w.title)} &nbsp; · &nbsp; ${esc(w.state)}${filePrintRow(w.file)}</figcaption></figure></div>
  <div class="row"><div class="info" title="Asset">${esc(w.source)}</div><div class="buttons"><button data-path>Copy asset link</button><button data-step="-1" class="circle" aria-label="Previous">←</button><button data-step="1" class="circle" aria-label="Next">→</button></div></div>`
- if(w.type==='Films'){const link=v.querySelector('a[download]');link.removeAttribute('download');link.target='_blank';link.rel='noopener'}
+ if(w.type==='Films'){
+   const link=v.querySelector('a[download]')
+   link.textContent='Download ↓'
+   link.onclick=async event=>{
+     event.preventDefault()
+     if(link.dataset.busy)return
+     link.dataset.busy='1';link.textContent='Preparing…'
+     try{
+       const r=await fetch(link.href)
+       if(!r.ok)throw Error()
+       const a=document.createElement('a')
+       a.download=w.file.split('/').pop();a.href=URL.createObjectURL(await r.blob())
+       a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+     }catch{toast('Download unavailable. Please try again.')}
+     finally{delete link.dataset.busy;link.textContent='Download ↓'}
+   }
+ }
  if(w.type==='Interactive'){
    const open=v.querySelector('a[download]')
    open.removeAttribute('download');open.textContent='Open study ↗';open.target='_blank';open.rel='noopener'
@@ -371,6 +410,7 @@ function renderComparison(){
 }
 function step(n){if(rows.length)show(id(rows[(rows.indexOf(mediaList[active])+n+rows.length)%rows.length]))}
 v.onclose=()=>{
+ address(null)
  comparing=false
  filmObserver?.disconnect()
  filmObserver=null
@@ -408,6 +448,7 @@ function route(){
   const i=works.findIndex(w=>w.hash===work)
   if(i>=0)show(i);else toast('This work is no longer in the collection')
  }
+ if(new URL(location.href).searchParams.has('asset'))resolveAsset()
  if(h==='weave')show(at('III','Weave · Flat animation'))
  if(h==='faces'){
    const portraits=[at('Lab','Portrait 05B'),at('Lab','Portrait 05C')].map(i=>works[i].hash)
@@ -426,7 +467,7 @@ document.addEventListener('click',async e=>{
  if('mode'in d){if(['#films','#media','#screening','#concepts'].includes(location.hash))history.replaceState(null,'','#home');mode=d.mode;draw()}
  if('pin'in d)pin(+d.pin)
  if('save'in d){let h=mediaList[+d.save].hash;likes=likes.includes(h)?likes.filter(x=>x!==h):[...likes,h];storeLikes();if(saved&&!v.open)draw();else sync()}
- if('path'in d){try{await navigator.clipboard.writeText(new URL(originalFilm(mediaList[active].file),location.href).href);b.textContent='Copied'}catch{let r=document.createRange();r.selectNodeContents(v.querySelector('.info'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Press Ctrl+C'}}
+ if('path'in d){try{await navigator.clipboard.writeText(new URL(viewerLink(mediaList[active].file),location.href).href);b.textContent='Copied'}catch{let r=document.createRange();r.selectNodeContents(v.querySelector('.info'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Press Ctrl+C'}}
  if('close'in d)v.close()
  if('clear'in d)setPins([])
  if('step'in d)step(+d.step)

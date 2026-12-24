@@ -12,8 +12,8 @@ window.guideMedia=[{"hash":"guide-65ed16b6b0b6654ee8","file":"guide-art/65ed16b6
    const card=document.createElement('div'),link=document.createElement('a'),img=new Image(),caption=document.createElement('div'),desc=document.createElement('span')
    card.className='guidePanel'
    img.width=w;img.height=h;img.alt=title+' · '+label
-   link.href=file;link.target='_blank';link.rel='noopener'
-   link.setAttribute('aria-label',img.alt+' · Open full size')
+   link.href=viewerLink(file);link.target='_blank';link.rel='noopener'
+   link.setAttribute('aria-label',img.alt+' · Open in viewer')
    img.src=file;link.append(img)
    caption.className='guideLegend';desc.textContent=label+' ↗'
    caption.append(desc);card.append(link,caption)

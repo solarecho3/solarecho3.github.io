@@ -251,3 +251,35 @@ if(studio){
  }
 }
 })()
+
+// Resolve media paths against the current page. Only the catalogue can open a file.
+;(()=>{
+ const local=location.port==='18768'||location.port==='18773'
+ const ext=/\.(?:webp|png|jpe?g|svg|mp4)$/i
+ window.assetKey=file=>{
+   const u=new URL(file,location.href)
+   if(!ext.test(u.pathname))return ''
+   if(u.origin===location.origin)return u.pathname.slice(1)
+   if(!local&&u.hostname.endsWith('.r2.dev')){
+     const id=u.pathname.split('/').pop().split('.')[0]
+     return Object.keys(window.fileIDs||{}).find(k=>k.endsWith('.mp4')&&fileIDs[k][1].startsWith(id))||''
+   }
+   return ''
+ }
+ window.viewerLink=file=>{
+   const key=assetKey(file)
+   return key?'index.html?asset='+encodeURIComponent(key)+'#home':file
+ }
+ function route(a){
+   if(a.tagName!=='A'||a.hasAttribute('download')||!a.hasAttribute('href'))return
+   const href=a.href
+   if(!href||!ext.test(href.split(/[?#]/)[0]))return
+   const link=viewerLink(href)
+   if(link!==href)a.href=link
+ }
+ const scan=n=>{if(n.nodeType===1&&n.matches('a[href]'))route(n);n.querySelectorAll?.('a[href]').forEach(route)}
+ scan(document)
+ new MutationObserver(records=>{
+   for(const r of records)if(r.type==='attributes')route(r.target);else for(const n of r.addedNodes)scan(n)
+ }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['href']})
+})()

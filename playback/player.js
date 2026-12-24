@@ -11,7 +11,12 @@
     return url.pathname.slice(base.pathname.length)
   }
   const taggedSource=key=>origin+'signed79/'+files[key][0].split('/')[1]+'.mp4'
-  window.originalFilm=path=>files[keyFor(path)]?taggedSource(keyFor(path)):path
+  window.originalFilm=path=>{
+    const key=keyFor(path)
+    if(files[key])return taggedSource(key)
+    const source=window.fileIDs?.[key]?.[1]
+    return source&&key.endsWith('.mp4')?origin+'signed79/'+source.slice(0,20)+'.mp4':path
+  }
   let library
   function engine(){
     return library ||= new Promise(resolve=>{
@@ -27,7 +32,7 @@
     if(active.has(video))return
     const path=video.getAttribute('data-film')
     const key=keyFor(path),entry=files[key]
-    if(!entry){video.src=path;return}
+    if(!entry){video.src=window.originalFilm(path);return}
     const [dir,sizes]=entry,source=taggedSource(key)
     const url=file=>new URL(dir+'/'+file+'.m3u8',delivery).href
     const select=document.createElement('select')

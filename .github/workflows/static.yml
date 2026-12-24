@@ -38,6 +38,8 @@ jobs:
         run: node .github/check-pages.mjs
       - name: Embed invisible website source in public copies
         run: python .github/fingerprints.py --deploy
+      - name: Audit internal links and media viewer destinations
+        run: python .github/check-links.py
       - name: Cache verified playback segments
         if: github.event_name != 'pull_request'
         uses: actions/cache@v4
