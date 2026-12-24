@@ -149,7 +149,7 @@
         <div class="survey-head"><span id="mode"></span><span id="pass"></span></div>
         <canvas id="atlas-map" width="512" height="168" aria-label="Coverage of both terrain layers"></canvas>
         <div class="survey-head"><span>Coverage</span><span id="coverage"></span></div>
-      </div><div id="figure-surface" style="position:fixed;inset:0;pointer-events:none"><canvas id="human" aria-label="The Fool stepping onto ground forming beneath his feet"></canvas></div><div class="chapter">interests: the intersection of cognitive augmentation, computational sensing, and human perception, namely Human Augmentation</div><nav class="scene-nav"><a href="#career">Career</a><a href="#media">Media</a><a href="#journal">Journal</a><a class="arcana-link" href="/arcana/">Arcana</a></nav><span class="sign">
+      </div><div aria-hidden="true" style="position:fixed;inset:0 0 0 var(--spine-width,0px);background:#000;pointer-events:none"></div><div id="figure-surface" style="position:fixed;inset:0;pointer-events:none"><canvas id="human" aria-label="The Fool stepping onto ground forming beneath his feet"></canvas></div><div class="chapter">interests: the intersection of cognitive augmentation, computational sensing, and human perception, namely Human Augmentation</div><nav class="scene-nav"><a href="#career">Career</a><a href="#media">Media</a><a href="#journal">Journal</a><a class="arcana-link" href="/arcana/">Arcana</a></nav><span class="sign">
         <a class="guide-symbol" draggable="false"><svg viewBox="0 0 40 40" aria-hidden="true"><path/></svg></a>
         <span>SOLARECHO3</span>
       </span></div></section><section id="career" class="manual">
@@ -482,6 +482,7 @@
     const glyph = dial.querySelector(".glyph");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     canvas.style.opacity = "0";
+    const cardFadeMs = 2000;
     let active = null, painted = null, fade = null, dialFade = null;
     function removeDial() {
       if (dialFade) dialFade.cancel();
@@ -574,13 +575,13 @@
       abort();
       if (card !== null && card === painted) {
         removeDial();
-        opacity(1, 200);
+        opacity(1, cardFadeMs);
         return;
       }
       const run = {card, canPaint:false, timer:0};
       run.ready = new Promise(resolve => { run.resolve = resolve; });
       active = run;
-      opacity(0, 158, () => show(run));
+      opacity(0, cardFadeMs, () => show(run));
     }
     window.arcanaDial = {
       preview(path) {
@@ -599,14 +600,14 @@
         abort();
         // Start both transitions in this render turn: no blank frame and
         // no dial hanging around after the incoming canvas fades in.
-        opacity(1, 205);
+        opacity(1, cardFadeMs);
         dialOpacity(0, 205, removeDial);
       },
       failed(card) {
         if (card !== active?.card) return;
         abort();
         removeDial();
-        opacity(1, 200);
+        opacity(1, cardFadeMs);
       }
     };
     begin(null, "");
