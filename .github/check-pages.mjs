@@ -6,9 +6,20 @@ import {Script} from 'node:vm'
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:16<<20})
 const files=new Set(git('ls-files','-z').split('\0').filter(Boolean))
 const read=file=>git('show',':'+file)
+const streams=JSON.parse(read('.github/streams.json'))
+const routes=JSON.parse(read('playback/films.js').split('=')[1].trim().replace(/;$/,''))
+for(const [key,[folder,sizes]] of Object.entries(routes)){
+  assert(streams[key]?.startsWith(folder.split('/')[1]),key)
+  assert(streams[folder+'/master.m3u8'],folder)
+  for(const i of sizes.keys())assert(streams[folder+'/r'+i+'.m3u8'],folder)
+}
+for(const file of files)assert(!/^(?:streaming\/|(?:media|arcana\/plates)\/.*\.mp4$)/.test(file),'Use the R2 publisher: '+file)
+for(const page of ['arcana/milestones.js','arcana/motion.html','arcana/updates.json']){
+  for(const [film] of read(page).matchAll(/plates\/[a-f0-9]+\.mp4/g))assert(routes['arcana/'+film],film)
+}
 function asset(url,base=''){
   const target=path.normalize(path.join(base,url.split(/[?#]/)[0]))
-  assert(files.has(target),'Missing from release: '+target)
+  assert(files.has(target)||routes[target],'Missing from release: '+target)
   return target
 }
 for(const f of files){
@@ -25,7 +36,7 @@ cards.forEach(([id,title,icon,cover,url],n)=>{
   assert(new RegExp('^    '+n+': \\["model/','m').test(registry),title)
   active.add(n)
 })
-const sources=new Set(['arcana.js','contact.js','deck.js','model/real/drawings.js','model/empress.js','arcana/app.js','arcana/studio.js','arcana/guide-art.js'])
+const sources=new Set(['playback/player.js','playback/films.js','arcana.js','contact.js','deck.js','model/real/drawings.js','model/empress.js','arcana/app.js','arcana/studio.js','arcana/guide-art.js'])
 for(const hit of registry.matchAll(/"(model\/[^"]+?\.js(?:\?[^"]+)?)"/g))asset(hit[1])
 for(const hit of index.matchAll(/(?:src|href)="([^"/:]+(?:\/[^":]+)?\.(?:js|css)(?:\?[^"]*)?)"/g))asset(hit[1])
 for(const [,n,key] of loader.matchAll(/(\d+):\['([ivx]+)',/g)){

@@ -36,6 +36,16 @@ jobs:
           persist-credentials: false
       - name: Check registry, runtime modules, study targets and public size
         run: node .github/check-pages.mjs
+      - name: Cache verified playback segments
+        if: github.event_name != 'pull_request'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/film-cache
+          key: playback-v1-${{ hashFiles('.github/streams.json') }}
+          restore-keys: playback-v1-
+      - name: Verify public media delivery
+        if: github.event_name != 'pull_request'
+        run: python .github/delivery.py
       # Keep the Pages tar layout, with .nojekyll and no repository metadata.
       # Most bytes are compressed films or illustrations. Skip a second deflate.
       - name: Pack the public tree
@@ -43,6 +53,10 @@ jobs:
         run: |
           tar --dereference --hard-dereference --exclude=.git --exclude=.github \
             --exclude=.gitignore -cf "$RUNNER_TEMP/artifact.tar" .
+          bytes=$(stat -c %s "$RUNNER_TEMP/artifact.tar")
+          echo "Pages package: $bytes bytes"
+          if (( bytes > 858993459 )); then echo "::warning::Pages package above 80%"; fi
+          (( bytes < 1072693248 ))
       - name: Upload artifact
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

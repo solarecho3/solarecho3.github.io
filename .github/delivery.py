@@ -1,53 +1,46 @@
-"""Only content-addressed, reviewed media can be transferred to the Pages build."""
-import sys,os,hashlib,re,json,zipfile,threading
-from pathlib import Path
+"""Validate public media. Cache HLS on Pages only when R2 lacks CORS."""
 from concurrent.futures import ThreadPoolExecutor
-import boto3
-from botocore.config import Config
+from pathlib import Path
+import hashlib,json,os,re,subprocess
 
-bucket='arcana-public'
-endpoint=os.environ['R2_ENDPOINT'].strip().rstrip('/')
-if not re.fullmatch(r'https://[a-f0-9]{32}\.r2\.cloudflarestorage\.com',endpoint):
-    raise SystemExit('Bad R2 endpoint')
-client=boto3.client('s3',endpoint_url=endpoint,region_name='auto',config=Config(
-    max_pool_connections=16,request_checksum_calculation='when_required',
-    response_checksum_validation='when_required',retries={'mode':'standard','max_attempts':6}))
-publish=sys.argv[1]=='publish'
-if publish:
-    bundle=zipfile.ZipFile(sys.argv[2])
-    manifest=json.loads(bundle.read('inventory.json'))
-else:
-    manifest=json.loads(Path('.github/streams.json').read_text())
-types={'.ts':'video/mp2t','.m3u8':'application/vnd.apple.mpegurl','.mp4':'video/mp4'}
-def check(data,digest):
-    if hashlib.sha256(data).hexdigest()!=digest:raise ValueError('Content mismatch')
-    return data
-
-def transfer(key):
-    if not re.fullmatch(r'streaming/[0-9a-f]{20}/v[0-9]+/(?:master\.m3u8|r\d+\.m3u8|r\d+-\d+\.ts)|media/[a-z0-9-]+\.mp4|arcana/plates/[0-9a-f]{18}\.mp4',key):
+player=Path('playback/player.js')
+origin=re.search(r"const origin='(https://[a-z0-9.-]+/)'",player.read_text())[1]
+manifest=json.loads(Path('.github/streams.json').read_text())
+streams={k:h for k,h in manifest.items() if k.startswith('streaming/')}
+site='https://solarecho3.github.io'
+def fetch(key,*args):
+    if not re.fullmatch(r'streaming/[0-9a-f]{20}/v[0-9]+/(?:master\.m3u8|r\d+\.m3u8|r\d+-\d+\.ts)',key):
         raise ValueError(key)
-    digest=manifest[key]
-    params=dict(Bucket=bucket,Key=key)
-    target=Path(key)
-    if publish:
-        if key in bundle.NameToInfo:
-            data=check(bundle.read(key),digest)
-            try:
-                client.put_object(**params,Body=data,IfNoneMatch='*',ContentType=types[target.suffix],
-                                  CacheControl='public,max-age=31536000,immutable',Metadata={'sha256':digest})
-            except client.exceptions.ClientError as e:
-                if e.response['ResponseMetadata']['HTTPStatusCode']!=412:raise
-    elif not key.startswith('streaming/'):
-        return 0
-    result=client.get_object(**params)
-    data=check(result['Body'].read(),digest)
-    if not publish:
-        if target.resolve()!=Path.cwd()/key:raise ValueError(key)
-        target.parent.mkdir(parents=True,exist_ok=True)
-        with target.open('xb') as output:output.write(data)
+    return subprocess.check_output(['curl','-fsS','--retry','5','--max-time','75',*args,origin+key])
+
+def download(key):
+    digest=streams[key]
+    if not re.fullmatch('[a-f0-9]{64}',digest):raise ValueError(key)
+    cached=Path(os.environ['RUNNER_TEMP'])/'film-cache'/digest
+    data=cached.read_bytes() if cached.is_file() and not cached.is_symlink() else b''
+    if hashlib.sha256(data).hexdigest()!=digest:
+        data=fetch(key)
+        if hashlib.sha256(data).hexdigest()!=digest:raise ValueError(key)
+        cached.parent.mkdir(parents=True,exist_ok=True)
+        cached.write_bytes(data)
+    dest=Path(key)
+    if dest.resolve()!=Path.cwd()/key:raise ValueError(key)
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    with dest.open('xb') as f:f.write(data)
     return len(data)
 
-if not manifest:raise ValueError('Empty inventory')
-with ThreadPoolExecutor(max_workers=12) as pool:
-    sizes=list(pool.map(transfer,sorted(manifest,key=lambda k:k.endswith('.m3u8'))))
-print(sum(bool(n) for n in sizes),'objects verified,',sum(sizes),'bytes')
+def public(key):
+    raw=fetch(key,'-H','Origin: '+site,'-D','-','-o',os.devnull).decode()
+    return any(line.lower().startswith('access-control-allow-origin:') and line.split(':',1)[1].strip() in (site,'*') for line in raw.splitlines())
+
+if __name__=='__main__':
+    tests=[next(k for k in streams if k.endswith(end)) for end in ('master.m3u8','r0.m3u8','.ts')]
+    if all(public(k) for k in tests):
+        print('HLS directly from R2')
+    else:
+        print('Using validated same-origin playback copies')
+        with ThreadPoolExecutor(6) as pool:
+            print(sum(pool.map(download,streams)),'bytes verified')
+        js=player.read_text()
+        assert 'const streamBase=origin' in js
+        player.write_text(js.replace('const streamBase=origin','const streamBase=base'))

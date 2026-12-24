@@ -21,3 +21,8 @@ inspirational-art/
 # Swarm coordination. Local only. GitHub Pages publishes every uploaded file.
 SWARM.md
 swarm/
+
+# Generated from the verified R2 manifest
+/streaming/
+/arcana/plates/*.mp4
+/media/*.mp4

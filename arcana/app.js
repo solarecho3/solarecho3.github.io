@@ -228,7 +228,7 @@ function artwork(w,grid=false){
  const lazy=grid?'loading="lazy"':''
  if(w.type==='Films'){
    const playback=grid?'preload="none"':matchMedia('(prefers-reduced-motion:reduce)').matches?'':'autoplay'
-   return `<video controls playsinline ${playback} muted loop ${grid&&w.thumb?`poster="${esc(w.thumb)}"`:''} aria-label="${esc(w.title)}" src="${esc(w.file)}"></video>`
+   return `<video controls playsinline ${playback} muted loop ${grid&&w.thumb?`poster="${esc(w.thumb)}"`:''} aria-label="${esc(w.title)}" data-film="${esc(w.file)}"></video>`
  }
  return `<img ${lazy} src="${esc(w.file)}" alt="${esc(w.title)}">`
 }
@@ -236,9 +236,10 @@ function show(i){
  active=i
  const w=mediaList[i],idx=rows.indexOf(w)
  cardGuide.select(w.c)
- v.innerHTML=`<div class="row"><small>${esc(w.name)} &nbsp; / &nbsp; ${idx+1} of ${rows.length}${cardGuide.link(w.c)}</small><div class="buttons"><button data-save="${i}"></button><button data-pin="${i}"></button><a download="${esc(w.path.split('\\').pop())}" href="${esc(w.file)}">Download ↓</a><button data-close class="circle" aria-label="Close">×</button></div></div>
+ v.innerHTML=`<div class="row"><small>${esc(w.name)} &nbsp; / &nbsp; ${idx+1} of ${rows.length}${cardGuide.link(w.c)}</small><div class="buttons"><button data-save="${i}"></button><button data-pin="${i}"></button><a download="${esc(w.path.split('\\').pop())}" href="${esc(originalFilm(w.file))}">${w.type==="Films"?"Original ↗":"Download ↓"}</a><button data-close class="circle" aria-label="Close">×</button></div></div>
  <div class="stage"><figure>${artwork(w)}<figcaption>${esc(w.title)} &nbsp; · &nbsp; ${esc(w.state)}</figcaption></figure></div>
  <div class="row"><div class="info" title="Asset">${esc(w.source)}</div><div class="buttons"><button data-path>Copy asset link</button><button data-step="-1" class="circle" aria-label="Previous">←</button><button data-step="1" class="circle" aria-label="Next">→</button></div></div>`
+ if(w.type==='Films'){const link=v.querySelector('a[download]');link.removeAttribute('download');link.target='_blank';link.rel='noopener'}
  if(w.type==='Interactive'){
    const open=v.querySelector('a[download]')
    open.removeAttribute('download');open.textContent='Open study ↗';open.target='_blank';open.rel='noopener'
@@ -358,7 +359,7 @@ document.addEventListener('click',async e=>{
  if('mode'in d){mode=d.mode;draw()}
  if('pin'in d)pin(+d.pin)
  if('save'in d){let h=mediaList[+d.save].hash;likes=likes.includes(h)?likes.filter(x=>x!==h):[...likes,h];storeLikes();if(saved&&!v.open)draw();else sync()}
- if('path'in d){try{await navigator.clipboard.writeText(new URL(mediaList[active].file,location.href).href);b.textContent='Copied'}catch{let r=document.createRange();r.selectNodeContents(v.querySelector('.info'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Press Ctrl+C'}}
+ if('path'in d){try{await navigator.clipboard.writeText(new URL(originalFilm(mediaList[active].file),location.href).href);b.textContent='Copied'}catch{let r=document.createRange();r.selectNodeContents(v.querySelector('.info'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Press Ctrl+C'}}
  if('close'in d)v.close()
  if('clear'in d)setPins([])
  if('step'in d)step(+d.step)
@@ -430,8 +431,8 @@ function studyLink(x){
 function studyAction(x,viewer=false){
  const href=studyLink(x),original=href===api+x.src
  const label=original ? (x.media==='video'?'Open film':'Open image') : 'Open study'
- const link='<a class="studyLink" href="'+esc(href)+'" target="_blank" rel="noopener">'+label+' ↗</a>'
- if(viewer&&!original)return link+'<a href="'+esc(api+x.src)+'" target="_blank" rel="noopener">Full size ↗</a>'
+ const link='<a class="studyLink" href="'+esc(originalFilm(href))+'" target="_blank" rel="noopener">'+label+' ↗</a>'
+ if(viewer&&!original)return link+'<a href="'+esc(originalFilm(api+x.src))+'" target="_blank" rel="noopener">Full size ↗</a>'
  return link
 }
 function receipt(x){
@@ -500,7 +501,7 @@ function inspect(i){
  reviewed=x.thread
  cardGuide.select(reviewed)
  dlg.dataset.title=x.title;const url=api+x.src
- dlg.innerHTML=`<div class="row"><small>${esc(threadName(x.thread))} &nbsp; / &nbsp; ${time(x)}${cardGuide.link(x.thread)}</small><div class="buttons">${studyAction(x,true)}<button class="circle" aria-label="Close review" id="leave">×</button></div></div><div class="stage"><figure>${x.media==='video'?'<video controls '+(matchMedia('(prefers-reduced-motion:reduce)').matches?'':'autoplay')+' playsinline loop muted src="'+url+'"></video>':'<img alt="'+esc(x.title)+'" src="'+url+'">'}<figcaption>${esc(x.title)} &nbsp; · &nbsp; ${esc(x.note)}</figcaption></figure></div><div class="row"><small>${shown+1} of ${viewerList.length}</small><div class="buttons"><button class="circle" id="older" aria-label="Previous">←</button><button class="circle" id="newer" aria-label="Next">→</button></div></div>`
+ dlg.innerHTML=`<div class="row"><small>${esc(threadName(x.thread))} &nbsp; / &nbsp; ${time(x)}${cardGuide.link(x.thread)}</small><div class="buttons">${studyAction(x,true)}<button class="circle" aria-label="Close review" id="leave">×</button></div></div><div class="stage"><figure>${x.media==='video'?'<video controls '+(matchMedia('(prefers-reduced-motion:reduce)').matches?'':'autoplay')+' playsinline loop muted data-film="'+url+'"></video>':'<img alt="'+esc(x.title)+'" src="'+url+'">'}<figcaption>${esc(x.title)} &nbsp; · &nbsp; ${esc(x.note)}</figcaption></figure></div><div class="row"><small>${shown+1} of ${viewerList.length}</small><div class="buttons"><button class="circle" id="older" aria-label="Previous">←</button><button class="circle" id="newer" aria-label="Next">→</button></div></div>`
  dlg.querySelector('.buttons').prepend(pickButtons(liveMedia(x,api)))
  sync()
  if(!dlg.open)dlg.showModal()
