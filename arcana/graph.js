@@ -267,9 +267,9 @@ fetch('activity.json?v=guide58',{cache:'no-store'}).then(r=>r.json()).then(d=>{s
    const records=[]
    const ids=new Map(sources.Archive.map(x=>[x.file,x.hash]))
    artwork.clear()
-   for(const x of sources.Archive){
+   for(const x of [...sources.Archive,...Object.values(window.conceptSeries||{}).flatMap(g=>g.items).filter(x=>!ids.has(x.file))]){
      indexArt(x.file,thumb(x.thumb))
-     const r={key:'a'+x.hash,pick:x.hash,at:(x.time||1797975919)*1000,title:x.title,group:'Archive',label:x.name,note:/^screening room$/i.test(x.state)?'Media':x.state,img:thumb(x.thumb),url:'index.html?work='+x.hash+'#home'}
+     const r={key:'a'+x.hash,pick:x.hash,at:(x.added||x.time||1797975919)*1000,title:x.title,group:'Archive',label:x.name,note:x.series?"Added · "+x.source:/^screening room$/i.test(x.state)?'Media':x.state,img:thumb(x.thumb),url:'index.html?work='+x.hash+'#home'}
      records.push(r)
    }
    for(const x of sources.Shipped){

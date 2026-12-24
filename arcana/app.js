@@ -29,6 +29,29 @@ function mediaMark(w){
  const kind=mediaKind(w)
  return '<span class="badge mediaMark"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="bevel"><path d="'+mediaMarks[kind]+'"/></svg>'+kind+'</span>'
 }
+const chapters=window.conceptSeries||{}
+const chapterOrder=Object.keys(cards).flatMap(c=>Object.keys(chapters).filter(k=>chapters[k].c===c))
+let chapterKey=''
+for(const key of chapterOrder)for(const item of chapters[key].items){
+ const match=works.find(w=>w.hash===item.hash)
+ if(match)match.series=key
+ else works.push(item)
+}
+function chapterShelf(){
+ const shelf=$('#chapters'),g=chapters[chapterKey]
+ $('#library').classList.toggle('reading',!!g)
+ const index=chapterOrder.indexOf(chapterKey)
+ const link=(key,label)=>'<a href="#series-'+key+'">'+esc(label)+'</a>'
+ if(g){
+  $('#title').textContent=g.label
+  $('#trail').textContent='Concept art / Undated · '+g.items.length+(g.items.length===1?' plate':' plates')
+  const prev=chapterOrder.at(index-1),next=chapterOrder[(index+1)%chapterOrder.length]
+  shelf.innerHTML='<a href="#'+cat+'">← '+esc(cards[cat])+' archive</a><a href="#concepts">All chapters</a>'+link(prev,'‹ '+chapters[prev].label)+link(next,chapters[next].label+' ›')+'<p>'+esc(g.note)+'</p>'
+  return
+ }
+ const visible=chapterOrder.filter(k=>!cat||chapters[k].c===cat)
+ shelf.innerHTML=!saved&&visible.length&&(mode==='Art'||cat&&mode==='All work')?'<small>Chapters</small>'+visible.map(k=>link(k,chapters[k].label+' · '+chapters[k].items.length)).join(''):''
+}
 function archiveState(w){
  const state=w.state==='Live drawing'&&mediaKind(w)==='Still'?'Drawing capture':w.state
  return priorDesigns.has(w.hash)&&state!=='Retired'?'Retired · '+state:state
@@ -220,9 +243,12 @@ new ResizeObserver(railState).observe(cardRail)
 document.fonts.ready.then(railState)
 function draw(){
  const q=$('#q').value.trim().toLowerCase(),order=$('#sort').value
- rows=(saved?mediaList:works).filter(w=>(!cat||w.c===cat)&&(!saved||likes.includes(w.hash))&&[w.title,w.name,archiveState(w),mediaKind(w),w.type,w.path].join(' ').toLowerCase().includes(q)&&(mode==='All work'||w.type===mode||mode===w.state||(mode==='Retired'&&priorDesigns.has(w.hash))))
+ rows=(saved?mediaList:works).filter(w=>(!chapterKey||w.series===chapterKey)&&(!cat||w.c===cat)&&(!saved||likes.includes(w.hash))&&[w.title,w.name,archiveState(w),mediaKind(w),w.type,w.path,chapters[w.series]?.label,chapters[w.series]?.note].join(' ').toLowerCase().includes(q)&&(mode==='All work'||w.type===mode||mode===w.state||(mode==='Retired'&&priorDesigns.has(w.hash))))
  const rank=w=>featured.includes(w.title)?featured.indexOf(w.title):200
- rows.sort((x,y)=>order==='new'?y.time-x.time:order==='old'?x.time-y.time:order==='name'?x.title.localeCompare(y.title):rank(x)-rank(y))
+ if(chapterKey){
+   const order=chapters[chapterKey].items.map(w=>w.hash)
+   rows.sort((x,y)=>order.indexOf(x.hash)-order.indexOf(y.hash))
+ }else rows.sort((x,y)=>order==='new'?y.time-x.time:order==='old'?x.time-y.time:order==='name'?x.title.localeCompare(y.title):Number(!!x.series)-Number(!!y.series)||rank(x)-rank(y))
  $('#trail').textContent=`Collection  /  ${rows.length} ${rows.length===1?'milestone':'milestones'}`
  const options=saved?{...cards,...Object.fromEntries(Object.entries(guideCards).filter(([c])=>mediaList.some(w=>w.c===c&&likes.includes(w.hash))))}:cards
  if(!['#live','#shipped'].includes(location.hash)){
@@ -249,8 +275,13 @@ function draw(){
    if(focused)chosen.focus({preventScroll:true})
  }
  $('#modes').innerHTML=['All work','Art','Studies','Films','Covers','Deck','Retired',...(saved?['Deck','Live','Shipped'].filter(key=>mediaList.some(w=>w.state===key&&likes.includes(w.hash))):[])].map(t=>`<button aria-pressed="${mode===t}" class="${mode===t?'sel':''}" data-mode="${t}">${t==='Deck'?'Card captures':t==='Art'?'Concept art':t}</button>`).join('')
- $('#results').innerHTML=rows.map(w=>{
+ chapterShelf()
+ $('#results').innerHTML=rows.map((w,n)=>{
   const i=id(w)
+  if(chapterKey){
+   const plate=chapters[chapterKey].items.find(x=>x.hash===w.hash)
+   return '<figure class="folioPlate"><button data-open="'+i+'"><img src="'+plate.file+'" width="'+plate.dimensions[0]+'" height="'+plate.dimensions[1]+'" alt="'+esc(plate.title)+'"></button><figcaption><span>'+String(n+1).padStart(2,'0')+' / '+esc(plate.title)+'</span><button data-save="'+i+'"></button><button data-pin="'+i+'"></button></figcaption></figure>'
+  }
   return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)} · ${mediaKind(w)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${mediaMark(w)}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${esc(archiveState(w))}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3>${watchFilm(w)}<div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
  }).join('')||`<div class="empty">${saved&&!likes.length?'Use ♡ to keep works here on this device.':'No milestones match these filters.'} <button id="reset">Show all ↗</button></div>`
  sync()
@@ -361,9 +392,11 @@ function inboxTarget(param){
 }
 function route(){
  let h=location.hash.slice(1);saved=h==='saved';cat=Object.hasOwn(cards,h)?h:''
+ chapterKey=h.startsWith('series-')&&Object.hasOwn(chapters,h.slice(7))?h.slice(7):''
+ if(chapterKey)cat=chapters[chapterKey].c
  $('#archive').classList.toggle('sel',!saved);$('#savedLink').classList.toggle('sel',saved)
- mode=['films','media','screening'].includes(h)?'Films':'All work';$('#q').value='';$('#sort').value='featured';draw()
- if(mode==='Films')requestAnimationFrame(()=>{if(mode==='Films')$('#filters').scrollIntoView({block:'start',behavior:'instant'})})
+ mode=h==='concepts'?'Art':['films','media','screening'].includes(h)?'Films':'All work';$('#q').value='';$('#sort').value='featured';draw()
+ if(mode==='Films'||h==='concepts')requestAnimationFrame(()=>{if(mode==='Films'||h==='concepts')$('#filters').scrollIntoView({block:'start',behavior:'instant'})})
  else window.scrollTo(0,0)
  if(/^pin-[0-9a-f]{18}$/.test(h)){
   const i=works.findIndex(w=>w.hash.slice(0,18)===h.slice(4))
@@ -389,8 +422,8 @@ document.addEventListener('click',async e=>{
  const d=b.dataset
  if('page'in d){hero(page+Number(d.page));sync()}
  if('open'in d)show(+d.open)
- if('c'in d){cat=d.c;mode='All work';if(!saved)history.replaceState(null,'','#'+(cat||'home'));draw()}
- if('mode'in d){if(['#films','#media','#screening'].includes(location.hash))history.replaceState(null,'','#home');mode=d.mode;draw()}
+ if('c'in d){chapterKey='';cat=d.c;mode='All work';if(!saved)history.replaceState(null,'','#'+(cat||'home'));draw()}
+ if('mode'in d){if(['#films','#media','#screening','#concepts'].includes(location.hash))history.replaceState(null,'','#home');mode=d.mode;draw()}
  if('pin'in d)pin(+d.pin)
  if('save'in d){let h=mediaList[+d.save].hash;likes=likes.includes(h)?likes.filter(x=>x!==h):[...likes,h];storeLikes();if(saved&&!v.open)draw();else sync()}
  if('path'in d){try{await navigator.clipboard.writeText(new URL(originalFilm(mediaList[active].file),location.href).href);b.textContent='Copied'}catch{let r=document.createRange();r.selectNodeContents(v.querySelector('.info'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Press Ctrl+C'}}

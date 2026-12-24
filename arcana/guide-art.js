@@ -8,7 +8,7 @@ window.guideMedia=[{"hash":"guide-65ed16b6b0b6654ee8","file":"guide-art/65ed16b6
  more.id='guideStudies'
  host.after(more)
  function panel([file,label,w,h],title){
-   const item=works.find(x=>x.file===file)||window.guideMedia.find(x=>x.file===file)
+   const item=works.find(x=>x.file===file)||window.guideMedia.find(x=>x.file===file)||Object.values(window.conceptSeries||{}).flatMap(g=>g.items).find(x=>x.file===file)
    const card=document.createElement('div'),link=document.createElement('a'),img=new Image(),caption=document.createElement('div'),desc=document.createElement('span')
    card.className='guidePanel'
    img.width=w;img.height=h;img.alt=title+' · '+label
@@ -35,5 +35,24 @@ window.guideMedia=[{"hash":"guide-65ed16b6b0b6654ee8","file":"guide-art/65ed16b6
    label.textContent='Selected studies'
    a.textContent=id==='VI'?'Watch Shear ↗':'Watch film ↗';a.href='#'+screening[id];label.append(a)
    more.append(label,...list.slice(2).map(s=>panel(s,title)))
+ }
+ const renderGuide=window.showGuideArt
+ window.showGuideArt=(id,title)=>{
+   renderGuide(id,title)
+   for(const [slug,g] of Object.entries(window.conceptSeries||{})){
+     if(g.c!==id)continue
+     const heading=document.createElement('small'),link=document.createElement('a')
+     heading.textContent='Concept art · Undated '
+     link.href='index.html#series-'+slug
+     link.textContent=g.label+' ↗'
+     heading.append(link)
+     more.append(heading)
+     for(const w of g.items){
+       if([...document.querySelectorAll('.guidePanel img')].some(im=>im.getAttribute('src')===w.file))continue
+       const tile=panel([w.file,w.title,...w.dimensions],title)
+       tile.classList.add('bookArt')
+       more.append(tile)
+     }
+   }
  }
 })()
