@@ -57,3 +57,9 @@ The Larx entry’s prose is in `essays/larx.html`, in the textarea with id `essa
 - Selected for Special Forces (April 2005)
 - Joined the Army (August 2003)
 - Turned 18 in juvenile detention (April 2002)
+
+## Hyperhuman Arcana
+
+- [Studio roadmap](https://solarecho3.github.io/arcana/workflow.html#context) lists public collections and the stages of private studies.
+- [Concept archive](https://solarecho3.github.io/arcana/index.html#concepts)
+- [Major Arcana deck](https://solarecho3.github.io/arcana/deck.html)

@@ -43,10 +43,14 @@ sub.setAttribute('role','navigation')
 const group=(href,label,id,active)=>slot(href,label,id,active)
 const activityTabs=()=>group(home+'activity.html#inbox','Inbox','inboxTab',!gallery)+group(target+'#shipped','Shipped','shipped',gallery)+group(home+'activity.html#user','User','userTab',false)
 function groupTabs(){
+ if(studio&&sub.firstChild)for(const id of ['roadTab','workflowTab']){
+  const t=sub.querySelector('#'+id),on=(id==='roadTab')===(location.hash==='#context')
+  if(t){t.classList.toggle('sel',on);if(on)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
+ }
  if(deckPage)return
  const workspace=studio||gallery&&location.hash==='#live'
  if(!sub.firstChild){
-   sub.innerHTML='<div class="activityTabs">'+activityTabs()+'</div><div class="studioTabs">'+(offline?'':group(target+'#live','Studies','studyTab',gallery))+group(home+'workflow.html','Workflow','workflowTab',studio)+'</div>'
+   sub.innerHTML='<div class="activityTabs">'+activityTabs()+'</div><div class="studioTabs">'+(offline?'':group(target+'#live','Studies','studyTab',gallery))+group(home+'workflow.html#context','Roadmap','roadTab',studio&&location.hash==='#context')+group(home+'workflow.html#process','Workflow','workflowTab',studio&&location.hash!=='#context')+'</div>'
    q('header').after(sub)
  }
  sub.querySelector('.studioTabs').hidden=!workspace

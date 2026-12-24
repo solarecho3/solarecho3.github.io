@@ -177,3 +177,5 @@ body>header:has(#layout) .siteLinks {grid-area:1/3}
 .folioPlate figcaption span{margin-right:auto}
 .folioPlate figcaption button{color:#ebcb8a;min-width:36px;min-height:36px}
 @media(min-width:980px){#library.reading #results:has(figure:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+@media(min-width:780px){#library.reading #results:has(figure:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr));max-width:94vh;margin-inline:auto;row-gap:16px}#results:has(figure:nth-child(4):last-child) .folioPlate img{max-height:36vh}#results:has(figure:nth-child(4):last-child) figcaption{padding:4px 0}#results:has(figure:nth-child(4):last-child) figcaption span{flex-basis:auto}}
