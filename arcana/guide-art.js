@@ -18,6 +18,7 @@ window.guideMedia=[{"hash":"guide-65ed16b6b0b6654ee8","file":"guide-art/65ed16b6
    caption.className='guideLegend';desc.textContent=label+' ↗'
    caption.append(desc);card.append(link,caption)
    window.pickTools?.(desc,item)
+   card.insertAdjacentHTML('beforeend',fileSeal(file))
    return card
  }
  window.showGuideArt=(id,title)=>{

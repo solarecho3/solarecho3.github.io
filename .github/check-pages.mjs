@@ -11,7 +11,7 @@ const routes=JSON.parse(read('playback/films.js').split('=')[1].trim().replace(/
 for(const [key,[folder,sizes]] of Object.entries(routes)){
   assert(streams[key]?.startsWith(folder.split('/')[1]),key)
   assert(streams[folder+'/source.m3u8'],folder)
-  assert(streams['source/'+folder.split('/')[1]+'.mp4'],key)
+  assert(streams['signed79/'+folder.split('/')[1]+'.mp4'],key)
   for(const i of sizes.keys())assert(streams[folder+'/r'+i+'.m3u8'],folder)
 }
 for(const file of files)assert(!/^(?:streaming\/|(?:media|arcana\/plates)\/.*\.mp4$)/.test(file),'Use the R2 publisher: '+file)

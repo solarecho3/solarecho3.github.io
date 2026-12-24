@@ -10,7 +10,7 @@
     if(!url.href.startsWith(base.href))return ''
     return url.pathname.slice(base.pathname.length)
   }
-  const taggedSource=key=>origin+'source/'+files[key][0].split('/')[1]+'.mp4'
+  const taggedSource=key=>origin+'signed79/'+files[key][0].split('/')[1]+'.mp4'
   window.originalFilm=path=>files[keyFor(path)]?taggedSource(keyFor(path)):path
   let library
   function engine(){

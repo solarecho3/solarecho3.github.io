@@ -43,6 +43,12 @@ function printFace(link,c){
  }
  const foot=add(face,'div','caption');
  add(foot,'span','',c.name);add(foot,'small','',c.theme);
+ const digest=c.art&&window.fileIDs[new URL(c.art,location.href).pathname.slice(1)]?.[1]
+ if(digest){
+   const seal=add(face,'span','sourceSeal')
+   seal.setAttribute('aria-hidden','true')
+   for(const group of digest.match(/.{4}/g))add(seal,'span','',group)
+ }
  return face.querySelector('img')
 }
 // Each edition owns its printed identity and reverse. The card id still

@@ -280,9 +280,9 @@ function draw(){
   const i=id(w)
   if(chapterKey){
    const plate=chapters[chapterKey].items.find(x=>x.hash===w.hash)
-   return '<figure class="folioPlate"><button data-open="'+i+'"><img src="'+plate.file+'" width="'+plate.dimensions[0]+'" height="'+plate.dimensions[1]+'" alt="'+esc(plate.title)+'"></button><figcaption><span>'+String(n+1).padStart(2,'0')+' / '+esc(plate.title)+'</span><button data-save="'+i+'"></button><button data-pin="'+i+'"></button></figcaption></figure>'
+   return '<figure class="folioPlate"><button data-open="'+i+'"><img src="'+plate.file+'" width="'+plate.dimensions[0]+'" height="'+plate.dimensions[1]+'" alt="'+esc(plate.title)+'"></button><figcaption><span>'+String(n+1).padStart(2,'0')+' / '+esc(plate.title)+'</span><button data-save="'+i+'"></button><button data-pin="'+i+'"></button></figcaption>'+fileSeal(plate.file)+'</figure>'
   }
-  return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)} · ${mediaKind(w)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${mediaMark(w)}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${esc(archiveState(w))}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3>${watchFilm(w)}<div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
+  return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)} · ${mediaKind(w)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${mediaMark(w)}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${esc(archiveState(w))}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3>${watchFilm(w)}${fileSeal(w.file)}<div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
  }).join('')||`<div class="empty">${saved&&!likes.length?'Use ♡ to keep works here on this device.':'No milestones match these filters.'} <button id="reset">Show all ↗</button></div>`
  sync()
 }
@@ -300,7 +300,7 @@ function show(i){
  const w=mediaList[i],idx=rows.indexOf(w)
  cardGuide.select(w.c)
  v.innerHTML=`<div class="row"><small>${esc(w.name)} &nbsp; / &nbsp; ${idx+1} of ${rows.length}${cardGuide.link(w.c)}</small><div class="buttons"><button data-save="${i}"></button><button data-pin="${i}"></button><a download="${esc(w.path.split('\\').pop())}" href="${esc(originalFilm(w.file))}">${w.type==="Films"?"Original ↗":"Download ↓"}</a><button data-close class="circle" aria-label="Close">×</button></div></div>
- <div class="stage"><figure>${artwork(w)}<figcaption>${esc(w.title)} &nbsp; · &nbsp; ${esc(w.state)}</figcaption></figure></div>
+ <div class="stage"><figure>${artwork(w)}<figcaption>${esc(w.title)} &nbsp; · &nbsp; ${esc(w.state)}${filePrintRow(w.file)}</figcaption></figure></div>
  <div class="row"><div class="info" title="Asset">${esc(w.source)}</div><div class="buttons"><button data-path>Copy asset link</button><button data-step="-1" class="circle" aria-label="Previous">←</button><button data-step="1" class="circle" aria-label="Next">→</button></div></div>`
  if(w.type==='Films'){const link=v.querySelector('a[download]');link.removeAttribute('download');link.target='_blank';link.rel='noopener'}
  if(w.type==='Interactive'){
@@ -358,7 +358,7 @@ function renderComparison(){
      item.dataset.key=key
      item.dataset.file=w?.file||''
      if(w){
-       item.innerHTML=`<div class="compareMedia">${artwork(w,true)}</div><figcaption><span class="compareTools"></span><span>${esc(w.title)} · ${esc(w.state)}${cardGuide.link(w.c)}</span></figcaption>`
+       item.innerHTML=`<div class="compareMedia">${artwork(w,true)}</div><figcaption><span class="compareTools"></span><span>${esc(w.title)} · ${esc(w.state)}${cardGuide.link(w.c)}${fileSeal(w.file)}</span></figcaption>`
        item.querySelector('.compareTools').append(pickButtons(i))
        const film=item.querySelector('video')
        if(film)filmObserver?.observe(film)
@@ -560,6 +560,7 @@ function display(){
    }
    actions.className='actions'
    actions.append(pickButtons(liveMedia(x,api)))
+   actions.insertAdjacentHTML('beforeend',fileSeal(api+x.src,x.sha256))
    a.append(actions)
  })
  sync()
@@ -575,7 +576,7 @@ function inspect(i){
  reviewed=x.thread
  cardGuide.select(reviewed)
  dlg.dataset.title=x.title;const url=api+x.src
- dlg.innerHTML=`<div class="row"><small>${esc(threadName(x.thread))} &nbsp; / &nbsp; ${time(x)}${cardGuide.link(x.thread)}</small><div class="buttons">${studyAction(x,true)}<button class="circle" aria-label="Close review" id="leave">×</button></div></div><div class="stage"><figure>${x.media==='video'?'<video controls '+(matchMedia('(prefers-reduced-motion:reduce)').matches?'':'autoplay')+' playsinline loop muted data-film="'+url+'"></video>':'<img alt="'+esc(x.title)+'" src="'+url+'">'}<figcaption>${esc(x.title)} &nbsp; · &nbsp; ${esc(x.note)}</figcaption></figure></div><div class="row"><small>${shown+1} of ${viewerList.length}</small><div class="buttons"><button class="circle" id="older" aria-label="Previous">←</button><button class="circle" id="newer" aria-label="Next">→</button></div></div>`
+ dlg.innerHTML=`<div class="row"><small>${esc(threadName(x.thread))} &nbsp; / &nbsp; ${time(x)}${cardGuide.link(x.thread)}</small><div class="buttons">${studyAction(x,true)}<button class="circle" aria-label="Close review" id="leave">×</button></div></div><div class="stage"><figure>${x.media==='video'?'<video controls '+(matchMedia('(prefers-reduced-motion:reduce)').matches?'':'autoplay')+' playsinline loop muted data-film="'+url+'"></video>':'<img alt="'+esc(x.title)+'" src="'+url+'">'}<figcaption>${esc(x.title)} &nbsp; · &nbsp; ${esc(x.note)}${filePrintRow(url,x.sha256)}</figcaption></figure></div><div class="row"><small>${shown+1} of ${viewerList.length}</small><div class="buttons"><button class="circle" id="older" aria-label="Previous">←</button><button class="circle" id="newer" aria-label="Next">→</button></div></div>`
  dlg.querySelector('.buttons').prepend(pickButtons(liveMedia(x,api)))
  sync()
  if(!dlg.open)dlg.showModal()
