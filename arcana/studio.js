@@ -41,28 +41,25 @@ const sub=document.createElement('div')
 sub.className='workspaceTabs'
 sub.setAttribute('role','navigation')
 const group=(href,label,id,active)=>slot(href,label,id,active)
-const libraryTabs=()=>group(home+'index.html#home','Collection','collection',gallery)+group(home+'motion.html#screening','Media','screenTab',player)
 const activityTabs=()=>group(home+'activity.html#inbox','Inbox','inboxTab',!gallery)+group(target+'#shipped','Shipped','shipped',gallery)+group(home+'activity.html#user','User','userTab',false)
 function groupTabs(){
  if(deckPage)return
  const workspace=studio||gallery&&location.hash==='#live'
  if(!sub.firstChild){
-   sub.innerHTML='<div class="collectionTabs">'+libraryTabs()+'</div><div class="activityTabs">'+activityTabs()+'</div><div class="studioTabs">'+(offline?'':group(target+'#live','Studies','studyTab',gallery))+group(home+'workflow.html','Workflow','workflowTab',studio)+'</div>'
+   sub.innerHTML='<div class="activityTabs">'+activityTabs()+'</div><div class="studioTabs">'+(offline?'':group(target+'#live','Studies','studyTab',gallery))+group(home+'workflow.html','Workflow','workflowTab',studio)+'</div>'
    q('header').after(sub)
  }
  sub.querySelector('.studioTabs').hidden=!workspace
  if(workspace){
    sub.hidden=false
    sub.setAttribute('aria-label','Studio')
-   sub.querySelector('.collectionTabs').hidden=sub.querySelector('.activityTabs').hidden=true
+   sub.querySelector('.activityTabs').hidden=true
    return
  }
  const shipped=gallery&&location.hash==='#shipped'
  const activity=!gallery&&!player||shipped
- const visible=activity||player&&q('#book').hidden||gallery&&!['#live','#saved','#compare'].includes(location.hash)
- sub.hidden=!visible
- sub.setAttribute('aria-label',activity?'Activity':'Archive')
- sub.querySelector('.collectionTabs').hidden=activity
+ sub.hidden=!activity
+ sub.setAttribute('aria-label','Activity')
  sub.querySelector('.activityTabs').hidden=!activity
  const panel=q('#userPanel')
  if(panel){

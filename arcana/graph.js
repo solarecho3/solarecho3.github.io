@@ -364,7 +364,7 @@ fetch('activity.json?v=guide58',{cache:'no-store'}).then(r=>r.json()).then(d=>{s
  let refreshAt=0
 
  // Track individual page revisions instead of treating each Pages rebuild as a change to every file.
- const pages=[["Archive", "index.html#home", "index.html"], ["Deck", "deck.html#0", "guide-art.js"], ["Media", "motion.html#screening", "motion.html"], ["Workflow", "workflow.html", "workflow.html"], ["Activity", "activity.html#inbox", "activity.html"], ["Arcana navigation", "index.html#home", "studio.js"]]
+ const pages=[["Archive", "index.html#home", "index.html"], ["Deck", "deck.html#0", "guide-art.js"], ["Media", "index.html#films", "motion.html"], ["Workflow", "workflow.html", "workflow.html"], ["Activity", "activity.html#inbox", "activity.html"], ["Arcana navigation", "index.html#home", "studio.js"]]
  const revisions={"index.html":1798063259000,"guide-art.js":1798063099299,"motion.html":1798063259000,"workflow.html":1798063259000,"activity.html":1798063259000,"studio.js":1798063259000}
  sources.Pages=pages.map(([title,url,file])=>({key:'p'+file+revisions[file],at:revisions[file],title,url,group:'Pages',note:'Page revision'}))
  async function update(){

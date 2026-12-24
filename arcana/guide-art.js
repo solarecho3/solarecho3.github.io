@@ -33,8 +33,7 @@ window.guideMedia=[{"hash":"guide-65ed16b6b0b6654ee8","file":"guide-art/65ed16b6
    }
    const label=document.createElement('small'),a=document.createElement('a')
    label.textContent='Selected studies'
-   a.textContent=id==='VI'?'Watch Shear ↗':'Open Media ↗';a.href='#'+screening[id];label.append(a)
+   a.textContent=id==='VI'?'Watch Shear ↗':'Watch film ↗';a.href='#'+screening[id];label.append(a)
    more.append(label,...list.slice(2).map(s=>panel(s,title)))
-   document.querySelector('#room').href=a.href
  }
 })()

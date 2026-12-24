@@ -21,6 +21,10 @@ function mediaKind(w){
  if(w.drawing||w.type==='Interactive')return 'Live drawing'
  return ({Art:'Concept art',Covers:'Cover',Deck:'Card capture',Assets:'Asset'})[w.type]||'Still'
 }
+function watchFilm(w){
+ if(w.type!=='Films'||!/^plates\/[a-f0-9]{18}\.mp4$/.test(w.file))return ''
+ return '<a class="watchFilm" href="motion.html#film-'+w.file.slice(7,-4)+'">Watch film ↗</a>'
+}
 function mediaMark(w){
  const kind=mediaKind(w)
  return '<span class="badge mediaMark"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="bevel"><path d="'+mediaMarks[kind]+'"/></svg>'+kind+'</span>'
@@ -31,7 +35,7 @@ function archiveState(w){
 }
 let cat='',mode='All work',rows=[],pinned=new Set(),likes=[],timer,page=0,saved=false
 likes=gallerySaves()
-for(const w of works)if(/^screening room$/i.test(w.state))w.state='Media'
+for(const w of works)if(/^screening room$/i.test(w.state))w.state='Film'
 const mediaList=[...works]
 const guideCards=Object.fromEntries((window.guideMedia||[]).map(w=>[w.c,w.name.replace(/^The /,'')]))
 const restore=document.createElement('button')
@@ -247,7 +251,7 @@ function draw(){
  $('#modes').innerHTML=['All work','Art','Studies','Films','Covers','Deck','Retired',...(saved?['Deck','Live','Shipped'].filter(key=>mediaList.some(w=>w.state===key&&likes.includes(w.hash))):[])].map(t=>`<button aria-pressed="${mode===t}" class="${mode===t?'sel':''}" data-mode="${t}">${t==='Deck'?'Card captures':t==='Art'?'Concept art':t}</button>`).join('')
  $('#results').innerHTML=rows.map(w=>{
   const i=id(w)
-  return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)} · ${mediaKind(w)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${mediaMark(w)}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${esc(archiveState(w))}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
+  return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)} · ${mediaKind(w)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${mediaMark(w)}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${esc(archiveState(w))}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3>${watchFilm(w)}<div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
  }).join('')||`<div class="empty">${saved&&!likes.length?'Use ♡ to keep works here on this device.':'No milestones match these filters.'} <button id="reset">Show all ↗</button></div>`
  sync()
 }
@@ -358,7 +362,9 @@ function inboxTarget(param){
 function route(){
  let h=location.hash.slice(1);saved=h==='saved';cat=Object.hasOwn(cards,h)?h:''
  $('#archive').classList.toggle('sel',!saved);$('#savedLink').classList.toggle('sel',saved)
- mode='All work';$('#q').value='';$('#sort').value='featured';draw();window.scrollTo(0,0)
+ mode=['films','media','screening'].includes(h)?'Films':'All work';$('#q').value='';$('#sort').value='featured';draw()
+ if(mode==='Films')requestAnimationFrame(()=>{if(mode==='Films')$('#filters').scrollIntoView({block:'start',behavior:'instant'})})
+ else window.scrollTo(0,0)
  if(/^pin-[0-9a-f]{18}$/.test(h)){
   const i=works.findIndex(w=>w.hash.slice(0,18)===h.slice(4))
   history.replaceState(null,'','#home')
@@ -384,7 +390,7 @@ document.addEventListener('click',async e=>{
  if('page'in d){hero(page+Number(d.page));sync()}
  if('open'in d)show(+d.open)
  if('c'in d){cat=d.c;mode='All work';if(!saved)history.replaceState(null,'','#'+(cat||'home'));draw()}
- if('mode'in d){mode=d.mode;draw()}
+ if('mode'in d){if(['#films','#media','#screening'].includes(location.hash))history.replaceState(null,'','#home');mode=d.mode;draw()}
  if('pin'in d)pin(+d.pin)
  if('save'in d){let h=mediaList[+d.save].hash;likes=likes.includes(h)?likes.filter(x=>x!==h):[...likes,h];storeLikes();if(saved&&!v.open)draw();else sync()}
  if('path'in d){try{await navigator.clipboard.writeText(new URL(originalFilm(mediaList[active].file),location.href).href);b.textContent='Copied'}catch{let r=document.createRange();r.selectNodeContents(v.querySelector('.info'));getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='Press Ctrl+C'}}
