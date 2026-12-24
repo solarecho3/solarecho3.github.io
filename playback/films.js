@@ -1,6 +1,6 @@
 window.filmRoutes={
  "arcana/plates/01afbe0abefc7cdb0a.mp4": [
-  "streaming/538f314e3345c97ef407/v1",
+  "streaming/538f314e3345c97ef407/v2",
   [
    [
     360,
@@ -21,7 +21,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/0459d084756231c694.mp4": [
-  "streaming/93d8c0281d35d165a7ce/v1",
+  "streaming/93d8c0281d35d165a7ce/v2",
   [
    [
     576,
@@ -38,7 +38,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/06ebacb01286547825.mp4": [
-  "streaming/3ce1d1f8e0c04228d7c6/v1",
+  "streaming/3ce1d1f8e0c04228d7c6/v2",
   [
    [
     584,
@@ -51,7 +51,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/0bfb3db5dc064bea09.mp4": [
-  "streaming/9f49642ae00a68c2c6d4/v1",
+  "streaming/9f49642ae00a68c2c6d4/v2",
   [
    [
     360,
@@ -72,7 +72,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/16cc2206255306fb71.mp4": [
-  "streaming/981ac7af5b4be418761b/v1",
+  "streaming/981ac7af5b4be418761b/v2",
   [
    [
     360,
@@ -93,7 +93,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/192ad9065da470a1e9.mp4": [
-  "streaming/c1a307dde1f6b04672dd/v1",
+  "streaming/c1a307dde1f6b04672dd/v2",
   [
    [
     296,
@@ -110,7 +110,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/1ba234587ef6c4cf00.mp4": [
-  "streaming/1ba234587ef6c4cf004b/v1",
+  "streaming/1ba234587ef6c4cf004b/v2",
   [
    [
     640,
@@ -127,7 +127,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/2647e8172d71a70131.mp4": [
-  "streaming/6cda3d4a4d716cc174a2/v1",
+  "streaming/6cda3d4a4d716cc174a2/v2",
   [
    [
     532,
@@ -144,7 +144,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/266c58fb3f14c8d4c3.mp4": [
-  "streaming/fb9cb01eb654a4305608/v1",
+  "streaming/fb9cb01eb654a4305608/v2",
   [
    [
     360,
@@ -165,7 +165,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/2be5a70736acbfab5e.mp4": [
-  "streaming/ce608dcc33cb1eb02be4/v1",
+  "streaming/ce608dcc33cb1eb02be4/v2",
   [
    [
     640,
@@ -182,7 +182,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/334d3793344029d425.mp4": [
-  "streaming/c1bb4f7d7871007dd47f/v1",
+  "streaming/c1bb4f7d7871007dd47f/v2",
   [
    [
     360,
@@ -203,7 +203,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/4360f26baf545f0641.mp4": [
-  "streaming/d468de076ddcad24ce48/v1",
+  "streaming/d468de076ddcad24ce48/v2",
   [
    [
     640,
@@ -224,7 +224,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/44f72ef85fd8f1274f.mp4": [
-  "streaming/47ad253c3b29cc159853/v1",
+  "streaming/47ad253c3b29cc159853/v2",
   [
    [
     320,
@@ -241,7 +241,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/4a2673cd3fc43e114e.mp4": [
-  "streaming/a9d929ab3b6b09a9ca05/v1",
+  "streaming/a9d929ab3b6b09a9ca05/v2",
   [
    [
     576,
@@ -258,7 +258,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/4cceaa5c1f6976f946.mp4": [
-  "streaming/46bda473b146c652376d/v1",
+  "streaming/46bda473b146c652376d/v2",
   [
    [
     384,
@@ -271,7 +271,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/601931b94e41da9d09.mp4": [
-  "streaming/1194b64f430ba33d21e0/v1",
+  "streaming/1194b64f430ba33d21e0/v2",
   [
    [
     296,
@@ -288,7 +288,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/6e46b83b2824b6893e.mp4": [
-  "streaming/6e46b83b2824b6893e97/v1",
+  "streaming/6e46b83b2824b6893e97/v2",
   [
    [
     640,
@@ -305,7 +305,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/732d67024f5b321134.mp4": [
-  "streaming/9e64f2787f610c308d2b/v1",
+  "streaming/9e64f2787f610c308d2b/v2",
   [
    [
     532,
@@ -322,7 +322,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/7886b2d0a5b8327d5f.mp4": [
-  "streaming/6e5fa1e578c0605eab65/v1",
+  "streaming/6e5fa1e578c0605eab65/v2",
   [
    [
     360,
@@ -339,7 +339,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/7a8cbf64cf907a4087.mp4": [
-  "streaming/cc9f843c5b2b8d0ffaae/v1",
+  "streaming/cc9f843c5b2b8d0ffaae/v2",
   [
    [
     360,
@@ -360,7 +360,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/830d734fe7ef33f59e.mp4": [
-  "streaming/15ccb055b0bd3c15e2a2/v1",
+  "streaming/15ccb055b0bd3c15e2a2/v2",
   [
    [
     532,
@@ -377,7 +377,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/8876122d4f972430aa.mp4": [
-  "streaming/760615c8773e397ed897/v1",
+  "streaming/760615c8773e397ed897/v2",
   [
    [
     360,
@@ -398,7 +398,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/88e164dd56d7e13e48.mp4": [
-  "streaming/88e164dd56d7e13e4809/v1",
+  "streaming/88e164dd56d7e13e4809/v2",
   [
    [
     640,
@@ -415,7 +415,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/8b882bc157a1c9aa82.mp4": [
-  "streaming/07fe9f6b99f0e9f80087/v1",
+  "streaming/07fe9f6b99f0e9f80087/v2",
   [
    [
     532,
@@ -432,7 +432,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/8f1b8baaaa1831fadb.mp4": [
-  "streaming/5fc08fcddddc72ef5fec/v1",
+  "streaming/5fc08fcddddc72ef5fec/v2",
   [
    [
     360,
@@ -453,7 +453,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/90f071fb7bf25823e8.mp4": [
-  "streaming/15d6d2b777abdfeae75c/v1",
+  "streaming/15d6d2b777abdfeae75c/v2",
   [
    [
     320,
@@ -470,7 +470,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/92a53dc34197623108.mp4": [
-  "streaming/40128774d2aefd6a4943/v1",
+  "streaming/40128774d2aefd6a4943/v2",
   [
    [
     532,
@@ -487,7 +487,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/95299486098f8d262a.mp4": [
-  "streaming/212d1c666f697a492fa6/v1",
+  "streaming/212d1c666f697a492fa6/v2",
   [
    [
     360,
@@ -508,7 +508,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/a097638f991dfc0d2e.mp4": [
-  "streaming/a097638f991dfc0d2e7a/v1",
+  "streaming/a097638f991dfc0d2e7a/v2",
   [
    [
     640,
@@ -525,7 +525,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/a0f7440484c819894b.mp4": [
-  "streaming/044d854e722139840679/v1",
+  "streaming/044d854e722139840679/v2",
   [
    [
     360,
@@ -546,7 +546,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/a3847ab06f8fa28855.mp4": [
-  "streaming/9d09c11a445dca0d4f45/v1",
+  "streaming/9d09c11a445dca0d4f45/v2",
   [
    [
     360,
@@ -567,7 +567,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/a42bf5c7878703f245.mp4": [
-  "streaming/41e99d9c84d5a2956fc8/v1",
+  "streaming/41e99d9c84d5a2956fc8/v2",
   [
    [
     360,
@@ -584,7 +584,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/aca9be5227fc534159.mp4": [
-  "streaming/6ce8e833a33271371519/v1",
+  "streaming/6ce8e833a33271371519/v2",
   [
    [
     448,
@@ -601,7 +601,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/af9fd0d86b360dd962.mp4": [
-  "streaming/8446151a41e65b0e7415/v1",
+  "streaming/8446151a41e65b0e7415/v2",
   [
    [
     296,
@@ -618,7 +618,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/b4155ad4f8bca06c12.mp4": [
-  "streaming/42ee9f691b0b5590fe5a/v1",
+  "streaming/42ee9f691b0b5590fe5a/v2",
   [
    [
     360,
@@ -639,7 +639,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/b8c1f74b78c739a844.mp4": [
-  "streaming/31e91ad3cc103b9cb93d/v1",
+  "streaming/31e91ad3cc103b9cb93d/v2",
   [
    [
     640,
@@ -656,7 +656,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/b8d79f8d14a7393e13.mp4": [
-  "streaming/33a9787fc3f3b9c6417b/v1",
+  "streaming/33a9787fc3f3b9c6417b/v2",
   [
    [
     360,
@@ -677,7 +677,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/b91f903f8f570cd79f.mp4": [
-  "streaming/9b5a5186359fe517d975/v1",
+  "streaming/9b5a5186359fe517d975/v2",
   [
    [
     576,
@@ -694,7 +694,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/b92f79f99a6832f7e3.mp4": [
-  "streaming/7f1fdaf977908a26a018/v1",
+  "streaming/7f1fdaf977908a26a018/v2",
   [
    [
     296,
@@ -711,7 +711,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/bb56a16db55c092032.mp4": [
-  "streaming/7271705c1e76fdb4513b/v1",
+  "streaming/7271705c1e76fdb4513b/v2",
   [
    [
     320,
@@ -728,7 +728,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/bc8c98d19e085aab92.mp4": [
-  "streaming/244412aebff22a9dccd9/v1",
+  "streaming/244412aebff22a9dccd9/v2",
   [
    [
     640,
@@ -745,7 +745,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/c07730d92d509ab65d.mp4": [
-  "streaming/c64ecb204a9d3488c010/v1",
+  "streaming/c64ecb204a9d3488c010/v2",
   [
    [
     296,
@@ -762,7 +762,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/c8612ddcbfe23a9cbe.mp4": [
-  "streaming/b910734b4cfc3475c9ec/v1",
+  "streaming/b910734b4cfc3475c9ec/v2",
   [
    [
     448,
@@ -779,7 +779,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/cc195342fc02b7a6d7.mp4": [
-  "streaming/d4d80495f29ccdfa8b23/v1",
+  "streaming/d4d80495f29ccdfa8b23/v2",
   [
    [
     360,
@@ -800,7 +800,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/cc2faa5fa46fd50254.mp4": [
-  "streaming/5fab0f7530e9d7f10b27/v1",
+  "streaming/5fab0f7530e9d7f10b27/v2",
   [
    [
     640,
@@ -817,7 +817,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/e5f628c7b7d3bf6480.mp4": [
-  "streaming/3ec29504c0456867d5c9/v1",
+  "streaming/3ec29504c0456867d5c9/v2",
   [
    [
     532,
@@ -834,7 +834,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/ee9c4fa577a3c41c14.mp4": [
-  "streaming/d1fc69624f59d1dd1cc6/v1",
+  "streaming/d1fc69624f59d1dd1cc6/v2",
   [
    [
     640,
@@ -851,7 +851,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/f8240df7cea8561482.mp4": [
-  "streaming/5a9aa552242fcbd12477/v1",
+  "streaming/5a9aa552242fcbd12477/v2",
   [
    [
     360,
@@ -872,7 +872,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/f8d767376b087cc1e6.mp4": [
-  "streaming/25506fab6dbc076ac76d/v1",
+  "streaming/25506fab6dbc076ac76d/v2",
   [
    [
     640,
@@ -889,7 +889,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/fab7fb5d903cc75beb.mp4": [
-  "streaming/b8b20489a6654826d3d6/v1",
+  "streaming/b8b20489a6654826d3d6/v2",
   [
    [
     640,
@@ -906,7 +906,7 @@ window.filmRoutes={
   ]
  ],
  "arcana/plates/ff918271a271bb3194.mp4": [
-  "streaming/c0dfdb45b86637bb65ef/v1",
+  "streaming/c0dfdb45b86637bb65ef/v2",
   [
    [
     400,
@@ -923,7 +923,7 @@ window.filmRoutes={
   ]
  ],
  "media/lophorina.mp4": [
-  "streaming/2a2561ae1a0e5ee2fb16/v1",
+  "streaming/2a2561ae1a0e5ee2fb16/v2",
   [
    [
     640,
