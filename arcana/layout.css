@@ -46,3 +46,34 @@ body>header{grid-template-columns:auto 1fr auto;padding-inline:10px;gap:5px}
  #markers svg {stroke-width:3}
 }
 @media(max-height:550px){#markers svg{max-width:19px}}
+
+body>header nav a{color:#c9d3df;position:relative}
+body>header nav a:is(.sel,:hover){color:var(--gold)}
+body>header nav a.sel:after{content:"";position:absolute;inset:auto 0 0;height:1px;background:currentColor}
+body>header nav a b{margin-left:5px}
+body>header .archiveTools #savedCount{color:var(--gold)}
+main .mast{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;margin-top:10px}
+.mast #layout,.mast #openScene{font-size:15px;letter-spacing:0;text-transform:none}
+.mast #layout{grid-area:1/2;justify-self:center}
+.mast #openScene{grid-area:1/3;justify-self:end}
+.mast #count{grid-area:1/1;justify-self:start;margin-left:132px}
+.mast>span:first-child{grid-area:1/1}
+.mast i{height:1px}
+.mast i:first-of-type{grid-area:1/1;margin-left:210px}
+.mast i:last-of-type{grid-area:1/3;margin-right:108px}
+@media(max-width:740px){
+ main .mast{grid-template-columns:1fr auto 1fr;gap:5px;margin-top:6px;font-size:11px}
+ .mast #layout{grid-area:1/2}
+ .mast #layout button{padding:0 7px;gap:4px;font-size:13px}
+ .mast #layout svg{width:15px}
+ .mast #openScene{grid-area:1/3;font-size:12px}
+ .mast #count{margin:18px 0 0}
+ .mast>span:first-child{margin-bottom:16px;letter-spacing:0}
+ .mast i{display:none}
+}
+@media(max-width:370px){.mast #layout svg{display:none}}
+@media(max-height:550px){
+ body>header:has(.archiveTools){padding-block:1px!important;min-height:0;row-gap:0}
+ body>header .brand,body>header nav a{min-height:28px}
+ main .mast{margin-top:0}
+}
