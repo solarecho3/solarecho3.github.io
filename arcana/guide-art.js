@@ -16,7 +16,7 @@ window.guideMedia=[{"hash":"guide-65ed16b6b0b6654ee8","file":"guide-art/65ed16b6
    link.setAttribute('aria-label',img.alt+' · Open full size')
    img.src=file;link.append(img)
    caption.className='guideLegend';desc.textContent=label+' ↗'
-   caption.append(desc);card.append(link,caption)
+   caption.append(desc);card.append(link,caption);caption.insertAdjacentHTML('beforeend','<a class="mediaOrigin" href="https://hyper-human.io/" target="_blank" rel="noopener">hyper-human.io ↗</a>')
    window.pickTools?.(desc,item)
    return card
  }
