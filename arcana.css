@@ -2,9 +2,9 @@
 .figure-title{position:absolute;top:50%;right:4%;writing-mode:vertical-rl;transform:translateY(-50%);font:10px var(--interface-font);color:#bdaf91;letter-spacing:.14em;text-transform:uppercase}
 
 /* The outer case rule follows the fold. The spine itself never moves. */
-.atlas .chamber .spine{overflow:visible;z-index:12;--fold:56px}
+.atlas .chamber .spine{overflow:visible;z-index:12;--fold:56px;--browse-position:20%}
 #browse-figures{position:absolute;inset:0;color:#bba881;border:none;background:none;padding:0;cursor:pointer}
-#browse-figures span{position:absolute;top:20%;left:50%;font:20px/1 Arial;transform:translate(-50%,-50%)}
+#browse-figures span{position:absolute;top:var(--browse-position);left:50%;font:20px/1 Arial;transform:translate(-50%,-50%)}
 #browse-figures[aria-expanded=true] span{transform:translate(-50%,-50%) rotate(180deg)}
 .spine:has(#browse-figures[aria-expanded=true])::after{
   content:"";position:absolute;inset:0 auto 0 100%;width:var(--fold);box-sizing:border-box;pointer-events:none;
@@ -282,3 +282,11 @@ html:has(#arcana-reader[open]) {overflow:hidden;scrollbar-gutter:stable}
 @media (max-width:630px) {
   .atlas .stage .sign { --guide-lift:56px }
 }
+
+#shuffle-figure{
+  position:absolute;top:calc(100% - var(--browse-position));left:50%;transform:translate(-50%,-50%);
+  display:grid;place-items:center;width:min(100%,48px);height:44px;padding:0;border:0;
+  background:none;color:#bba881;cursor:pointer;touch-action:manipulation;
+}
+#shuffle-figure:hover,#shuffle-figure:focus-visible{color:#ffe5ab}
+#shuffle-figure:active svg{transform:scale(.9)}

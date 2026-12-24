@@ -913,14 +913,10 @@ if (cover && (isStar || isMagician || isFool || drawnCard || isEmpress)) {
     last = now;
     queue();
   }
-  let onScreen = true;
-  new IntersectionObserver(([entry]) => {
-    onScreen = entry.isIntersecting;
-    if (drawnCard) syncMotion();
-  }).observe(cover);
+  // The canvas stays fixed behind the page after the cover scrolls away.
   function syncMotion() {
     const enabled = !reducedMotion.matches && !document.hidden;
-    drawingActive = enabled && onScreen && !!drawnCard;
+    drawingActive = enabled && !!drawnCard;
     if (drawnCard) {
       window.arcanaDrawings?.sync(drawingActive);
       queue();

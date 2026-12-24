@@ -249,6 +249,23 @@
     }
   }
   toggle.onclick = () => expand(rail.hidden);
+  const shuffle=document.createElement('button');
+  shuffle.type='button';
+  shuffle.id='shuffle-figure';
+  shuffle.title='Shuffle · Draw another card';
+  shuffle.setAttribute('aria-label','Draw another random card');
+  shuffle.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3.5-1.5 5-3.5M14 9.5C15.5 7.5 17 6 19 6h2m-4-4 4 4-4 4"/></svg>';
+  shuffle.onclick=()=>{
+    const pool=live.filter(i=>i!==current && i!==pending);
+    if(!pool.length)return;
+    const next=pool[Math.floor(Math.random()*pool.length)];
+    expand(false);
+    placed=false;
+    choose(next);
+    switchCard(next,true);
+  };
+  if(live.length>1)toggle.after(shuffle);
+
   document.addEventListener("click",e => {
     if (!rail.hidden && !spine.contains(e.target)) expand(false);
   });

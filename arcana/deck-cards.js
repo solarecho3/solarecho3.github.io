@@ -42,6 +42,14 @@ function printFace(link,c){
    add(art,'div','math',c.math);
  }
  const foot=add(face,'div','caption');
+ foot.style.position='relative'
+ const spine=add(foot,'div','imprintSpine')
+ spine.setAttribute('aria-hidden','true')
+ spine.style.cssText='position:absolute;inset:0 auto 0 0;width:4.4cqw;display:grid;place-items:center;background:#06080b;border-right:1px solid #896d4199'
+ spine.innerHTML=`<svg viewBox="0 0 44 210" width="100%" height="100%" style="position:absolute">
+   <text transform="translate(32 105) rotate(-90)" text-anchor="middle" textLength="180" lengthAdjust="spacingAndGlyphs" font-family="Hyperhuman Mono,monospace" font-size="29" stroke="#f6f0e8" stroke-width="2.3" fill="#f6f0e8">HYPERHUMAN</text>
+ </svg>`
+
  add(foot,'span','',c.name);add(foot,'small','',c.theme);
  const digest=window.drawingIDs?.[c.index]?.[0]
  if(digest){
@@ -84,12 +92,23 @@ function orreryBack(){
        <path d="M176 0L142 -38L174 -122M175 -277L153 -277L175 -255Z"/>
     </g>`).join('')}
   </g>`
+  // Two engraved impressions share the same die, rotated with the end ornaments.
+  const stamp=(word,angle)=>`<g transform="rotate(${angle}) translate(0 -286)">
+    <path d="M-132 0H-55M55 0H132" stroke="#8eb0bc" stroke-width=".7"/>
+    <path d="M-53 0l3 -2 3 2 -3 2Z M47 0l3 -2 3 2 -3 2Z" fill="#d8af70" stroke="none"/>
+    <g text-anchor="middle" font-family="Hyperhuman Mono,monospace" font-size="16" stroke-linejoin="round">
+      <text y="6.7" textLength="81" stroke="#02050a" stroke-width="2.1" fill="#02050a">${word}</text>
+      <text y="5.9" textLength="81" stroke="#7597ab" stroke-width="1.4" fill="#7597ab">${word}</text>
+      <text y="5" textLength="81" stroke="#f1cf94" stroke-width=".65" fill="#e4b97a">${word}</text>
+    </g>
+  </g>`
   const back=document.createElement('div')
   back.className='reverse'
   back.innerHTML=`<svg viewBox="-192 -310 384 620" width="100%" height="100%" fill="none" stroke="#d8af70" stroke-width="1.22" aria-hidden="true">
     <rect x="-184" y="-302" width="368" height="604"/>
     <rect x="-179" y="-297" width="358" height="594" stroke-dasharray="1 4" stroke-width="4"/>
     ${polar(0)}${polar(180)}
+    ${stamp('HYPER',0)}${stamp('HUMAN',180)}
     <circle r="158" fill="#0a101a"/>
     ${circles(45,49,111,119,139,151,156)}
     <g stroke="#8eb0bc" opacity=".8" stroke-width=".86">${loops(28,64,137)}</g>
