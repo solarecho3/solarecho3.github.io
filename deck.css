@@ -1,4 +1,4 @@
-/* Socials and playback share one row. */
+/* Live card controls. Soundtrack styles retained for the optional player. */
 .atlas:has(.chamber) {
   --dock-gap:max(3%, calc(env(safe-area-inset-bottom) + 16px));
 }
@@ -26,7 +26,12 @@
   gap:7px;
   max-width:calc(100% - var(--spine-width) - (100% - var(--spine-width)) * .02 - 10px);
 }
-.atlas #listening-dock #contact-links {position:static;flex:none;flex-wrap:nowrap}
+.atlas #listening-dock #contact-links {position:static;flex:none;flex-wrap:nowrap;padding:0}
+#listening-dock #contact-links a {position:relative;width:32px;height:30px}
+#listening-dock #contact-links svg {width:14px;height:14px}
+@media (pointer:coarse) {
+  #listening-dock #contact-links a::after {content:"";position:absolute;inset:-7px 0}
+}
 .atlas #deck {
   font:10px/1.35 var(--interface-font);
   text-transform:uppercase;
@@ -81,7 +86,7 @@
 #deck .status {color:#e8b3d5;font-size:10px}
 #deck .status:not(:empty) {padding:10px}
 @media(max-width:860px){
-  .atlas:has(#listening-dock) {padding-bottom:90px}
+  .atlas:has(#listening-dock #deck) {padding-bottom:90px}
   .atlas .stage .sign {display:none}
 }
 @media(max-width:520px){
