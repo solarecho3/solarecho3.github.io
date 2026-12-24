@@ -34,8 +34,8 @@ void main(){
  vec2 st=gl_FragCoord.xy/res;float aspect=res.x/res.y;
  vec2 p=vec2((st.x-.5)*aspect,1.-st.y);
  float x=p.x,y=p.y;
- float span=clamp(aspect,.89,1.4);
- vec2 q=vec2(x/span+.5,y);
+ // Square source. One unit on either axis equals one viewport height.
+ vec2 q=vec2(x+.5,y);
  float z=q.x-.5;
  // The first signal climbs out of the water and crosses rows at different depths.
  float shore=choir?.705+z*.238:.267+.024*sin(8.*q.x);
@@ -74,7 +74,7 @@ void main(){
  col+=mix(red,gold,ink.g)*pow(ink.r,2.)*on;
  col*=edge;
  // Through the outer field, conductive filaments continue past the square plate.
- vec2 b=vec2(x,y);float u=y-(choir?.704+x*.173:.27);
+ vec2 b=vec2(x,y);float u=y-(choir?.705+x*.238:.27);
  float lineY=choir?min(u,-.0001):min(y-.26,-.0001);
  float xx=x*(1.+1.35*abs(lineY));
  float m=fb(vec2(xx*6.,y*9.)+vec2(0.,t*.029));

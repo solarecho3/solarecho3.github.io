@@ -89,7 +89,7 @@
     16: ["model/real/drawings.js?v=sun54"],
     18: ["model/real/drawings.js?v=sun54"],
     19: ["model/real/drawings.js?v=sun54"],
-    20: ["model/real/drawings.js?v=sun54"],
+    20: ["model/real/drawings.js?v=choir71"],
     21: ["model/real/drawings.js?v=sun54"],
     17: ["model/star-data.js?v=observer2","model/star.js?v=pedestal-1"]
   };
