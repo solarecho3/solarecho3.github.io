@@ -75,7 +75,7 @@ main[hidden],main aside[hidden],main article[hidden],#allFilms[hidden]{display:n
  #book .deckAction:is(:hover,:focus-visible){border-color:var(--gold);background:#211c15;color:var(--gold)}
  #book .deckAction:focus-visible{outline:1px solid var(--gold);outline-offset:3px}
  #book .deckAction:active{background:#342817}
- #book .deckNav [download]{margin-left:auto}
+
  @media(max-width:600px){
   #book .deckNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 8px}
   #book .deckAction{width:100%;gap:7px;padding-inline:5px;font-size:14px}
@@ -174,7 +174,23 @@ main[hidden],main aside[hidden],main article[hidden],#allFilms[hidden]{display:n
  }
 </style>
 
-<link rel="stylesheet" href="site-links.css?v=road78"><script src="../playback/films.js?v=62"></script><script src="../playback/player.js?v=edition82"></script><link rel="stylesheet" href="../playback/player.css?v=62"><header><a class="brand" href="/" style="color:inherit;padding:0"><b><img src=icon.svg?v=cycle42 alt=""> HYPERHUMAN</b></a><nav><a href="#fork" id=room>Motion</a><a href="#0" id=brief>Art briefs</a><a href="" id=archive>Archive ↗</a></nav><div class="siteLinks" role="navigation" aria-label="Hyperhuman"><a href="/#career">Career</a><a href="/#media">Media</a><a href="/#journal">Journal</a><a href="/" aria-label="Cards · Draw a random card">Cards</a></div></header>
+<link rel="stylesheet" href="site-links.css?v=road78"><script src="../playback/films.js?v=62"></script><script src="../playback/player.js?v=edition82"></script><link rel="stylesheet" href="../playback/player.css?v=62"><style>
+#book .deckNav .cardRoutes{margin-left:auto;display:flex;align-items:center;gap:clamp(12px,2vw,28px);font:inherit;flex-wrap:nowrap}
+#book .deckNav .cardRoutes a{display:flex;align-items:center;font-size:15px;white-space:nowrap;padding:0;min-height:44px;color:var(--gold)}
+#book .reading{max-width:1000px;margin:clamp(44px,6vw,90px) auto 6vw}
+#book .reading #story{font:clamp(21px,2vw,30px)/1.45 var(--hh);color:#f1ece1;max-width:54ch;margin:0 0 1.7em;text-wrap:pretty}
+#book .reading section{display:grid;grid-template-columns:23% minmax(0,1fr);border-top:var(--rule);padding:clamp(22px,3vw,38px) 0}
+#book .reading h2{margin:0;padding-top:.4em;color:var(--gold);font:13px/1.5 var(--hh);letter-spacing:.1em;text-transform:uppercase}
+#book .reading #imageNote,#book .reading #meaning,#book .reading #translation{font:clamp(16px,1.35vw,19px)/1.65 var(--hh);margin:0;color:#c3cbd4;max-width:66ch;text-wrap:pretty}
+#book .reading #formula{margin:0 0 .6em}
+@media(max-width:720px){
+ #book .reading section{grid-template-columns:1fr;gap:12px}
+ #book .deckNav{flex-wrap:wrap;gap:0 8px}
+ #book .deckNav #room{order:3;flex-basis:100%;display:flex;align-items:center;font-size:13px}
+ #book .deckNav .cardRoutes a{font-size:13px}
+}
+@media(max-width:365px){#book .deckNav .deckAction svg{display:none}#book .deckNav .cardRoutes{gap:8px}}
+</style><header><a class="brand" href="/" style="color:inherit;padding:0"><b><img src=icon.svg?v=cycle42 alt=""> HYPERHUMAN</b></a><nav><a href="#fork" id=room>Motion</a><a href="#0" id=brief>Art briefs</a><a href="" id=archive>Archive ↗</a></nav><div class="siteLinks" role="navigation" aria-label="Hyperhuman"><a href="/#career">Career</a><a href="/#media">Media</a><a href="/#journal">Journal</a><a href="/" aria-label="Cards · Draw a random card">Cards</a></div></header>
 <main><article>
 <a id=allFilms href="index.html#films">All films</a><small id=label></small><div class=bar><h1></h1><div class=switch></div></div>
 <figure></figure>
@@ -183,8 +199,7 @@ main[hidden],main aside[hidden],main article[hidden],#allFilms[hidden]{display:n
 <div class="bar deckNav">
 <a id="browseDeck" class="deckAction" href="deck.html#0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 2.5h17v10h-17zM3 15h14M5 17.5h10"/></svg>Browse deck</a>
 <a id="room" hidden>Watch film ↗</a>
-<a href="Character-Briefs.md" download>All 22 ↓</a></div>
-<div class="cardRoutes"><a id="cardArchive">Archive ↗</a><a id="cardStudio">Studio ↗</a></div>
+<div class="cardRoutes"><a id="cardArchive">Archive ↗</a><a id="cardStudio">Studio ↗</a></div></div>
 <section id="cardPlate"  aria-label="Selected card">
  <div class="identity">
   <div class="seal"><svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.3"><path id="guideSigil"/></svg><span id="cardNumber"></span></div>
@@ -196,10 +211,12 @@ main[hidden],main aside[hidden],main article[hidden],#allFilms[hidden]{display:n
   <button id="turnCard" type="button" aria-controls="sceneLink"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M7 8V3H17V8M7 16V21H17V16M5 9C-3 14 10 17 20 13M19 15C27 10 14 7 4 11M7 8L4 11L8 12"/></svg><span>Show back</span></button>
  </div>
 </section>
-<div id="guidePair" role="group" aria-label="Cover and artwork"></div><p></p><small>The image</small><p></p>
-<section id=math><small>The mathematics</small><div id=formula></div><div id=meaning></div><small>In motion</small><div id=translation></div><button id=copyMath>Copy math brief</button></section>
-<div class=bar><button id=copy>Copy art brief</button></div>
-<div class=minor>The deck sets the physics. Casting, narrative and imagery are open for exploration. Compose a square with the decisive gesture inside a vertical crop. Leave lettering to the deck.</div>
+<div id="guidePair" role="group" aria-label="Cover and artwork"></div><section class="reading" aria-label="Card notes">
+ <p id="story"></p>
+ <section><h2>The image</h2><p id="imageNote"></p></section>
+ <section id="math"><h2>The mathematics</h2><div><div id="formula"></div><div id="meaning"></div></div></section>
+ <section><h2>In motion</h2><div id="translation"></div></section>
+</section>
 </section>
 <script src="briefs.js?v=cycle42"></script>
 
@@ -311,9 +328,6 @@ if(i>=0){
  let [n,title,physics,story,art,formula,meaning,motion]=bios[i]
  window.scrollTo(0,0)
  $('#formula').textContent=formula;$('#meaning').textContent=meaning;$('#translation').textContent=motion
- const btn=$('#copyMath')
- btn.textContent='Copy math brief'
- btn.onclick=async()=>{try{await navigator.clipboard.writeText([n+' · '+title,physics,formula,meaning,'In motion',motion].join('\n\n'));btn.textContent='Copied ✓'}catch{let r=document.createRange();r.setStartBefore($('#formula'));r.setEndAfter($('#translation'));getSelection().removeAllRanges();getSelection().addRange(r);btn.textContent='Text selected'}}
  $('#cardArchive').href='index.html#'+n
  $('#cardStudio').href='index.html?studio='+n+'#live'
  $('#cardStudio').hidden=location.protocol==='file:'
@@ -323,9 +337,7 @@ if(i>=0){
  presentCard(deckCards[i])
  window.showGuideArt?.(n,title)
  linkFilm(n)
- $('#book p').textContent=story;$('#book p:last-of-type').textContent=art
- $('#copy').textContent='Copy art brief'
- $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText([title,physics,story,art,$('.minor').textContent.split('exploration. ')[1]].join('\n\n'));$('#copy').textContent='Copied ✓'}catch{let r=document.createRange();r.setStartBefore($('#book h1'));r.setEndAfter($('#book p:last-of-type'));getSelection().removeAllRanges();getSelection().addRange(r);$('#copy').textContent='Text selected'}}
+ $('#story').textContent=story;$('#imageNote').textContent=art
  scrollTo(0,0);return
 }
 let [key,n,title,name,file,note]=row,king=false,v=!file[1]
