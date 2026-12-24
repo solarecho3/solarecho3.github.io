@@ -9,7 +9,7 @@ manifest=json.loads(Path('.github/streams.json').read_text())
 streams={k:h for k,h in manifest.items() if k.startswith('streaming/')}
 site='https://solarecho3.github.io'
 def fetch(key,*args):
-    if not re.fullmatch(r'streaming/[0-9a-f]{20}/v[0-9]+/(?:master\.m3u8|r\d+\.m3u8|r\d+-\d+\.ts)',key):
+    if not re.fullmatch(r'streaming/[0-9a-f]{20}/v[0-9]+/(?:source\.m3u8|master\.m3u8|r\d+\.m3u8|r\d+-\d+\.ts)',key):
         raise ValueError(key)
     return subprocess.check_output(['curl','-fsS','--retry','5','--max-time','75',*args,origin+key])
 
@@ -34,7 +34,7 @@ def public(key):
     return any(line.lower().startswith('access-control-allow-origin:') and line.split(':',1)[1].strip() in (site,'*') for line in raw.splitlines())
 
 if __name__=='__main__':
-    tests=[next(k for k in streams if k.endswith(end)) for end in ('master.m3u8','r0.m3u8','.ts')]
+    tests=[next(k for k in streams if k.endswith(end)) for end in ('source.m3u8','r0.m3u8','.ts')]
     if all(public(k) for k in tests):
         print('HLS directly from R2')
     else:

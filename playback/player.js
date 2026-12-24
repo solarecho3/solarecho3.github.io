@@ -10,7 +10,8 @@
     if(!url.href.startsWith(base.href))return ''
     return url.pathname.slice(base.pathname.length)
   }
-  window.originalFilm=path=>files[keyFor(path)]?origin+keyFor(path):path
+  const taggedSource=key=>origin+'source/'+files[key][0].split('/')[1]+'.mp4'
+  window.originalFilm=path=>files[keyFor(path)]?taggedSource(keyFor(path)):path
   let library
   function engine(){
     return library ||= new Promise(resolve=>{
@@ -27,7 +28,7 @@
     const path=video.getAttribute('data-film')
     const key=keyFor(path),entry=files[key]
     if(!entry){video.src=path;return}
-    const [dir,sizes]=entry,source=origin+key
+    const [dir,sizes]=entry,source=taggedSource(key)
     const url=file=>new URL(dir+'/'+file+'.m3u8',delivery).href
     const select=document.createElement('select')
     select.className='film-quality'
@@ -70,7 +71,7 @@
       const native=!window.MediaSource&&video.canPlayType('application/vnd.apple.mpegurl')
       if(mode==='original'||native){
         if(!retried)video.onerror=fallback
-        video.src=mode==='original'?source:url(mode==='auto'?'master':'r'+mode)
+        video.src=mode==='original'?source:url(mode==='auto'?'source':'r'+mode)
       }else{
         const H=await engine()
         if(id!==epoch)return
@@ -83,7 +84,7 @@
             if(mode!=='auto')hls.currentLevel=Number(mode)
             if(shouldPlay)video.play().catch(()=>{})
           })
-          hls.loadSource(url('master'))
+          hls.loadSource(url('source'))
           hls.attachMedia(video)
           return
         }
