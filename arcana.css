@@ -234,7 +234,7 @@ html:has(#arcana-reader[open]) {overflow:hidden;scrollbar-gutter:stable}
 /* The guide and signature leave the cover together on scroll. */
 .atlas .stage .sign {
   /* The chamber can exceed the visible height in landscape. */
-  bottom:calc(var(--dock-gap) + max(0px,100% - 100svh) + var(--guide-lift,0px));
+  bottom:calc(var(--dock-gap) + max(0px,100% - 100svh));
   display:flex;
   align-items:stretch;
   gap:7px;
@@ -273,14 +273,12 @@ html:has(#arcana-reader[open]) {overflow:hidden;scrollbar-gutter:stable}
 }
 .sign .guide-symbol:focus-visible { outline:1px solid currentColor; outline-offset:3px }
 @media (pointer:coarse), (max-width:860px) {
-  .sign .guide-symbol { width:44px; height:44px }
+  .sign .guide-symbol { position:relative }
+  .sign .guide-symbol::after { content:""; position:absolute; inset:-7px }
 }
 @media (max-width:860px) {
   .sign > span { display:none }
-  .atlas .stage .sign { right:max(2%,10px) }
-}
-@media (max-width:630px) {
-  .atlas .stage .sign { --guide-lift:56px }
+  .atlas .stage .sign { right:max(3vw,10px) }
 }
 
 #shuffle-figure{
