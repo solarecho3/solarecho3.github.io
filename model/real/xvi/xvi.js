@@ -91,6 +91,7 @@ export default async function create(){
      float e=sin(t+row*2.+wall);
      float signal=sin(2.*t+lane*27.32);
      p+=r*(.035*e+.008*signal*lum)*depth+vec2(r.y,-r.x)*(.008*flow+.005*sin(t+theta*3.))*depth;
+     p.y=v+(p.y-v)*1.25;
      s=train(row+t*.477465+.56*wall,11.)+.46*train(2.*row+t*.795775+sin(3.17*lane),22.);
      z=.56+.27*e+.17*signal;
      ink+=vec3(.55,.11,.023)*ray(radius*23.)*(.19+.18*flow);

@@ -35,7 +35,7 @@ def build(deploy=False):
     def code(path):
         return Path(path).read_bytes().replace(b'\r\n',b'\n')
     registry=code('arcana.js').decode()
-    modules=dict(re.findall(r"(\d+):\['([ivx]+)',",code('model/real/drawings.js').decode()))
+    modules=dict(re.findall(r"(\d+):\['([ivx]+|parallax)',",code('model/real/drawings.js').decode()))
     # Bind each edition to its exact Guide face as well as the live drawing.
     import posixpath
     def js_data(path,name):
