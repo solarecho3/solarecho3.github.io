@@ -728,7 +728,7 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
  #proofBox div{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;gap:18px;flex-wrap:wrap}
  @media(max-width:760px){#shipments .entryline{grid-template-columns:1fr;gap:8px}#shipments .shipbar>*{font-size:14px}#shipments .shipgrid{margin-bottom:35px}}`
  document.head.append(css)
- el.innerHTML=`<small class="signal">GITHUB PAGES &nbsp; / &nbsp; PRODUCTION</small><h1>Shipped</h1>
+ el.innerHTML=`<small class="signal">GITHUB PAGES &nbsp; / &nbsp; PRODUCTION</small><h1>Recent</h1>
  <a href="?log=1#shipped" id="jumpLog">Release Log ↓</a>
  <p id="shippedAt"></p><div id="shipCurrent" class="shipgrid"></div>
  <div class="line"><h2 id="releaseLog" tabindex="-1" style="scroll-margin-top:130px">Release Log</h2><a href="https://solarecho3.github.io/" target="_blank" rel="noopener">Open site ↗</a></div>

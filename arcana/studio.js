@@ -12,10 +12,10 @@ if(!offline){
 const deckPage=!!q('#layout')
 const nav=q('header nav')
 const slot=(url,title,id,sel=false)=>'<a id="'+id+'" href="'+url+'"'+(sel?' class="sel" aria-current="page"':'')+'>'+title+'</a>'
-nav.innerHTML=slot(target+'#home','Archive','archive')+
- slot(home+'deck.html#0','Deck','brief')+
+nav.innerHTML=slot(home+'deck.html#0','Deck','brief')+
+ slot(target+'#home','Archive','archive')+
  slot(offline?home+'workflow.html':target+'#live','Studio <b></b>','arrivals',studio)+
- (offline?'':slot(home+'activity.html','Activity','activity',!!q('#chart')))
+ (offline?'':slot(target+'#shipped','Activity','activity',!!q('#chart')))
 // Guide hashes are card numbers, independent of the installed artwork and release state.
 const idsByNumber='0 I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX XXI'.split(' ')
 const code=value=>{
@@ -41,7 +41,7 @@ const sub=document.createElement('div')
 sub.className='workspaceTabs'
 sub.setAttribute('role','navigation')
 const group=(href,label,id,active)=>slot(href,label,id,active)
-const activityTabs=()=>group(home+'activity.html#inbox','Inbox','inboxTab',!gallery)+group(target+'#shipped','Shipped','shipped',gallery)+group(home+'activity.html#user','User','userTab',false)
+const activityTabs=()=>group(target+'#shipped','Recent','shipped',gallery)+group(home+'activity.html#inbox','Log','inboxTab',!gallery)+group(home+'activity.html#user','User','userTab',false)
 function groupTabs(){
  if(studio&&sub.firstChild)for(const id of ['roadTab','workflowTab']){
   const t=sub.querySelector('#'+id),on=(id==='roadTab')===(location.hash==='#context')

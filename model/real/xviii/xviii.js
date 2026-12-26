@@ -1,5 +1,6 @@
 // The host owns time, zoom, orientation and reduced motion.
 export default async function create(){
+ const aurora=true,glint=true
  const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false});
  if(!gl)throw Error('WebGL2 unavailable')
  let pixels;
@@ -41,10 +42,43 @@ float skyDust(vec2 p,float scale,float rate){
  float rad=max(scale/res.y*.53,.016+seed*.024);
  float phase=6.283185*(seed+t*(.019+.067*h(id+3.)));
  float pulse=pow(.5+.5*cos(phase),12.);
+ ${aurora?`// Scintillation is local to each star, with no drift or global pulse.
+ float flicker=sin(phase*2.3+1.8*sin(.48*t+seed*37.));
+ float wink=pow(.5+.5*cos(phase*3.6+seed*72.+.8*sin(t*.67+seed*12.)),8.);
+ pulse+=${glint?'1.15':'.62'}*smoothstep(.28,.92,seed)*(.25*flicker+.97*wink-.17);`:''}
  vec2 l=fract(tile)-.12-.76*vec2(h(id),h(id-12.));
  float rays=(bell(l.x/rad*.96)+bell(l.y/rad*.96))*bell(d/(rad*4.));
  return pow(h(id-23.),rate)*(.70+.13*sin(phase*.57)+.44*pulse)*
    (bell(d/rad)+.083*glow(d*6.)+.075*pulse*rays)*min(1.,.07/rad);
+}
+// Sheets above the western ridge. Sample along the magnetic field so
+// each fine ray follows its own footpoint as the folds drift.
+vec3 northernLight(vec2 p,float aspect){
+ float x=p.x/aspect+.5;
+ if(p.y<.045||p.y>.55)return vec3(0.);
+ float time=t*.105;
+ vec3 light=vec3(0.);
+ for(int j=0;j<3;j++){
+  float id=float(j),phase=time+id*4.51;
+  float u=x+(p.y-.15)*(.22-.24*x)+.009*sin(phase+p.y*4.+x*10.);
+  float a=12.*u+phase*.48;
+  float fold=sin(a+1.5*sin(1.35*a-phase*.84))+.38*sin(37.*u+phase);
+  float s=u+.011*fold+.002*sin(97.*u+phase*1.6);
+  float base=.163+.085*smoothstep(.68,.96,x)+.040*id+.021*smoothstep(.5,1.5,aspect)+.047*cos(10.*u+id*1.8+time*.43)+.018*fold+.007*sin(54.*s-phase);
+  float z=p.y-base;
+  float fade=(.70+.18*smoothstep(.85,.99,x)+.24*bell((x-.155+.025*id)/.18)+.12*sin(13.*x+phase))*(.72+.28*smoothstep(.0,.16,abs(x-.46)));
+  float strength=.33+.67*n(vec2(19.*s+time*.48,phase*.42));
+  float ray=.45+.55*n(vec2(116.*s+time,phase))+.4*n(vec2(402.*s-time,2.*phase));
+  float filament=pow(n(vec2(768.*s+time,phase*1.7)),4.)*min(1.,res.x/1420.);
+  float height=.046+.063*strength+.022*sin(26.*s+phase*.72);
+  float curtain=smoothstep(-.012,.016,z)*exp(-max(0.,z)*2.1/height);
+  vec3 hue=mix(vec3(.20,.89,.81),vec3(.17,.58,.91),smoothstep(.0,.085,z));
+  hue=mix(hue,vec3(.57,.33,.86),smoothstep(.052,.125,z));
+  light+=fade*strength/(1.+.66*id)*(
+    hue*curtain*(ray+1.28*filament)+vec3(.28,.94,.68)*(.19*bell(z/.006)+.18*bell(z/.032))
+    +vec3(.23,.38,.65)*.13*bell((z-.062)/.11));
+ }
+ return .342*light*(1.-smoothstep(.41,.55,p.y));
 }
 uniform sampler2D tex,grade,land;
 vec2 center;
@@ -93,8 +127,23 @@ void main(){
  col+=mix(ice,gold,.35*h(floor(p*51.)))*(1.72*skyDust(p,51.,26.)+.92*skyDust(p,154.,14.)+.39*skyDust(p,365.,7.)*(.28+milky));
  col*=smoothstep(.92,1.,length(delta)/radius);
  col+=selene(p);
+ // Atmospheric emission lies between the observer and the lunar surface.
+ ${aurora?`col+=northernLight(p,aspect)*(1.-.82*min(col,vec3(1.)));`:''}
  vec4 rock=texelFetch(land,ivec2(gl_FragCoord.xy),0);
  col=mix(col,rock.rgb,rock.a);
+ ${aurora?`// Integrate light from illuminated facets at three scales.
+ if(p.x<-.15*aspect && p.y<.38){
+  vec2 uv=gl_FragCoord.xy/res;
+  float level=log2(max(1.,res.y*.008));
+  vec3 halo=vec3(0.);
+  for(int k=0;k<3;k++){
+   float m=level+float(k)*1.45;
+   vec4 sampleRock=textureLod(land,uv,m);
+   float energy=max(0.,sampleRock.b-.135*sampleRock.a);
+   halo+=vec3(.47,.77,1.)*energy*(.49-.045*float(k));
+  }
+  col+=halo*(1.-smoothstep(.18,.35,uv.x))*smoothstep(.04,.13,p.y)*(1.-smoothstep(.26,.38,p.y));
+ }`:''}
  // Moving headlights follow two low roads in the valley.
  if(p.y<.026)for(int j=0;j<7;j++){
   float id=float(j),way=mod(id,2.)*2.-1.;
@@ -360,6 +409,12 @@ void main(){
    gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
    gl.useProgram(mountains);gl.uniform1f(aspectLoc,W/H);gl.enable(gl.DEPTH_TEST)
    gl.drawElements(gl.TRIANGLE_STRIP,count,gl.UNSIGNED_INT,0)
+   if(aurora){
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+    gl.generateMipmap(gl.TEXTURE_2D)
+   }
    gl.activeTexture(gl.TEXTURE2);gl.bindFramebuffer(gl.FRAMEBUFFER,target)
    mw=W;mh=H
   }
