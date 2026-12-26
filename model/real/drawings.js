@@ -2,7 +2,7 @@
 window.arcanaDrawings=(()=>{
   const cards={
     1:['i',24,'umbra'],
-    2:['parallax',24,'parallax'],
+    2:['parallax',24,'jetstream'],
     4:['iv',24,'regalia'],
     5:['v',12,'harmonic'],
     6:['vi',24,'filigree'],

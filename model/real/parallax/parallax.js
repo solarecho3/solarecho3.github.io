@@ -10,6 +10,7 @@ vec2 pole(float age){
  float a=.35+.90*sin(.8975979*(age-.75));
  return -vec2(cos(a),sin(a));
 }
+float beamWidth(float radius,float age){ return 5.+radius*(.056+.012*sin(3.6*age)); }
 float sourcePower(float age){
  return smoothstep(-.51,.38,age)*(1.-smoothstep(1.94,3.65,age));
 }
@@ -48,7 +49,7 @@ void main(){
  float power=sourcePower(age);
  if(power>.001){
    float radius=abs(x);
-   float width=5.+radius*(.056+.012*sin(3.6*age));
+   float width=beamWidth(radius,age);
    float u=y/width;
    float flow=radius-epoch*380.;
    float sheath=g(u*.34);
@@ -71,36 +72,51 @@ const dustVS=shared+`
 layout(location=0) in vec4 grain;
 layout(location=1) in vec4 rgbSeed;
 out vec3 color;
+out float facet;
 void main(){
  vec2 p=grain.xy-origin;
  float r=max(1.,length(p)), z=grain.z,seed=rgbSeed.a;
  vec2 radial=p/r, normal=vec2(-radial.y,radial.x);
  float theta=atan(radial.y,radial.x);
  float clock=t*.8975979;
- // Retarded pressure front, delayed by both distance and bearing.
+ // Invert the first sweep, folding the counterjet onto the same axis.
  float bearing=atan(-radial.y,-radial.x);
- float launch=.75+asin(clamp((bearing-.35)/.90,-.56,.89))/.8975979;
- float crossing=launch+length(vec2(r,z))/1850.;
- float age=t-crossing;
- float a=max(age,0.);
- float jet=pow(max(0.,dot(radial,pole(launch))),12.);
- float wake=1.-exp(-2.3*a)+.21*a;
+ bearing-=3.14159265*floor((bearing-.35+1.57079633)/3.14159265);
+ float launch=clamp(.75+asin(clamp((bearing-.35)/.90,-1.,1.))/.8975979,-.45,2.50);
+ float epoch=t>6.47?t-7.:t;
+ float emission=epoch-r/1850.;
+ float age=emission-launch;
+ float a=max(age+.045,0.);
+ float contact=min(emission,launch);
+ vec2 axis=pole(contact);
+ float along=dot(p,axis);
+ float lateral=dot(p,vec2(-axis.y,axis.x));
+ float jet=sourcePower(contact)*g(lateral/beamWidth(abs(along),contact))*(along>0.?1.:.49);
+ float exchange=step(.022,jet)*step(.5,grain.w);
+ float wake=1.-exp(-7.*a)+.19*a;
  float mass=.32+.68*seed;
- float strain=(.36+jet)*min(1.,530./r)*mass*grain.w;
+ float strain=1.36*exchange*jet*min(1.,530./r)*mass*grain.w;
  float turbulence=sin(r*.036+theta*7.+a*1.7)+.35*cos(z*.02+theta*13.-a*2.);
  float turn=sin(2.9*a+theta*6.+z*.007);
  float throwLength=(190.+59.*turbulence+44.*turn)*strain;
  vec2 gust=radial*throwLength+normal*(58.*turbulence+71.*turn)*strain;
  vec2 drift=grain.w*vec2(cos(clock+z*.005),sin(clock*2.+r*.011))*(2.+seed*3.);
- float gleam=g((age-.14)/.29)*grain.w*smoothstep(0.,.18,t);
+ float gleam=g(age/.105)*grain.w*jet;
  color=rgbSeed.rgb*(.93+.14*cos(clock*3.+seed*84.));
  // Periodic glints follow the grains. A separate, fixed population catches
  // light on the source portrait's brightest ridges.
  bool face=grain.w<0.;
- float flash=pow(max(0.,cos(clock*(3.+floor(seed*5.))+seed*971.)),18.);
- float glint=flash*(face?1.:grain.w==0.?.54:.35)*step(face?0.:.91,seed);
+ // Vary phase, lifetime and brightness independently. Integer harmonics
+ // close the loop. Most points breathe, only rare highlights diffract.
+ vec3 key=fract(vec3(173.13,379.71,661.33)*seed);
+ float pulse=.5+.5*cos(clock*(2.+floor(key.x*5.))+6.283185*key.y);
+ float slow=.5+.5*sin(clock+seed*107.);
+ float flash=pow(pulse,6.+key.z*22.)*(.24+.76*slow);
+ float glint=flash*(face?1.:grain.w==0.?.46:.31)*step(face?0.:.92,seed);
+ facet=face?smoothstep(.88,.98,key.z):0.;
  if(face){
-   color*=glint*(.84+.4*cos(theta*5.+clock));
+   color*=glint*(.46+.54*key.x)*mix(vec3(.64,.85,1.),vec3(1.21,1.09,1.),key.y);
+   color*=.84+.16*sin(clock*2.-r*.029);
    gleam=0.;
    if(gl_InstanceID==1)color=vec3(0.);
  }else if(gl_InstanceID==0){
@@ -108,34 +124,37 @@ void main(){
    p+=drift+gust*wake;
    color*=1.+gleam*(1.3+jet*2.)+.42*wake*jet*grain.w;
    color+=vec3(.014,.048,.09)*gleam*(jet+.12);
-   color*=1.-step(.5,grain.w)*smoothstep(.49+seed*.63,2.58+seed*.53,a);
+   color*=1.-exchange*smoothstep(.49+seed*.63,2.58+seed*.53,a);
  }else{
    // New material leaves the eye along the jet. It cools and fans out
    // onto the sampled contour, matching the next cycle's position and drift.
-   float birth=launch+.06+seed*1.44;
-   float u=clamp((t-birth)/(2.42+.65*seed+.19*abs(z)/155.),0.,1.);
+   float birth=launch+.10*seed;
+   float u=clamp((epoch-birth)/(2.42+.65*seed+.19*abs(z)/155.),0.,1.);
    float reach=1.-pow(1.-u,3.);
-   vec2 ray=pole(birth);
+   vec2 ray=pole(birth)*sign(along);
    float arc=atan(ray.x*radial.y-ray.y*radial.x,dot(ray,radial));
    float swivel=arc*smoothstep(.02,.94,u)+.17*sin(6.283*u)*sin(theta*5.+seed*3.);
    vec2 swept=mat2(cos(swivel),sin(swivel),-sin(swivel),cos(swivel))*ray;
    p=mix(swept*r*reach, p+drift,smoothstep(.68,1.,u));
    float hot=1.-smoothstep(.1,.79,u);
    color=mix(color,vec3(.77,.91,1.)*(.029+.26*rgbSeed.b),hot);
-   color*=step(.5,grain.w)*smoothstep(0.,.17,u);
+   color*=exchange*smoothstep(0.,.17,u);
    gleam=hot*.48;
  }
- if(!face)color*=1.+glint*3.;
+ if(!face)color*=1.+glint*2.4;
  vec2 screen=(eye+p*scale)/size;
  gl_Position=vec4(screen*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
- gl_PointSize=max(1.35,scale*(1.47+seed*.88+gleam*.64+glint*(face?3.8:2.)));
+ gl_PointSize=max(1.35,scale*(1.47+seed*.88+gleam*.64+glint*(face?1.65:1.1)+facet*glint*6.));
 }`;
 const dustFS=shared+`
 in vec3 color;
+in float facet;
 out vec4 frag;
 void main(){
  vec2 q=gl_PointCoord-.5;
- frag=vec4(color*max(0.,1.-4.*dot(q,q)),1.);
+ float v=max(0.,1.-4.*dot(q,q));
+ float silk=g(q.x*21.)+.71*g(q.y*27.);
+ frag=vec4(color*mix(v,v*(.30*v+.54*silk),facet),1.);
 }`;
 
 function sample(image) {
@@ -181,7 +200,7 @@ function sample(image) {
    const at=(y*896+x)*4+2,b=pixels[at];
    if(b<34||pixels[at+1]<200)continue;
    const contrast=Math.max(b-pixels[at-12],b-pixels[at+12],b-pixels[at-10752],b-pixels[at+10752]);
-   if(contrast<10||rnd()>.029*Math.min(1,contrast/48))continue;
+   if(contrast<10||rnd()>.036*Math.min(1,contrast/48))continue;
    const l=.27+.64*rnd();
    pts.push(x+.5,y+.5,0,-1,l*.66,l*.85,l,rnd());
  }
