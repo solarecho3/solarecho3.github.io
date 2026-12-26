@@ -2,7 +2,7 @@
 ;(()=>{
 const q=s=>document.querySelector(s)
 const offline=location.protocol==='file:',legacy=location.port==='18773'
-const home='',gallery=!!q('#library'),studio=!!q('.tiles'),player=!!q('#book')
+const home='',gallery=!!q('#library'),roadmap=!!q('#ledger'),studio=roadmap||!!q('#process'),player=!!q('#book')
 const target=gallery?'':home+'index.html',show=player?'':home+'motion.html'
 if(!offline){
  let a=q('header .brand')
@@ -44,13 +44,13 @@ const group=(href,label,id,active)=>slot(href,label,id,active)
 const activityTabs=()=>group(target+'#shipped','Recent','shipped',gallery)+group(home+'activity.html#inbox','Log','inboxTab',!gallery)+group(home+'activity.html#user','User','userTab',false)
 function groupTabs(){
  if(studio&&sub.firstChild)for(const id of ['roadTab','workflowTab']){
-  const t=sub.querySelector('#'+id),on=(id==='roadTab')===(location.hash==='#context')
+  const t=sub.querySelector('#'+id),on=(id==='roadTab')===(roadmap)
   if(t){t.classList.toggle('sel',on);if(on)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
  }
  if(deckPage)return
  const workspace=studio||gallery&&location.hash==='#live'
  if(!sub.firstChild){
-   sub.innerHTML='<div class="activityTabs">'+activityTabs()+'</div><div class="studioTabs">'+(offline?'':group(target+'#live','Studies','studyTab',gallery))+group(home+'workflow.html#context','Roadmap','roadTab',studio&&location.hash==='#context')+group(home+'workflow.html#process','Workflow','workflowTab',studio&&location.hash!=='#context')+'</div>'
+   sub.innerHTML='<div class="activityTabs">'+activityTabs()+'</div><div class="studioTabs">'+(offline?'':group(target+'#live','Studies','studyTab',gallery))+group(home+'roadmap.html','Roadmap','roadTab',studio&&roadmap)+group(home+'workflow.html','Workflow','workflowTab',studio&&!roadmap)+'</div>'
    q('header').after(sub)
  }
  sub.querySelector('.studioTabs').hidden=!workspace
@@ -237,7 +237,7 @@ function markPage(){
 }
 window.addEventListener('hashchange',()=>setTimeout(markPage,0))
 window.addEventListener('DOMContentLoaded',markPage)
-if(studio){
+if(studio&&!roadmap){
  for(const [id,t] of [['animation','Weave · Flat animation'],['king','The orrery'],['faces','Portrait 05B']]){
   const work=works.find(w=>w.title===t)
   if(work){
