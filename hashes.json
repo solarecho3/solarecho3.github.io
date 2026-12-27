@@ -5,7 +5,7 @@
   "0": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/0.webp": "3987f6a3f48c057de66902ebf976ee3e396430cbe021e9533fdf7a2215a3475a",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
@@ -13,126 +13,126 @@
     "model/fool.js": "5af4fd78459b6694fdaa15c6983759b5e7e67dc304010056d500ad5bcbb12c44",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "152cb3074dbfa80767e69c63ef40b0f78a178883a16ea152c36f4fe78695dc39"
+   "sha256": "8c4bdaa15dc75e68774776001e67ccc2aa816d2081bc8ab44ae35c10b1c6b5b1"
   },
   "1": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/1.webp": "02a5761f26d3dc2c8f940729d915b0866c34104cb08f5b65db2172ee8accf732",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/i/dust.js": "c93fdede3fb4c9fec54abb1aaa9953f10df7a91e4fc3e068125f619db50130cd",
     "model/real/i/hands.png": "c71871ab31c3d6c9a6c4e2338662b53267c3bb01e5a66ab63552fe763d871c41",
     "model/real/i/i.js": "32176beac0c32521070bef7232108cff9ef5b8ded9e13d95ed31d34fb9fe1692",
     "model/real/i/lens.js": "a95934047530cb88ad0e08b517b1f297fdc34a57a22de1fcc7c1786e8b289b40",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "ca46c33c1e44cbcb5adced9c8aea762b61348a77bc816d0c9a978c32536d3129"
+   "sha256": "6de7d2df033a3410fe4f9e024640f3090d5106ceed0c99bc179ccfd00bdbadc0"
   },
   "10": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/10.webp": "e231486fb08e9db3ce6671fb84bf14a33d530fbd534fba7b81e30c07e9994da3",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/x/material.webp": "1eeb13891f4b8d17d7e7a5123a49f030e9d197090f12a4f8d85beed6e5ee246a",
     "model/real/x/x.js": "59438e0876b5cec88967a5a63d367ad837c2544538efde999b08ccaf1930aa9d",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "d77e1b94d551e598bde1b7ce618e3213d10b5c5ec7700ec32490f7d07960885d"
+   "sha256": "2db1d9bd9b0212e13108b552610dcb733e940b841714281084ecd205891be33e"
   },
   "11": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/11-carmine-return.webp": "8b7cb27a6731c381ce9506d7a4bfb65a09fb54157e9553c98775a2e5fe117b2c",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/xi/material.webp": "2516f5569a895f0db64c0e9933d63b3901c0e0ec21eab4cfa2c4aa8122aac341",
     "model/real/xi/veins.bin": "c49fb8449eeca786e3837f90580d3bf9d734505678b48d87078e5758479159fd",
     "model/real/xi/xi.js": "4a4800c33849c562b50f11be9f6954b9002f89150ec0d26083b0add9edac27d3",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "841c1b22e66edb91e25368e9d79c7b7956e016367afb30ab66ad159918826b2b"
+   "sha256": "f5b9c3ff5d58391ccf367a790a0e4c5b5d869665850f2332c4996614117a46bb"
   },
   "12": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/12.webp": "9af108ad6fd6b37de1d3317af5abf541114dc56360960328630405b49480941e",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/xii/material.webp": "c51fb703a81c60d33832f64750a9dbe1da3133f3d1c69d92988d53679ee8d400",
     "model/real/xii/xii.js": "a76a5a32f7fd53712ffdd4998e0cac1c847cd348033e032e76bef9a82fa11b34",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "e760fdc0b205fd0b2f98bfe8e2aaf42a8bf880b48249118f9f0d19ced97df0c8"
+   "sha256": "3afae243b90a3bdff6720a8545f4c8c8f382ea29ba03888c14d3067d604dae7f"
   },
   "13": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/13.webp": "a241b636efbf8807f389bbec71471487ae8c55f927b8b1fe1825eed6fdbb4293",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/xiii/material.webp": "a74859c37d3b429e537a0148c768ab92806c5551bd8194406c1957310132bba9",
     "model/real/xiii/xiii.js": "d721b1f8183f23c9c227f87b4fb1ac33620e0d768e88a7dce5075dab3a628000",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "4f01b05e14cc275f2f82695f7d5c984dca9fd9efef71e29060c1e6c6cc567714"
+   "sha256": "5ad759cadf6d3afe85b1d144f4dc8ff4a05d11e5229121a547fadec18e40ec3f"
   },
   "14": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/guide-art/48064966d9de3292dc.webp": "a2f1c8ba63248f0f4bb92bd4142bef35fc5898d58c67cebe1727d1b7fda9a2d1",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/xiv/marks.png": "d3e1c2284d502cd7a951af7a7a83c9fc11fe86f6c029e0624b165999ef6d323e",
     "model/real/xiv/xiv.js": "426e47657e1b1be9cf3373ccb88fa2ef3c1e28e8249ce036e2f57fd0c356c867",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "21a6b77766ec99500b30358c350b1952dad78fe57fbe6c3331fcea3cfe896747"
+   "sha256": "3c2864a751a1b6625bd2d57338b9f1ceed8c1da6afdf2fb9cae536fb33f6374e"
   },
   "15": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
-    "arcana/guide-art/d3c6456cbcefc9892a.webp": "57c423cfb7b4831da6157d31d19d03ff0c9d83925a7c0f0d36440578ce39a665",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
+    "arcana/deck/15-tidal.webp": "6889e511d9f996dd9ec3fcd235bc48fee0e0ba45b61db7e689ccf94ce0742c76",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
-    "model/real/xv/marks.png": "3808f5d0643dc1a988bc368e657103da293263d4d325307f2eaa121482e8f568",
-    "model/real/xv/xv.js": "ac8d0524f2619eeab46396f74eab4adcdcd688c217c88fc39b8e5f58e4e25b1f",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
+    "model/real/xv/marks.png": "4ae313f1fa15e1021c7c4e8914120d8bc7283f9a4aa2b7bf84a61b5b9ab69299",
+    "model/real/xv/xv.js": "1a8803626d7d75779400c719d35614fce99d5c1d093b3ae29f662cb18d8bb965",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "f7c91b76a99db0a1e4357db2fd0b80cf359bbf4de70e14ea225a53186cff44d2"
+   "sha256": "c68186c61cd0c6967b335adda66ce247f3f8cccebf68ac0a5b15b626172d2653"
   },
   "16": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/xvi/marks.png": "6b46242231d98d6737feb3723b496edac7f64085e656d06f3600380a63023fee",
     "model/real/xvi/xvi.js": "917c05ca1cadc7b2e153eb47f2000b9900bf59d5ef2b062eff94815a76d85296",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "244e7362e3ca1dd8b9ae97b7649339e8f5003d54f3d64fc629b744b43f51d8da"
+   "sha256": "a5327de528b6ceb7b68a3d74a9e5a03c5945620175887eab3fab9d835177a0d7"
   },
   "17": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/17.webp": "087583df2e96aca564c40b227e27dc1e9af0a3f61224b63cb8955aa349ba7f95",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
@@ -140,98 +140,98 @@
     "model/star.js": "dcb7aa6f49eb458aaa27334eeb6b7a0efa3b2202b12c55203edc05e14ab1ea7e",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "2641b3ff99a5276f12705ddaacc25a54ec35fa302d9f16e853a894d6c6431ccb"
+   "sha256": "a0757c3351827a31ab9fc089a16e0a34f42c2b3c31b042872e2998c2631a3c1d"
   },
   "18": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/18-borealis.webp": "1d794578c2b3a56a5f2f1a6345643557051ad746ce8cf1fa473d271f7a648e70",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/xviii/lunar.bin": "7fbcb611b77e99558b3d63f228b92f9b3113af751239946f06e083390aff2290",
     "model/real/xviii/xviii.js": "905427533896db2294186637d12272f2445983a3a50ff18e72b9fc71112d42e8",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "43b8460397db062a0a2c768e93db6f5d3f5232480fb29d35adf6d6e5e23f9cff"
+   "sha256": "f3b4d7f3716c2c539e30f42c9dd4bec0683603ee57ed86ef459054f0c83017b1"
   },
   "19": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/guide-art/a2b8fd389690084874.webp": "5cc3f2502d44d339af946c39930187a3e5e27c0d600d440f289099985e9f1556",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/xix/figure.js": "af1843be762c787f77135dabac19e6621f2296b218f7b4166d526dd2496acbb2",
     "model/real/xix/ledge.js": "0b9d6a5e789dcc33f72ac40b18ecdb97fc4c599103458af0eae98682e17140a4",
     "model/real/xix/xix.js": "33c63b5b83b1ae1647445a242b39024683849bb852fed9897b08b01d2dfe42d0",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "c50193b9af557b56743f4fa22c00097d90684fc27028fa2aa18e3efacd6d8ae7"
+   "sha256": "359ddc71a4cc6b586d3093ffbae8b918f7929b30fc860aaed3c2f9147407c1c3"
   },
   "2": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/2-jetstream.webp": "8697aa900e4a87fc56b55204f82b69abb7d1ff04988afba2633711ed555bed6a",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/parallax/light.png": "1445886fecf2f6cce91815c0d67ab9f621495741e0b2473685481ede61c0f45c",
     "model/real/parallax/parallax.js": "94d318dfd0a51294b7e8f7e52d7672d4876dc48b4ce8e8d2149d2417b62b693b",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "f9bf70eef946fd2e3870c067026a0c0395fc2afc3917dc3f71b51bc561a30928"
+   "sha256": "fb49b1aeba4e409583fa36b1071722e81f8a946c4a569f5715b8b2416dca96c1"
   },
   "20": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/20.webp": "f4bc9a616fa1456cf26c5d342757a9ef3d429d05198258579e633837895846fb",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/xx/surface.png": "6e8e26fa6b15516c27ccb0ae17c5a51ce5576b3597e1d8a372085ba2c414b941",
     "model/real/xx/xx.js": "d8575270b5a928d36166f639c0c6f42427a94d591d85f2922fa93c93c4b7d444",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "c9cb0d372231718987232448a66afbe5842c56f6c3d06a1b708c6769ce9df791"
+   "sha256": "037b1d35fce378ad1f832467eba763576ce786e835b22537d9b461d3d72683bc"
   },
   "21": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/guide-art/1c78beb2afef2f8763.webp": "5ad1e268b0666aca9efc9c7a8641a6815fd1a41d8bcbe04414da55419cd3cebc",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/xxi/xxi.js": "a051c674648c681b8d644c3fc943c84aa371a066ebf6eb8b6d63e695602cf018",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "e51adb5374a067f0646efc02f802e54297a59e6d87d156d62f15dae57c52c472"
+   "sha256": "144e3400eeb064fa18d158ba0df66296a8b51b4dc3075d09082ba5c44a4f8a7e"
   },
   "3": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/3.webp": "d6eb9242914465d308fc858c2ea1a9679fbc95d34e86bfc6db154c973db30ef5",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
     "model/empress.js": "eacbbb03aef155dbf1a99e589a9a6848b37a8532654d227ae72ce0f7f335c47d",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "48e0ea6a7cf90e946938b5d6825e96ee865e2c0808e7f3fc4771356bac52f7d5"
+   "sha256": "fe0dbf7aec327f0e94ec0b1403ac959786aa8d44b0fe52a21ed549eafe302f28"
   },
   "4": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/4.webp": "2283a6d2ec3818f025d5383437919340052e7df7871aad9ea4ca450717cc584e",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/iv/engraving.png": "f5406fd478f8a8b04816ba75080cc87b7e55442c22b3156890d147b7c9c785b6",
     "model/real/iv/instruments.png": "4a0956a4c48d471845fa1e602d4254a50020c847ab5c85ccf075222d2bcfbd93",
     "model/real/iv/iv.js": "5f179c803c2a33a7255427978f13f9d4ca18f3e6fac94809ccb7c446587fc88c",
@@ -241,78 +241,78 @@
     "model/real/iv/wheel.js": "cbd33c512f823a9f83b9a8fd6d95dc885b5030d29bc4d7b7136c8a679ecfe0ab",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "0790664e3ffc20dbe38e384122cb4d6b07b9eaff99a5b4f4060add81207d1b03"
+   "sha256": "e5e615689cff18139c8c978a0aa2a55bfa0c8f5fc1f60de6256f1be96131343c"
   },
   "5": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/5.webp": "345ffa56aeb711e5a254f45cff0e33f33666841c6c1d2805ec64bafa1fad1207",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/v/v.js": "0532ad2b0182d05f53d59eac2fefcc0bc263d7f4272bd7e0f95a7a9e7ba33fa2",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "b87fae8ee646f0f5853c7fcd1220437ad40ac404962167b72e7f47f9dff7f3a5"
+   "sha256": "04eb08d0d9a8d938b682dbdd513b797fbabfa5b241018477db7bb21d9d870f2c"
   },
   "6": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/6.webp": "f009cb6e988cb284c7adcf70b8409825c1fbdd2c7f2b2d0f5886dc9580eb7a51",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/vi/mesh.bin": "7631ddc8eaec2e206c9c585d3a0a09869818815c6ea8b5b2335d5e7f5b5f6f42",
     "model/real/vi/pair.png": "9308f4bf9e10d990d8178e3153cec51f148190fff9e2e4cf6fd70ae10569ad36",
     "model/real/vi/vi.js": "67fde5379ce9aa93d95a17be374efd42fec143dbd32464b0c71eac8269dc8a4e",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "5188b4f0942e3944bf62fe722ce407d62f76b2ccf3a512357a1aec2379ea99b5"
+   "sha256": "d794dc68199c76ff216353896e6bba9cd768273d9e02f569a962e88e399f89bf"
   },
   "7": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/7.webp": "17b16f52dd4b707a62ad8bd088700fa60e5063d1a50f9df69de591b79d75bc48",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/vii/dust.js": "70f187f9e111be48d134afd41e8473c16d92434764d0b8ae738e598af74460ec",
     "model/real/vii/lens.js": "ce2c6c80f9c85354c1952903518def452772a7c6f2d5492ca398113a0fdac335",
     "model/real/vii/vii.js": "495519ef205bad81c1574605cc66b1c5392892a153ca2302d87bd351352c4d41",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "1bbc045cb308eeba90fcb4196d5249dd4a0cabbc706e5fc5681b84124a4a2288"
+   "sha256": "b682421de1e3d3830d34e73747ecce2b896b2aea07f3ecb3aa12f84a7fff2c08"
   },
   "8": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/8.webp": "04f00a9ae4c463181072cddbecac7995d1f09df12882b413f959741ed1356584",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/viii/stillpoint.png": "88bf08d0cc6d1c7f64c0e429124b4382d055eb172a339366853601312dffde73",
     "model/real/viii/viii.js": "5ab2d530ffa6e8ef9b0e21e8bd7dd84c40c696967c3c9f807bf12326ee1814d8",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "176b021135d6baf0ee7a66de127f0948a7e9ac7ccf8512258fd1d75ffe365536"
+   "sha256": "b2cfcfd43a202f3a7893c150407d08474d1a6dbbd7895ea3f91647cd4bd31a4d"
   },
   "9": {
    "files": {
     "anatomy.js": "a5e8679da0264c34e69b2af5a1c84975dc13dfa87ed24368fb80132d7acb70cf",
-    "arcana.js": "aaf0ab50c1316fe4a1889f593bc594248894a07f2d8def65976fec8adef79008",
+    "arcana.js": "b646e289b69e92ee8a6c0b2f2871b76a34062102d606bb239a5a848342052c5a",
     "arcana/deck/9.webp": "dcfb9473bc65f0c67808675eba29175c06c8021a3018e1cd88070bf927b87b34",
     "contact.js": "860ffc9932d3cd5d39896b9cf399b7caeb10ff526a653bd874f84a8016c2d0ab",
     "ideologies/three.min.js": "f34446bf875b5fb0dcd93819ffe1d9e182d46634ee855f5d904c6c4ac7cdbc95",
-    "model/real/drawings.js": "a015ac347362a5050b3c304d0eb316250cef2d1d20a7e268c62a2bb11f716f3b",
+    "model/real/drawings.js": "ce6f7a566526d6217228b4f47bd6a802e852004bdd04195d89824c16598b5a67",
     "model/real/ix/ember.png": "11cb575c090ac5f4cf201c904c9cb949b629e65056483e85c24fb647b6b62025",
     "model/real/ix/ix.js": "1abc5e8c6dd9f5d43c4a0219fb90353d51d963c476197186234eba016132c70a",
     "sky.js": "3c47828c8ec5609b0aa1631f49b994e7dc7b2a9f09debc0d62d12768460f136e"
    },
-   "sha256": "ee19b0963251d67c30a560936b44a20df2a3ebcafd4196700c8c31a616589df3"
+   "sha256": "211c12f8aee458a7df20f5e583d312238fd7815da63fa337cf42112869624c43"
   }
  },
  "media": {
@@ -350,6 +350,11 @@
    "sha256": "41b1498181585fcf30e3977d11b1f26ef13b4da09defc8ccf524223bb898c7a3",
    "source": "a241b636efbf8807f389bbec71471487ae8c55f927b8b1fe1825eed6fdbb4293",
    "viewer": "arcana/index.html?asset=arcana%2Fdeck%2F13.webp#home"
+  },
+  "arcana/deck/15-tidal.webp": {
+   "sha256": "85b9115cbfd9e226a24755e831804f508191ca0755ad136cca46400231f2d1b4",
+   "source": "6889e511d9f996dd9ec3fcd235bc48fee0e0ba45b61db7e689ccf94ce0742c76",
+   "viewer": "arcana/index.html?asset=arcana%2Fdeck%2F15-tidal.webp#home"
   },
   "arcana/deck/17.webp": {
    "sha256": "9bfe1a84cdbec009261de92da77e8408dc488c614c7fdecb7280a6349e510c76",
@@ -3511,6 +3516,11 @@
    "source": "2f8b8cf329c37c9211c123309afa7b218bc03b27488ce0f4cb4f1d6959d50d71",
    "viewer": "arcana/index.html?asset=media%2Ftemperance-study.webp#home"
   },
+  "media/tidal-study.png": {
+   "sha256": "c9c6ebb84a4d57981ae2fd35e037b6ce2e7b49d5eb2586192d38340c6fe803d7",
+   "source": "6d1f494cf83b6ddd5d86f23ac1d911e14b7dbd4d30447005c6900fc3c195cdae",
+   "viewer": "arcana/index.html?asset=media%2Ftidal-study.png#home"
+  },
   "media/tidemark-study.png": {
    "sha256": "aff7bf49d984be9dd060c166ad342ad12b877ec3d891485792083987fc588156",
    "source": "65bde42b7a9e73242afa74f53f6a697b00f8529a4abd6e7f1273c2100aed8991",
@@ -3632,8 +3642,8 @@
    "viewer": "arcana/index.html?asset=model%2Freal%2Fxiv%2Fmarks.png#home"
   },
   "model/real/xv/marks.png": {
-   "sha256": "450d1da8298ef999b1add69645bb7ab2e18844bc74e87814ecfe0c016672f34f",
-   "source": "3808f5d0643dc1a988bc368e657103da293263d4d325307f2eaa121482e8f568",
+   "sha256": "854e42a87a03b60a1de9bd5f10b59831a38785f8ad6f283ab164df5c9c8c0043",
+   "source": "4ae313f1fa15e1021c7c4e8914120d8bc7283f9a4aa2b7bf84a61b5b9ab69299",
    "viewer": "arcana/index.html?asset=model%2Freal%2Fxv%2Fmarks.png#home"
   },
   "model/real/xvi/marks.png": {

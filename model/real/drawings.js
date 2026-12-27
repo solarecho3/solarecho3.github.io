@@ -14,7 +14,7 @@ window.arcanaDrawings=(()=>{
     12:['xii',24,'restframe','webp'],
     13:['xiii',24,'imprint'],
     14:['xiv',24,'temperance','webp'],
-    15:['xv',24,'meniscus','webp'],
+    15:['xv',24,'tidal'],
     16:['xvi',48,'vertex'],
     18:['xviii',86400,'borealis'],
     19:['xix',86400,'convection','webp'],
