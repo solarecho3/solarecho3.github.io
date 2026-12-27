@@ -4,7 +4,21 @@ const ease=x=>clamp01(x)**2*(3-2*clamp01(x))
 export default async function create(){
  const atlas=new Image()
  atlas.src=new URL('./marks.png?v=tidal96',import.meta.url)
- await atlas.decode()
+ const ridges=new Image()
+ ridges.src=new URL('./ridges.png',import.meta.url)
+ await Promise.all([atlas.decode(),ridges.decode()])
+ const hand=document.createElement('canvas')
+ hand.width=440;hand.height=450
+ const h=hand.getContext('2d')
+ h.translate(-378,-391)
+ h.drawImage(ridges,378,391)
+ h.globalCompositeOperation='destination-in'
+ h.filter='blur(6px)'
+ h.fill(new Path2D('M397 485 Q413 420 467 407 L515 405 Q632 431 752 562 L796 657 L679 778 L644 770 Q588 687 507 633 Q414 571 397 485Z'))
+ h.filter='none'
+ const join=h.createLinearGradient(568,520,745,702)
+ join.addColorStop(0,'white');join.addColorStop(.48,'white');join.addColorStop(1,'transparent')
+ h.fillStyle=join;h.fillRect(378,391,440,450)
  const liquid=makeLiquid()
  const eye=document.createElement('canvas')
  eye.width=260;eye.height=170
@@ -48,6 +62,53 @@ export default async function create(){
    ctx.drawImage(eye,390,182)
    ctx.restore()
  }
+ // Continue the plate at its native grain pitch. Keep one texture across
+ // both joins so filtering never samples an empty texel along a boundary.
+ const field=document.createElement('canvas')
+ let margin=-1
+ function extend(span){
+   const need=Math.max(256,Math.ceil((span-1018)/512)*256)
+   if(need<=margin)return
+   margin=need
+   field.width=1024+2*margin;field.height=1024
+   const g=field.getContext('2d')
+   g.drawImage(atlas,0,0,1024,1024,margin,0,1024,1024)
+   if(!margin)return
+   const pixels=g.getImageData(0,0,field.width,1024),b=pixels.data,W=field.width
+   let seed=92071
+   function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+   for(const side of [-1,1]){
+    const edge=side<0?margin:margin+1023
+    for(let y0=0;y0<1024;y0++){
+     seed=92071+y0*811+side*239
+     const y=y0/1024
+     for(let i=1;i<=margin;i++){
+       const bend=side<0?Math.sin(y*9+.5)*.28:.55
+       const drift=Math.min(1,i/16)
+       const row=Math.min(1023,Math.max(0,Math.round(y0-bend*i+drift*(5*Math.sin(.021*y0+.022*i)+32*(rand()-.5)))))
+       const col=Math.floor(rand()*(1+drift*16))
+       const from=(row*W+edge-side*col)*4,to=(y0*W+edge+side*i)*4
+       // Sample the unlit grain of the same cheek between the brow and hand.
+       const grain=((185+Math.floor(rand()*211))*W+margin+711+Math.floor(rand()*277))*4
+       const weight=Math.exp(-((i/(side<0?64:157))**1.35))*(1-.22*drift*rand())
+       for(let k=0;k<3;k++)b[to+k]=Math.min(255,b[from+k]*weight+b[grain+k]*(1-weight)*(k===1?.70:.84))
+       b[to+3]=255
+     }
+    }
+   }
+   // Carry the silhouette diagonally through the former left boundary.
+   for(let j=0;j<1024;j++){
+     const line=14+22*Math.sin(.011*j-1)+11*Math.sin(.023*j)
+     for(let i=-Math.min(175,margin);i<90;i++){
+       const at=4*(j*W+margin+i)
+       const mix=ease((line-i+28+rand()*9)/72)*.98
+       const grain=4*((190+Math.floor(rand()*195))*W+margin+723+Math.floor(rand()*255))
+       for(let k=0;k<3;k++)b[at+k]=b[at+k]*(1-mix)+b[grain+k]*mix*(k===1?.70:.84)
+     }
+   }
+   g.putImageData(pixels,0,0)
+ }
+
  function draw(ctx,w,h,time){
    const t=time%24*Math.PI/12
    const sy=993-51*clamp01((w/h-.65)/1.15),sx=sy*w/h
@@ -57,15 +118,9 @@ export default async function create(){
    ctx.fillStyle='#030508';ctx.fillRect(0,0,w,h)
    ctx.translate(w/2,h/2);ctx.scale(w/sx,h/sy);ctx.translate(-514,-498)
    ctx.imageSmoothingQuality='high'
-   ctx.drawImage(atlas,0,0,1024,1024,0,0,1024,1024)
-   if(sx>990)for(const right of [false,true]){
-     ctx.save()
-     if(right){ctx.translate(1024,0);ctx.scale(-1,1)}
-     const span=Math.min(159,Math.max(0,(sx-990)*.26))
-     const veil=ctx.createLinearGradient(span,0,0,0)
-     veil.addColorStop(0,'rgba(3,5,8,0)');veil.addColorStop(.45,'rgba(3,5,8,.28)');veil.addColorStop(1,'#030508')
-     ctx.fillStyle=veil;ctx.fillRect(-1,0,span+2,1024);ctx.restore()
-   }
+   extend(sx)
+   ctx.drawImage(field,-margin,0)
+   ctx.drawImage(hand,378,391)
    gaze(ctx,time)
    ctx.save()
    ctx.clip(rim)
