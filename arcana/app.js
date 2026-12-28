@@ -260,7 +260,7 @@ function draw(){
  if(!saved&&cardGuide.code(cat)){
    const number='0 I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX XXI'.split(' ').indexOf(cat)
    const site=location.protocol==='file:'?'https://solarecho3.github.io/':'../'
-   const studies=location.protocol==='file:'?'':'<a href="index.html?studio='+cat+'#live">Studio ↗</a>'
+   const studies=location.protocol==='file:'?'':'<a href="index.html?studio='+cat+'#live">Studies ↗</a><a href="workshop.html#workshop/compositions/'+cat+'">Graph ↗</a>'
    $('#title').insertAdjacentHTML('afterend','<div class="cardRoutes" id="archiveRoutes"><a href="'+site+'?figure='+number+'#top">Live drawing ↗</a><a href="motion.html#'+cat+'">Deck ↗</a>'+studies+'</div>')
  }
  $('#hero').hidden=saved||!!cat||!!q

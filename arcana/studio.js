@@ -2,7 +2,7 @@
 ;(()=>{
 const q=s=>document.querySelector(s)
 const offline=location.protocol==='file:',legacy=location.port==='18773'
-const home='',gallery=!!q('#library'),roadmap=!!q('#ledger'),studio=roadmap||!!q('#process'),player=!!q('#book')
+const home='',gallery=!!q('#library'),roadmap=!!q('#ledger'),workshop=!!q('#foundry'),studio=workshop||roadmap||!!q('#process'),player=!!q('#book')
 const target=gallery?'':home+'index.html',show=player?'':home+'motion.html'
 if(!offline){
  let a=q('header .brand')
@@ -14,7 +14,7 @@ const nav=q('header nav')
 const slot=(url,title,id,sel=false)=>'<a id="'+id+'" href="'+url+'"'+(sel?' class="sel" aria-current="page"':'')+'>'+title+'</a>'
 nav.innerHTML=slot(home+'deck.html#0','Deck','brief')+
  slot(target+'#home','Archive','archive')+
- slot(offline?home+'workflow.html':target+'#live','Studio <b></b>','arrivals',studio)+
+ slot(offline?home+'workflow.html':home+'workshop.html','Studio <b></b>','arrivals',studio)+
  (offline?'':slot(target+'#shipped','Activity','activity',!!q('#chart')))
 // Guide hashes are card numbers, independent of the installed artwork and release state.
 const idsByNumber='0 I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX XXI'.split(' ')
@@ -43,14 +43,14 @@ sub.setAttribute('role','navigation')
 const group=(href,label,id,active)=>slot(href,label,id,active)
 const activityTabs=()=>group(target+'#shipped','Recent','shipped',gallery)+group(home+'activity.html#inbox','Log','inboxTab',!gallery)+group(home+'activity.html#user','User','userTab',false)
 function groupTabs(){
- if(studio&&sub.firstChild)for(const id of ['roadTab','workflowTab']){
+ if(studio&&!workshop&&sub.firstChild)for(const id of ['roadTab','workflowTab']){
   const t=sub.querySelector('#'+id),on=(id==='roadTab')===(roadmap)
   if(t){t.classList.toggle('sel',on);if(on)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current')}
  }
  if(deckPage)return
  const workspace=studio||gallery&&location.hash==='#live'
  if(!sub.firstChild){
-   sub.innerHTML='<div class="activityTabs">'+activityTabs()+'</div><div class="studioTabs">'+(offline?'':group(target+'#live','Studies','studyTab',gallery))+group(home+'roadmap.html','Roadmap','roadTab',studio&&roadmap)+group(home+'workflow.html','Workflow','workflowTab',studio&&!roadmap)+'</div>'
+   sub.innerHTML='<div class="activityTabs">'+activityTabs()+'</div><div class="studioTabs">'+(offline?'':group(home+'workshop.html','Workshop','workshopTab',workshop))+(offline?'':group(target+'#live','Studies','studyTab',gallery))+group(home+'roadmap.html','Roadmap','roadTab',studio&&roadmap)+group(home+'workflow.html','Workflow','workflowTab',studio&&!roadmap&&!workshop)+'</div>'
    q('header').after(sub)
  }
  sub.querySelector('.studioTabs').hidden=!workspace
@@ -110,12 +110,12 @@ window.updateTools=updateTools
 const responsive=document.createElement('style')
 responsive.textContent=`
 .workspaceTabs{margin:0 var(--space,0px);font:14px var(--hh,"Hyperhuman Mono",monospace);border-bottom:1px solid #283139}
-.workspaceTabs>div:not([hidden]){display:flex;gap:26px;align-items:center}
+.workspaceTabs>div:not([hidden]){display:flex;flex-wrap:wrap;gap:0 26px;align-items:center}
 .workspaceTabs a{display:flex;align-items:center;min-height:46px;color:#acbac6;padding:0;text-decoration:none;border-bottom:1px solid transparent}
 .workspaceTabs a.sel,.workspaceTabs a:hover{color:#f1c582;border-color:currentColor}
 .workspaceTabs[hidden],.workspaceTabs>div[hidden]{display:none!important}
 .workspaceTabs select{font:inherit;background:#090d11;color:#c8d4db;padding:5px 7px;border:1px solid #354047;border-radius:0;min-height:34px;margin-left:auto}
-@media(max-width:550px){.workspaceTabs{font-size:13px}.workspaceTabs>div:not([hidden]){gap:14px}.workspaceTabs select{max-width:104px}}
+@media(max-width:550px){.workspaceTabs{font-size:clamp(11px,3.3vw,13px)}.workspaceTabs>div:not([hidden]){gap:0 clamp(8px,3vw,14px)}.workspaceTabs select{max-width:104px}}
 
 body header nav a{white-space:nowrap;text-transform:none;letter-spacing:0}
 .archiveTools{display:flex;align-items:center;gap:10px;white-space:nowrap;flex-shrink:0}
@@ -237,7 +237,7 @@ function markPage(){
 }
 window.addEventListener('hashchange',()=>setTimeout(markPage,0))
 window.addEventListener('DOMContentLoaded',markPage)
-if(studio&&!roadmap){
+if(studio&&!roadmap&&!workshop){
  for(const [id,t] of [['animation','Weave · Flat animation'],['king','The orrery'],['faces','Portrait 05B']]){
   const work=works.find(w=>w.title===t)
   if(work){

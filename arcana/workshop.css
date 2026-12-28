@@ -1,0 +1,382 @@
+.fcField{position:absolute;inset:0;overflow:clip;cursor:grab;touch-action:none;user-select:none;background:radial-gradient(#80a9cf28 .8px,transparent .9px) center / 21px 21px,radial-gradient(ellipse at center,#14253473,transparent 75%)}
+.fcField:active{cursor:grabbing}
+.fcPlane{position:absolute;left:0;top:0;transform-origin:0 0}
+.fcWires{position:absolute;inset:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+.fcWires path{stroke:#497697;stroke-width:1.5;fill:none}
+.fcWires path.active{stroke:#d4ad77}
+.fcWires path.donor{stroke:#85ddf8;stroke-dasharray:4 5}
+.fcWires path.fcArrow{fill:#c3d1d4;stroke:none}
+.fcWires path.current{stroke:#9de7ff;stroke-dasharray:7 7;animation:fcDash 2s linear infinite}
+@keyframes fcDash{to{stroke-dashoffset:-42}}
+@media(prefers-reduced-motion:reduce){.fcWires path.current{animation:none}}
+.fcFace{height:89px;display:grid;place-items:center;overflow:hidden;background:#03070c}
+.fcCap{display:flex;align-items:center;gap:6px;margin:6px 2px 0;font:14px/1 var(--hh)}
+.fcZoom{position:absolute;bottom:10px;left:10px;display:flex;gap:2px}
+#observatory .fcZoom button{font-size:14px;padding:5px 9px;min-width:32px;background:#0e151fe8;color:#aac0d1}
+#foundry{--g:#eab775;--s:#8daabc;--l:#273544;--p:#0b1119;--w:#f3eee5;max-width:1440px;margin:auto;color:var(--w);font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+#foundry *{min-width:0;box-sizing:border-box}
+#foundry :is(button,a,select,summary){color:var(--g);background:none;text-decoration:none;letter-spacing:0;text-transform:none;cursor:pointer;padding:0;border:0;font:inherit}
+#foundry :is(button,a,select,summary):hover{color:white}
+#foundry :is(button,a,select,summary,input):focus-visible{outline:1px solid var(--g);outline-offset:3px}
+#foundry .agIcon{width:23px;height:23px;stroke-width:1.1;stroke:currentColor;fill:none;flex-shrink:0}
+#foundry :is(h2,h3,p,blockquote,small,strong){margin:0;font-weight:400;font-family:inherit;text-transform:none;letter-spacing:0}
+#foundry h2{font-size:clamp(36px,4vw,68px);line-height:1.05;letter-spacing:-.05em;color:var(--w)}
+#foundry h3{font-size:23px}
+#foundry p{color:#bbcedb;font-size:17px;line-height:1.55;max-width:65ch}
+#foundry small,#foundry label{color:var(--s);font-size:14px;display:block;line-height:1.45}
+#foundry .fhTag{color:var(--g);text-transform:uppercase;font-size:13px;letter-spacing:.06em}
+#foundry code,#foundry pre{background:none;color:#afc6d7;white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.5;display:block;overflow-wrap:anywhere;margin:8px 0}
+#foundry .fhDigest{font-size:12px;opacity:.75}
+#foundry img{display:block;object-fit:cover;max-width:100%}
+#observatory #foundry :is(a,button).fhCta{display:inline-flex;align-items:center;background:var(--g)!important;color:#160f09!important;padding:9px 15px;justify-content:center;width:fit-content}
+#observatory #foundry :is(a,button).fhCta:hover{background:#ffdaa8!important}
+#foundry :disabled{opacity:.5}
+#foundry .fhRow,#foundry .fhJudgeTop,#foundry .fhSection{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap}
+#foundry .fhRight{margin-left:auto;font-size:14px}
+#foundry .fhHost{animation:fhShow .33s ease-out}
+@keyframes fhShow{from{opacity:.15;transform:translateY(3px)}}
+#foundry .fhLayout,#foundry .fhJudges{display:grid;grid-template-columns:clamp(238px,22vw,310px) 1fr;gap:clamp(24px,4vw,76px);align-items:start}
+#foundry .fhTool{display:flex;gap:13px;align-items:center;color:#cbd8e3;font-size:16px;padding:8px 12px;border-left:1px solid transparent}
+#foundry .fhTool .agIcon{color:#8eadbf}
+#foundry .fhTool small{margin-left:auto;font-size:12px}
+#foundry .fhTool[aria-current] .agIcon{color:var(--g)}
+#foundry .fhMenu>.fhTag{margin:22px 0 4px;border-bottom:1px solid var(--l);padding:0 0 7px 1px}
+#foundry .fhMenu>.fhTag:first-child{margin-top:0}
+#foundry .fhIntro h2{font-size:clamp(34px,3vw,54px)}
+#foundry .fhSource,#foundry .fhEvent{width:100%;border:0;border-bottom:1px solid var(--l);background:none;padding:0;margin:0}
+#foundry .fhSource summary{padding:15px 0;font-size:14px;color:#98b8cc}
+#foundry .fhSource[open]{padding-bottom:18px}
+#foundry .fhSource[open]>*+*{margin:8px 10px 0 0}
+#foundry .fhEx,#foundry .fhCols,#foundry .fhPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;width:100%}
+#foundry .fhEx{margin:20px 0}
+#foundry .fhEx a{position:relative;background:#0c111a;display:flex;align-items:center;gap:18px;color:var(--w);font-size:20px;overflow:hidden}
+#foundry .fhEx img{width:35%;height:110px}
+#foundry .fhEx a:hover img,#foundry .fhCanon a:hover img,#foundry .fhPortals a:hover img{transform:scale(1.04);filter:brightness(1.2)}
+#foundry .fhSection{width:100%;margin:26px 0 16px;gap:16px}
+#foundry .fhSection:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#816742,transparent)}
+#foundry select{background:#0c141d;color:#d8e3ed;max-width:100%;padding:7px 8px;border:1px solid var(--l);font-size:15px}
+#foundry .fhPicker{display:none}
+#foundry input[type=range]{accent-color:var(--g);height:18px;padding:0;margin:5px 0}
+@media(prefers-reduced-motion:no-preference){#foundry img{transition:transform .45s,filter .4s}}
+@media(prefers-reduced-motion:reduce){#foundry .fhHost{animation:none}}
+@media(max-width:960px){
+ #foundry .fhMenu{display:none}
+ #foundry .fhLayout{display:block}
+ #foundry .fhPicker{display:block;width:100%;margin-bottom:14px}
+}
+@media(max-width:670px){
+ #foundry .fhRow{gap:12px}
+ #foundry .fhEx{gap:8px}
+ #foundry .fhEx a{display:block;padding-bottom:10px;font-size:16px}
+ #foundry .fhEx img{width:100%;height:80px;margin-bottom:8px}
+ #foundry .fhEx a div{padding:0 8px}
+ #foundry .fhEx .fhTag{font-size:11px}
+ #foundry .fhMetric{padding:10px}
+ #foundry .fhMetric strong{font-size:21px}
+ #foundry .fhMetric .fhTag{font-size:11px}
+ #foundry .fhPortals{gap:11px;margin-bottom:30px}
+ #foundry .fhPortals a{aspect-ratio:.56;outline-offset:2px}
+ #foundry .fhPortals small{display:none}
+ #foundry .fhPortals strong{font-size:14px}
+ #foundry .fhCanon,#foundry .fhStudyStrip{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 13px}
+ #foundry .fhUsage>.fhRow select{width:100%}
+ #foundry .fhHero img{max-height:50vh}
+ #foundry .fhSteps{font-size:14px}
+}
+#foundry .fhFeature{position:relative;display:grid;grid-template-columns:41% 59%;align-items:center;background:linear-gradient(110deg,#0d1924,#060a0e 38%,#030609);border-block:1px solid var(--l)}
+#foundry .fhEditorial{padding:clamp(18px,3vw,55px);display:grid;gap:20px}
+#foundry .fhEditorial h2{font-size:clamp(38px,4.5vw,78px)}
+#foundry .fhEditorial p{max-width:39ch}
+#foundry .fhEditorial .fhRow{margin-top:6px}
+#foundry .fhStage{background:#030609;position:relative;border-block:1px solid var(--l)}
+#foundry .fhMain .fhStage{margin-top:24px}
+#foundry .fhSurface{position:relative;aspect-ratio:1.8;width:100%;overflow:hidden;background:#030609;isolation:isolate}
+#foundry .fhDemo{position:absolute;inset:0;display:block;width:100%;height:100%;background:#000}
+#foundry .fhLiveState{position:absolute;right:12px;bottom:10px;padding:2px 6px;color:#acc2d0;font-size:12px;background:#05090eba;pointer-events:none}
+#foundry .fhPlayback,#foundry .fhSwitch{display:flex;gap:16px;align-items:center}
+#foundry .fhPlayback{padding:12px 20px;flex-wrap:wrap;font-size:15px;gap:8px 18px;border-top:1px solid #212d37}
+#foundry .fhPlayback input{padding:0;margin:0;accent-color:#dbad6d;flex:1 0 90px;width:90px;max-width:100%;height:24px;cursor:ew-resize}
+#foundry .fhPlayback input:disabled{opacity:.2}
+#foundry .fhPlayback output{color:var(--s);font-size:13px;min-width:6ch}
+#foundry .fhSwitch button{color:var(--s);padding:4px 0;border-bottom:1px solid transparent}
+#foundry .fhSwitch button[aria-pressed=true]{color:var(--g);border-color:var(--g)}
+#foundry .fhKey{font-size:14px;padding:0 20px 14px;min-height:52px}
+#foundry .fhHead{justify-content:space-between;margin:40px 0 20px}
+#foundry .fhHead h2{font-size:clamp(30px,2.8vw,48px)}
+#foundry .fhFilters{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin-bottom:12px}
+#foundry .fhFilters :is(input,select),#foundry .fhCheck select,#foundry .fhPicker{padding:9px 12px;border:1px solid #304254;background:#0a1016;color:#c6dbe9;border-radius:0}
+#foundry .fhFilters input{flex:1 1 280px}
+#foundry .fhFilters input::placeholder{color:#859aa9}
+#foundry .fhFilters select{max-width:100%}
+#foundry .fhGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(253px,100%),1fr));gap:22px 16px}
+#foundry .fhTile{display:block;position:relative;border-bottom:1px solid var(--l)}
+#foundry .fhTile .fhSurface{background:radial-gradient(ellipse at center,#0a1825,#060b13)}
+#foundry .fhTileInfo{display:grid;gap:4px;padding:11px 3px 15px}
+#foundry .fhTileInfo strong{color:var(--w);font-size:19px}
+#foundry .fhTileInfo small{font-size:13px;color:#9cb8cd}
+#foundry .fhTile:is(:hover,:focus-visible) strong{color:var(--g)}
+#foundry .fhTile:is(:hover,:focus-visible){border-color:var(--g)}
+#foundry .fhTile .fhDemo{background:transparent}
+#foundry .fhMenu{position:sticky;top:10px;max-height:calc(100dvh - 28px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#455160 transparent}
+#foundry .fhBack{display:block;margin-bottom:16px}
+#foundry .fhFamily{padding:0;margin:0;border:0;border-top:1px solid var(--l);background:none}
+#foundry .fhFamily summary{padding:12px 0;color:var(--s)}
+#foundry .fhFamily[open] summary{color:var(--g)}
+#foundry .fhFamily[open]{padding-bottom:12px}
+#foundry .fhChain{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:8px}
+#foundry .fhChain .fhTool{background:#101821;gap:9px;padding:12px}
+#foundry .fhChain .fhTool:hover{background:#182534}
+#foundry .fhCheck{display:grid;gap:10px;padding:20px 0;border-bottom:1px solid var(--l)}
+#foundry .fhMeasure{margin-top:3px}
+#foundry .fhIntro{gap:11px}
+#foundry .fhIntro p{max-width:80ch}
+@media(max-width:960px){
+ #foundry .fhIndex .fhPicker{display:none}
+ #foundry .fhFeature{grid-template-columns:36% 64%}
+ #foundry .fhEditorial{gap:10px}
+ #foundry .fhEditorial p{font-size:15px}
+ #foundry .fhGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #foundry .fhFilters{gap:8px}
+}
+@media(max-width:740px){
+ body nav.fhNav{font-size:clamp(12px,3.6vw,15px);justify-content:space-between;gap:4px;margin-top:5px}
+ #foundry .fhFeature{display:block}
+ #foundry .fhEditorial{padding:16px}
+ #foundry .fhEditorial .fhRow{margin-top:0;gap:14px;font-size:14px}
+ #foundry .fhGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 10px}
+ #foundry .fhTileInfo{padding:8px 0 10px}
+ #foundry .fhTileInfo strong{font-size:16px}
+ #foundry .fhTileInfo small{font-size:12px}
+ #foundry .fhFilters select{flex:1;width:44%;font-size:14px;padding:8px 4px}
+ #foundry .fhFilters input{flex-basis:100%}
+ #foundry .fhFilters small{flex-basis:100%;order:4}
+ #foundry .fhHead{margin:25px 0 13px;gap:7px}
+ #foundry .fhSwitch{flex-basis:100%;justify-content:space-between;gap:6px;font-size:14px}
+ #foundry .fhPlayback{padding:10px 12px 8px}
+ #foundry .fhKey{font-size:13px;padding:0 12px 10px}
+ #foundry .fhFeature .fhSurface{aspect-ratio:1.3}
+ #foundry .fhLiveState{font-size:11px;bottom:4px;right:4px}
+ #foundry .fhCheck .fhRow{gap:14px}
+}
+#observatory #foundry .fhSwitch button{border:0!important;border-bottom:1px solid transparent!important;background:transparent!important}
+#observatory #foundry .fhSwitch button[aria-pressed=true]{border-color:var(--g)!important}
+#foundry .fhDirect{padding:3px 0 4px 16px;border-left:1px solid var(--g);display:grid;gap:6px}
+#foundry .fhDirect p{color:var(--w)}
+@media(min-width:1090px){
+ #foundry .fhGrid[data-count="7"],#foundry .fhGrid[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #foundry .fhGrid[data-count="6"],#foundry .fhGrid[data-count="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+#foundry .fhTry{gap:12px;margin-top:5px}
+#foundry .fhMaterial{font-size:15px;border-bottom:1px solid var(--l);color:#bbe2f7;padding:5px;max-width:100%;background:#0b1119}
+#foundry .fhTry a{font-size:14px}
+/* Edition graph and the native code reader. */
+#foundry .fhLevels{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:10px 28px;width:100%;padding:0 0 18px;margin:0;background:none;justify-content:start;border:none}
+#foundry .fhLevels a{display:inline-flex;color:#a2becf;gap:8px;align-items:baseline;padding:5px 0;font-size:16px;border-bottom:1px solid transparent}
+#foundry .fhLevels a:is(:hover,[aria-current]){color:var(--g);border-color:currentColor}
+#foundry .fhLevels small{font-size:12px;color:#8099a9}
+#foundry .frHead,#foundry .frNavigate,#foundry .frSwitch,#foundry .frHeads{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+#foundry .frHead{margin:12px 0 24px}
+#foundry .frHead h2{font-size:clamp(35px,3.6vw,59px);margin-top:6px}
+#foundry .frHead p{font-size:15px}
+#foundry .frFilter input{max-width:600px}
+#foundry .frWorks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px}
+#foundry .frWork{display:grid;grid-template-columns:33% 1fr;border-block:1px solid var(--l);background:linear-gradient(110deg,#101a28,#090f16);align-items:center;transition:border-color .2s ease}
+#foundry .frWork:hover{border-color:var(--g)}
+#foundry .frWork img{width:100%;height:100%;aspect-ratio:.73}
+#foundry .frLabel{display:grid;gap:9px;padding:17px}
+#foundry .frLabel strong{color:var(--w);font-size:clamp(20px,1.65vw,29px);line-height:1.1}
+#foundry .frWork:hover strong{color:var(--g)}
+#foundry .frLabel small{font-size:14px}
+#foundry .frChoice{color:#d4e2eb;font-size:15px;max-width:100%;padding:8px;background:#091019;border:1px solid #304253}
+#foundry .frNavigate{border-block:1px solid var(--l);padding:8px 12px}
+#foundry .frSwitch button{font-size:24px;padding:0 4px}
+#foundry .frDesk{display:grid;grid-template-columns:1.15fr 1fr;gap:24px;margin:15px 0 32px}
+#foundry .frMap{position:relative;isolation:isolate;height:clamp(320px,30vw,470px);overflow:clip;background:#070e17;border:1px solid var(--l)}
+#foundry .frMap .fcField{bottom:32px}
+#foundry .frMap .fcNode{display:block;position:absolute;left:0;top:0;width:150px;height:124px;padding:4px;color:#c5d9e6;background:#0c1520;border:1px solid #415d76;box-shadow:0 7px 17px #0007}
+#foundry .frMap .fcFace{position:relative;pointer-events:none}
+#foundry .frMap .fcCap{font-size:15px;text-align:left;white-space:nowrap}
+#foundry .frMap .fcCap .agIcon{width:15px;height:15px}
+#foundry .frMap .fcNode[aria-current=true],#foundry .frMap .fcNode:hover{color:#ffda9c;border-color:#ddb679;box-shadow:0 0 0 3px #0a0f16,0 0 0 4px #a48252,0 0 24px #eebf751c}
+#foundry .frMap .fhSurface{width:100%;height:100%;aspect-ratio:auto}
+#foundry .frMap .fcZoom{bottom:5px}
+#foundry .frMap .fcZoom button{font-size:14px;background:#101d29;color:#c1d3de;padding:3px 9px}
+#foundry .frExcerpt,#foundry .frBench,#foundry .frCode{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+#foundry .frExcerpt{padding-top:16px}
+#foundry .frBench h3{font-size:29px;line-height:1.1}
+#foundry .frBench .fhSurface{max-height:375px;aspect-ratio:1.8}
+#foundry .frBench .fhKey:empty{display:none}
+#foundry .frBench .fhSwitch:empty{display:none}
+#foundry .frHeads{justify-content:start;gap:7px 16px;font-size:15px}
+#foundry .frHeads button{color:#abc5d8;padding:6px 1px;border:0;border-bottom:1px solid transparent;min-height:36px;background:transparent}
+#foundry .frHeads button:is(:hover,[aria-pressed=true]){border-color:currentColor;color:var(--g)}
+#foundry .frCode{border-top:1px solid var(--l);padding:22px 0;align-items:start}
+#foundry .frCode .fhDigest{margin:0}
+#foundry .frCode .frBody{width:100%;background:#070c13;padding:20px;max-height:47vh;overflow:auto;font-size:15px;color:#c3d4dd;scrollbar-width:thin;tab-size:2}
+#foundry .frNote{display:grid;grid-template-columns:minmax(280px,38%) 1fr;align-items:center;gap:5%;padding:24px 0;border-bottom:1px solid var(--l)}
+#foundry .frShots{display:flex;gap:10px}
+#foundry .frShots a{flex:1}
+#foundry .frShots img,#foundry .frNote>img{width:100%;height:auto;object-fit:contain;aspect-ratio:1.15;background:#04070b;margin-bottom:6px}
+#foundry .frSign{background:#0b121b;display:grid;place-items:center;padding:28px;gap:12px}
+#foundry .frSign .agIcon{width:46px;height:46px;color:var(--g)}
+@media(max-width:1050px){
+ #foundry .frWorks{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #foundry .frDesk{grid-template-columns:1fr 1fr}
+ #foundry .frMap{height:310px}
+ #foundry .frBench .fhPlayback{padding-inline:8px}
+}
+@media(max-width:790px){
+ #foundry .frDesk,#foundry .frNote{grid-template-columns:1fr;gap:20px}
+ #foundry .frMap{height:clamp(246px,64vw,398px)}
+ #foundry .frNavigate>.fhTag{display:none}
+ #foundry .frSwitch{width:100%}
+ #foundry .frHead .fhRow{width:100%;gap:10px 17px}
+ #foundry .frHead .fhRow select{flex:1 0 140px}
+ #foundry .frCode .frBody{font-size:14px;padding:10px}
+ #foundry .fhLevels{gap:4px 15px}
+ #foundry .fhLevels a{font-size:15px;gap:4px}
+ #foundry .frLabel{padding:10px}
+}
+@media(max-width:630px){
+ #foundry .frWorks{grid-template-columns:1fr}
+ #foundry .frWork{grid-template-columns:26% 1fr}
+ #foundry .frLabel{padding:13px;gap:5px}
+ #foundry .frLabel small{font-size:13px}
+ #foundry .frBench .fhKey{padding:0 8px 8px;min-height:0}
+}
+@media(max-width:620px){
+ #foundry .frMap{height:clamp(266px,77vw,362px)}
+ #foundry .frMap.frTriple{height:clamp(330px,92vw,408px)}
+ #foundry .frHead{margin:5px 0 14px;gap:10px}
+ #foundry .frNavigate{padding:4px 0}
+ #foundry .frDesk{margin-top:9px;gap:12px}
+ #foundry .frSwitch .frChoice{border:0}
+ #foundry .frBench{gap:6px}
+ #foundry .frBench h3{font-size:22px}
+ #foundry .frExcerpt p{font-size:15px}
+}
+
+
+/* A short score, a measured output and the exact lines behind it. */
+#foundry .frInk{background:linear-gradient(108deg,#111d2b80,#0a1017);border-block:1px solid #2d4053;padding:17px 20px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+#foundry .frSignature,#foundry .frArgs{display:flex;gap:6px 13px;align-items:center;flex-wrap:wrap}
+#foundry .frSignature strong{color:#e8eff6;font-size:20px}
+#foundry .frSignature small:last-child{color:#b0c7d6;margin-left:auto;max-width:100%}
+#foundry .frSignature small:last-child:before{content:'→  ';color:var(--g)}
+#foundry .frArgs{font-size:14px;color:#97c2d9;gap:8px 14px}
+#foundry .frArgs span{border-bottom:1px solid #435d74;padding-bottom:3px}
+#foundry .frInk .frPhrase{font-size:15px;color:#e2e7e9;margin:2px 0;line-height:1.65}
+#foundry .frTrace{display:block;position:static;max-width:100%;width:100%;height:49px;opacity:.9;background:linear-gradient(0deg,transparent 49%,#435c701f 50%,transparent 51%),radial-gradient(#8bafce36 .6px,transparent .8px) center / 13px 13px;pointer-events:none}
+#foundry .frTrace[hidden],#foundry .frInk .frHeads:empty{display:none}
+#foundry .frTraceNote{min-height:20px;color:#94b4c8;font-size:13px}
+#foundry .frInk .frComplete summary{padding:7px 0 12px;color:#e7b679}
+#foundry .frComplete pre{max-height:360px;overflow:auto}
+#foundry .frLine{display:block;position:relative;padding-left:3.4em;min-height:1.44em}
+#foundry .frLine:before{position:absolute;left:0;width:2.4em;content:attr(data-line);text-align:right;color:#607d92;font-size:.86em;top:.15em}
+#foundry .frLine:hover{background:#5374901c}
+#foundry .frLine.frLandmark{box-shadow:inset 2px 0 var(--g);background:#dfac5c17}
+#foundry .frLine.frLandmark:before{color:var(--g)}
+@media(pointer:coarse){#foundry .frHeads button{min-height:44px}}
+#foundry .fr-keyword{color:#8cbbe0}
+#foundry .fr-constant{color:#efaf79}
+#foundry .fr-comment{color:#7e9d9b}
+#foundry .fr-fn{color:#f4d79c}
+#foundry .fr-string{color:#93cfc3}
+#foundry .fr-operator{color:#7796aa}
+#foundry .frPlot{position:sticky;top:12px;align-self:start}
+#foundry .frBench .frInk{margin-top:10px}
+#foundry .frInk .frHeads a{font-size:14px}
+@media(max-width:790px){
+ #foundry .frPlot{position:static}
+ #foundry .frInk{padding:12px;gap:8px}
+ #foundry .frInk .frPhrase{font-size:14px}
+ #foundry .frLine{padding-left:2.5em}
+ #foundry .frLine:before{width:1.9em}
+}
+
+#foundry .frOriginal{width:100%;min-width:0}
+#foundry .frOriginal summary{color:var(--g);cursor:pointer;padding:9px 0;font-size:16px}
+#foundry .frOriginal>*+*{margin-block:12px}
+#foundry .frOriginal p,#foundry .frOrigin small{color:#a9bed0;font-size:15px;line-height:1.5}
+#foundry .frOriginal .frChoice{display:block}
+#foundry .frOriginal .fhDigest{display:block;overflow-wrap:anywhere}
+#foundry .frOrigin{display:grid;gap:6px;padding:8px 0 13px}
+#foundry .frLegend{display:flex;gap:6px 18px;font-size:14px;flex-wrap:wrap}
+#foundry .frLegend span:before{content:'';display:inline-block;background:currentColor;width:13px;height:2px;margin:0 6px 4px 0}
+#foundry .frAxis{color:#b3c7d5;white-space:pre-wrap;font-size:13px;line-height:1.42}
+#foundry .frInk .frTraceNote{line-height:1.5;font-size:14px}
+
+#observatory {margin:0 auto;max-width:1600px;padding:26px var(--space) 100px}
+#foundry .workHead {display:flex;align-items:baseline;gap:6px 22px;flex-wrap:wrap;margin-bottom:19px}
+#foundry .workTitle {font-size:clamp(32px,3vw,48px);line-height:1.12;color:var(--w);letter-spacing:-.05em}
+#foundry .workHead p {font-size:15px;color:#9cb5c8}
+#foundry .fhHost {display:block}
+#foundry .fhLayout {display:grid;grid-template-columns:clamp(230px,22vw,312px) minmax(0,1fr);gap:clamp(24px,4.5vw,80px)}
+#foundry .fhMain {display:grid;gap:20px;align-content:start}
+#foundry .fhMenu {align-self:start}
+#foundry .fhIntro {display:grid;gap:12px}
+#foundry .fhIntro h2 {font-size:clamp(34px,3.6vw,60px)}
+#foundry .fhCheck {display:grid;gap:5px}
+#foundry .tuneRow,#foundry .tuning {display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+#foundry .tuneRow {border-top:1px solid var(--l);padding:12px 20px;font-size:14px}
+#foundry .tuning {flex:1;color:#b9d2e4}
+#foundry .tuneRow input {flex:1;accent-color:var(--g);cursor:ew-resize;padding:0}
+#foundry .speed {font:14px var(--hh);color:var(--g);background:#090e16}
+#foundry .frPlot {align-self:start}
+#foundry .frCode {display:grid;gap:12px;padding-block:20px}
+#foundry .frCode a {font-size:15px}
+#foundry .fhLevels {display:flex;flex-wrap:wrap;gap:0 24px}
+#foundry .fhLevels a {white-space:nowrap}
+#foundry .frInk {overflow:hidden}
+#foundry .frTrace[hidden], #foundry .frAxis:empty, #foundry .frLegend:empty {display:none}
+#foundry .fhGrid .fhSurface {content-visibility:auto}
+#foundry .frChoice,#foundry input {font-family:var(--hh)}
+#foundry .fhFeature .fhSurface {aspect-ratio:1.62}
+@media(max-width:960px){
+ #foundry .fhLayout {display:block}
+ #foundry .fhMenu {display:none}
+ #foundry .fhPicker {display:block;width:100%}
+}
+@media(max-width:740px){
+ #observatory{padding-top:18px}
+ #foundry .fhLevels{gap:0 12px}
+ #foundry .fhLevels a{font-size:14px}
+ #foundry .fhLevels small{font-size:12px}
+ #foundry .fhFeature .fhSurface{aspect-ratio:1.35}
+ #foundry .workHead p{font-size:14px}
+ #foundry .fhPlayback{padding:10px 12px}
+ #foundry .fhPlayback input{flex-basis:80px}
+ #foundry .fhSwitch{gap:11px}
+ #foundry .tuneRow{padding:12px}
+ #foundry .frCode a{font-size:13px}
+}
+
+
+#foundry .mapKey{display:flex;gap:10px 24px;flex-wrap:wrap;font-size:13px;color:var(--s);margin-top:14px}
+#foundry .mapKey span:before{content:'';display:inline-block;width:28px;vertical-align:middle;margin-right:7px;border-top:1px solid #c6ab7c}
+#foundry .mapKey span+span:before{border-top:1px dashed #81c1ec}
+#foundry .offlineMark{align-self:center;text-align:center;color:var(--g);padding:10px}
+#foundry .fhLiveState:empty,#foundry .fhKey:empty,#foundry .fhSwitch:empty{display:none}
+#foundry .fhPlayback{gap:8px 12px}
+#foundry .fhSwitch{gap:12px}
+#foundry .speed{width:4em;padding:2px}
+#foundry .frNavigate>.fhTag{display:block}
+#foundry .frSwitch button{min-width:34px;min-height:36px}
+#foundry .frMap .fcZoom button{padding:6px 9px}
+#foundry .frMap .fcZoom{bottom:3px}
+@media(max-width:790px){
+ #foundry .frNavigate{gap:2px}
+ #foundry .frNavigate>.fhTag{font-size:11px;letter-spacing:.01em;padding:4px}
+ #foundry .frHead .fhRow{width:100%;gap:5px 10px;font-size:14px;justify-content:space-between}
+ #foundry .frHead select{width:100%;max-width:100%}
+ #foundry .frSwitch{width:100%}
+ #foundry .frSwitch select{max-width:70%}
+ #foundry .frHead{margin-bottom:14px;gap:10px}
+ #foundry .fhSwitch{justify-content:space-between;width:100%}
+ #foundry .fhPlayback{gap:8px}
+ #foundry .frAxis{white-space:normal}
+}
+@media(max-width:380px){
+ #foundry .fhLevels small{display:none}
+ #foundry .fhLevels{justify-content:space-between}
+}
