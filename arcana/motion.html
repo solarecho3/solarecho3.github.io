@@ -353,7 +353,46 @@ function project(row){
    resume()
  }).catch(()=>{if(active)close()})
 }
-async function guideSurface(){
+// An SVG foreignObject can paint the frame before its nested WebP is ready,
+// even on a warm return. Draw the original edition image directly instead.
+async function guidePortrait(img,signal){
+ const url=new URL(img.currentSrc||img.src,location.href)
+ if(url.origin!==location.origin)throw Error('Unexpected Guide image')
+ let timeout
+ const limit=new Promise((_,reject)=>{
+  timeout=setTimeout(()=>reject(Error('Card artwork timed out')),18000)
+ })
+ const decode=async()=>{
+  try{
+   await img.decode()
+   if(img.naturalWidth&&img.naturalHeight)return img
+  }catch(e){if(signal?.aborted)throw e}
+  // A failed or evicted image can remain broken on subsequent attempts.
+  const response=await fetch(url,{cache:'reload',signal})
+  if(!response.ok)throw Error('Card artwork unavailable')
+  const retry=new Image(),src=URL.createObjectURL(await response.blob())
+  try{retry.src=src;await retry.decode();return retry}
+  finally{URL.revokeObjectURL(src)}
+ }
+ try{return await Promise.race([decode(),limit])}
+ finally{clearTimeout(timeout)}
+}
+function placePortrait(ctx,art,rect,w,h){
+ // The image box excludes the two fine rules around the artwork.
+ const {naturalWidth:iw,naturalHeight:ih}=art
+ if(!iw||!ih||!rect.width||!rect.height)throw Error('Missing card face')
+ const cover=Math.max(rect.width/iw,rect.height/ih)
+ const sw=rect.width/cover,sh=rect.height/cover
+ ctx.save()
+ ctx.scale(ctx.canvas.width/w,ctx.canvas.height/h)
+ ctx.drawImage(art,(iw-sw)/2,(ih-sh)/2,sw,sh,rect.left,rect.top,rect.width,rect.height)
+ ctx.restore()
+}
+async function guideSurface(signal){
+ const face=document.querySelector('#sceneLink .ink .art img')
+ const original=await guidePortrait(face,signal)
+ if(!face.isConnected||signal?.aborted)throw Error('Guide changed during entry')
+ const rect=face.getBoundingClientRect()
  const w=innerWidth,h=innerHeight, cw=document.documentElement.clientWidth
  const copy=document.body.cloneNode(false)
  for(const element of document.querySelectorAll('body > header,body > #book'))copy.append(element.cloneNode(true))
@@ -363,7 +402,7 @@ async function guideSurface(){
   const img=originals[i], rect=img.getBoundingClientRect()
   out.removeAttribute('srcset')
   out.removeAttribute('loading')
-  if(rect.top>=h || rect.bottom<=0 || !rect.width || !img.naturalWidth || new URL(img.currentSrc||img.src,location.href).origin!==location.origin){
+  if(img===face || rect.top>=h || rect.bottom<=0 || !rect.width || !img.naturalWidth || new URL(img.currentSrc||img.src,location.href).origin!==location.origin){
    out.removeAttribute('src')
    return
   }
@@ -399,6 +438,7 @@ async function guideSurface(){
  const scale=Math.min(devicePixelRatio,2,Math.sqrt(2800000/(w*h)))
  buffer.width=Math.round(w*scale);buffer.height=Math.round(h*scale)
  ctx.drawImage(stamp,0,0,buffer.width,buffer.height)
+ placePortrait(ctx,original,rect,w,h)
  const data=buffer.toDataURL()
  return data.length<2700000?data:buffer.toDataURL('image/webp',.97)
 }
@@ -414,7 +454,7 @@ function realmFor(n){
  gate.hidden=$('#travelerCredit').hidden=n!=='XIII'
  gate.onclick=null
  if(gate.hidden){direct=false;return}
- const load=()=>doorModule??=import('./ashes/door.js?v=49efe401bf27').catch(e=>{doorModule=null;throw e})
+ const load=()=>doorModule??=import('./ashes/door.js?v=900838d03d3c').catch(e=>{doorModule=null;throw e})
  async function cross(){
   try{
    const door=await load()
