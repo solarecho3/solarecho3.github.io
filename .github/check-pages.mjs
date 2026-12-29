@@ -50,10 +50,21 @@ for(const [,n,key] of loader.matchAll(/(\d+):\['([ivx]+)',/g)){
 }
 const updates=JSON.parse(read('arcana/updates.json'))
 const room=read('arcana/motion.html')
+// Card anchors are resolved by the Guide registry. Film anchors are defined in the player.
+const guideCards=JSON.parse(read('arcana/briefs.js').match(/const bios=(\[.*\]);/s)[1])
+const guideIds=new Set(guideCards.map(([id])=>id))
+assert(room.includes('src="briefs.js')&&room.includes('bios.findIndex'))
+for(const file of ['door.js','world.html','three.min.js','credits.txt','valley.js'])asset(file,'arcana/ashes')
+sources.add('arcana/ashes/valley.js')
+assert(room.includes('id="enterRealm"')&&room.includes('ashes/door.js'))
+assert(index.includes('arcana/motion.html?enter=realm#XIII')&&guideIds.has('XIII'))
 for(const u of updates){
  asset(u.src,'arcana');asset(u.thumb,'arcana')
  if(!u.link||u.link===u.src)continue
- if(u.link.startsWith('motion.html#'))assert(room.includes('"'+u.link.split('#')[1]+'"'),u.link)
+ if(u.link.startsWith('motion.html#')){
+   const id=u.link.slice('motion.html#'.length)
+   assert(guideIds.has(id)||room.includes(JSON.stringify(id)),u.link)
+ }
  else assert(active.has(Number(u.link.match(/^\.\.\/\?figure=(\d+)#top$/)?.[1])),u.link)
 }
 for(const f of sources){
