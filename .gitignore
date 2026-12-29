@@ -26,3 +26,9 @@ swarm/
 /streaming/
 /arcana/plates/*.mp4
 /media/*.mp4
+
+# Local runtime payload mirrored by the versioned R2 build
+/arcana/ashes/*.jpg
+/arcana/ashes/mono.woff
+/arcana/ashes/traveler07/
+/arcana/ashes/valley.pack

@@ -249,7 +249,7 @@ function draw(){
 }
 $('#moreLog').onclick=()=>{limit+=50;draw()}
 addEventListener('resize',()=>state&&draw())
-fetch('activity.json?v=studio98',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;current();activityArt($('#cursor'),d.current);$('#at').textContent='Latest project update';draw()})
+fetch('activity.json?v=realm09',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;current();activityArt($('#cursor'),d.current);$('#at').textContent='Latest project update';draw()})
 // Project changes from this static publication only.
 ;(()=>{
  const list=$('#inRows'),filters=['All','New','Live','Archive','Shipped','Cards','Pages']
@@ -262,7 +262,7 @@ fetch('activity.json?v=studio98',{cache:'no-store'}).then(r=>r.json()).then(d=>{
   for(const id of ids)seen.add(id)
   try{localStorage.setItem(storageKey,JSON.stringify([...seen].slice(-4500)))}catch{}
  }
- const thumb=(s)=>/^plates\/(?:[a-f0-9]{18}(-sm)?|scene-(?:0|2|3|4|17))\.(jpg|png)$/.test(s)?s:''
+ const thumb=(s)=>s==='deck/13.webp'||/^plates\/(?:[a-f0-9]{18}(-sm)?|scene-(?:0|2|3|4|17))\.(jpg|png)$/.test(s)?s:''
  function compile(){
    const records=[]
    const ids=new Map(sources.Archive.map(x=>[x.file,x.hash]))
@@ -270,6 +270,11 @@ fetch('activity.json?v=studio98',{cache:'no-store'}).then(r=>r.json()).then(d=>{
    for(const x of [...sources.Archive,...Object.values(window.conceptSeries||{}).flatMap(g=>g.items).filter(x=>!ids.has(x.file))]){
      indexArt(x.file,thumb(x.thumb))
      const r={key:'a'+x.hash,pick:x.hash,at:(x.added||x.time||1797975919)*1000,title:x.title,group:'Archive',label:x.name,note:x.series?"Added · "+x.source:/^screening room$/i.test(x.state)?'Media':x.state,img:thumb(x.thumb),url:'index.html?work='+x.hash+'#home'}
+     if(x.realm&&x.c==='XIII'){
+       r.label='XIII · Death'
+       r.url='motion.html#XIII'
+       r.note=x.note
+     }
      records.push(r)
    }
    for(const x of sources.Shipped){
@@ -364,8 +369,8 @@ fetch('activity.json?v=studio98',{cache:'no-store'}).then(r=>r.json()).then(d=>{
  let refreshAt=0
 
  // Track individual page revisions instead of treating each Pages rebuild as a change to every file.
- const pages=[["Archive","index.html#home","index.html"],["Deck","deck.html#0","guide-art.js"],["Media","index.html#films","motion.html"],["Workflow","workflow.html","workflow.html"],["Activity","activity.html#inbox","activity.html"],["Arcana navigation","index.html#home","studio.js"],["Roadmap","roadmap.html","roadmap.html"]]
- const revisions={"index.html":1798346066000,"guide-art.js":1798346066000,"motion.html":1798346066000,"workflow.html":1798319084000,"activity.html":1798319084000,"studio.js":1798319084000,"roadmap.html":1798319084000}
+ const pages=[["Archive","index.html#home","index.html"],["Deck","deck.html#0","guide-art.js"],["Media","index.html#films","motion.html"],["Workflow","workflow.html","workflow.html"],["Activity","activity.html#inbox","activity.html"],["Arcana navigation","index.html#home","studio.js"],["Roadmap","roadmap.html","roadmap.html"],["Workshop","workshop.html","workshop.html"]]
+ const revisions={"index.html":1798467050000,"guide-art.js":1798467050000,"motion.html":1798467050000,"workflow.html":1798467050000,"activity.html":1798467050000,"studio.js":1798467050000,"roadmap.html":1798467050000,"workshop.html":1798467050000}
  sources.Pages=pages.map(([title,url,file])=>({key:'p'+file+revisions[file],at:revisions[file],title,url,group:'Pages',note:'Page revision'}))
  async function update(){
   if(document.hidden||pending||Date.now()<refreshAt)return
@@ -380,9 +385,9 @@ fetch('activity.json?v=studio98',{cache:'no-store'}).then(r=>r.json()).then(d=>{
      if(unavailable.delete(name)||JSON.stringify(arr)!==JSON.stringify(sources[name])){sources[name]=arr;changed=true}
     }catch{changed=changed||!unavailable.has(name);unavailable.add(name)}
   }
-  await Promise.all([collect('Live','updates.json?v=studio98',JSON.parse),
-   collect('Archive','milestones.js?v=studio98',s=>JSON.parse(s.slice(s.indexOf('=')+1).trim().replace(/;$/,''))),
-   collect('Shipped','index.html?v=studio98',s=>JSON.parse(s.split('<script id="releases" type="application/json">')[1].split('</script>')[0]))
+  await Promise.all([collect('Live','updates.json?v=realm09',JSON.parse),
+   collect('Archive','milestones.js?v=realm09',s=>JSON.parse(s.slice(s.indexOf('=')+1).trim().replace(/;$/,''))),
+   collect('Shipped','index.html?v=realm09',s=>JSON.parse(s.split('<script id="releases" type="application/json">')[1].split('</script>')[0]))
   ])
   pending=false
   refreshAt=Date.now()+(unavailable.size?30000:180000)

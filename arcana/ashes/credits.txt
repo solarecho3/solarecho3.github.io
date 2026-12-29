@@ -1,0 +1,79 @@
+Hyperhuman Arcana
+XIII · Death · Ashes
+Credits and licenses
+
+The traveler
+
+Glove by Normal Map Enjoyer
+https://sketchfab.com/3d-models/glove-7cb36be3202e41fcbb444cbf43d83745
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Hyperhuman Arcana fitted, rigged and posed the glove and bracer, adjusted
+the surface normals and leather shading, resampled the texture maps and
+adapted the model for real-time rendering. This credit and license apply
+to the original model and its maps.
+
+The fallen
+
+Dark Fantasy Knight by Darkplates / Bento Pack
+https://darkplates.itch.io/dark-fantasy-knight-free
+The heavy armor was adapted under license for this scene. The creator
+used generative AI and custom processing for the model and textures.
+The license does not grant separate redistribution rights to the armor.
+
+Landscape and birds
+
+Poly Haven · CC0 1.0
+https://polyhaven.com/license
+Coastal Cliff 01 by Rob Tuytel and Rico Cilliers
+Rock Face 01 by Dario Barresi
+Boulder 01 by Rico Cilliers
+Brown Mud 02, Brown Mud 03, Brown Mud Rocks 01 and Rock 06 by Rob Tuytel
+
+Raven by Mint · CC0 1.0
+https://mint.gg/free-3d-models/common-raven
+
+Field recordings
+
+Common Raven, Grand Teton National Park · National Park Service
+https://commons.wikimedia.org/wiki/File:Common_Raven_Grand_Teton_National_Park.ogg
+Common Raven, Black Sand Basin, Yellowstone · National Park Service / David Restivo
+https://www.nps.gov/yell/learn/photosmultimedia/sounds-raven.htm
+American Crow · G McGrane
+https://commons.wikimedia.org/wiki/File:American_Crow.ogg
+
+Freesound · CC0 1.0
+Crow calls · nigelcoop (75162)
+Wingbeats · Kinoton (689998)
+Footsteps · Nox_Sound (548384), Ultra-Edward (840086), ChristopherJngs
+(861369), felix.blume (705738) and launemax (249933)
+https://freesound.org/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Rendering
+
+Three.js r147
+https://github.com/mrdoob/three.js/tree/r147
+
+The MIT License
+
+Copyright © 2010-2022 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

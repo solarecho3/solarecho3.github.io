@@ -1,0 +1,35 @@
+{
+  "prefix": "arcana/xiii/28696f57b2f587ce8de3/",
+  "hosts": [
+    "https://media.hyper-human.io/",
+    "https://pub-dd6858f15df943f7a2aa5cab804d2dba.r2.dev/"
+  ],
+  "files": {
+    "boulder_01_diff_1k.jpg": "0568f60d9a6b184026e21f6d46d2eeb41f780e18f44d69e1e88b0c04e546cfda",
+    "boulder_01_nor_gl_1k.jpg": "5590f268f9680fcfc364489977e933fd8e3897c027498ac1e727f8618fe981a7",
+    "coastal_cliff_01_diff_1k.jpg": "74949100de2185ec7864fea22a9c72a1bd66442f3a8d7c99cff4f1d319cb7517",
+    "coastal_cliff_01_nor_gl_1k.jpg": "40adcab0444b6796dd4afc09e99b6402d6c0a02c9489b48293cccfc3c8bb028b",
+    "crow-diffuse.jpg": "4d81c1969e1eb2b32d2d4b2598cbcd73d552f1853de14012e0eb168b54f99d7f",
+    "crow-normal.jpg": "46e756cdbc807be6d5fee4901b1aa66867d9a9612f4477fc045a0b2f1c979a43",
+    "crow-orm.jpg": "8fd33c0ecad45fe91319a549fb584c88a2ba90b8f18d9082943053894588b26d",
+    "ground-clod-xyz.jpg": "7df897ca26f155c6dcbaab77424ff27e22b6feb60183146cc2c09f1e036e8802",
+    "ground-clod.jpg": "d2d042ba9c7d93e20dbf441f2e5cce6ec83714a0e9fa6d7c9ec41d0692408c97",
+    "ground-hoof.jpg": "5398c2febf2e4f04f43a503d56755360e9f7b98d5caf8f666b45ab28d108642e",
+    "ground-mud-xyz.jpg": "f5706e7f31e195eb76d8c6d6c0bb2395b9d39ad87f56a8a6d68f220f265f22b3",
+    "ground-mud.jpg": "09cfb0c71059553db2647088894d8b0a152d1b72637e9b1cc5af79e92be46efd",
+    "ground-rough.jpg": "1a335c62c125d4e55b12bb63985b29dd5f9edcb8627fa71a64b7e7fece14cecb",
+    "ground-scree-xyz.jpg": "26eebc69228894789a487f21cdd9ec506e64b08a84601f3cc5cee194f929f37d",
+    "ground-scree.jpg": "09f5cde36ff9947c95615947002e328e05b4f5812f4ab69254e47a823fb65a49",
+    "ground-slate-xyz.jpg": "086d01070f4e490a2b490a56bf145da59e166dc693ebf74b6241a562f02e92a6",
+    "ground-slate.jpg": "26102b772c9122a64f601952f49038d55ad72c445a8023367517ec89344edb82",
+    "mono.woff": "13b98abd976ea34c3474f19a26b6a2e0ad1b7313ed764c5a4b718e55f6b8f3c1",
+    "rock_face_01_diff_1k.jpg": "5e92952e93b952b2bbe2005986b932aa7994070c5173649a3c3273f8c6aa5e64",
+    "rock_face_01_nor_gl_1k.jpg": "ada31e06184c452f635daa17d51dd48fa759a06d555341ae25815f25e2e208ca",
+    "traveler07/Carry.bin": "15e217e355214de90787cadbbc8891758e41dff36d6f3f29c5fd13744b988de9",
+    "traveler07/Glove_BaseColor_sRGB.jpg": "40615861c1193fab43d6e482e2ca4e73f014040c9af7c9c12c65e80a55432742",
+    "traveler07/Glove_Metallic_Raw.jpg": "d501adfd59296b106d3bc2f1ddf8735f71aea88069a8c6838618ffa04521ee90",
+    "traveler07/Glove_Normal_Raw.jpg": "dc49cfd180416c936fed77eb0d0c5f797b58b288389ee539f1fc4cdd0e62e45a",
+    "traveler07/Glove_Roughness_Raw.jpg": "a2e874d124a766a04723b6d26f7eca212f5bec4abaf5a746cdbef9d846a832d1",
+    "valley.pack": "722c7f7ff8cb4e17aa7c0de292b8c963a475f88f67d5c6d19c91debe48bbfb2c"
+  }
+}

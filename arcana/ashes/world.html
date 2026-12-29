@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NiIgaGVpZ2h0PSI5NiIgZmlsbD0ibm9uZSIgY29sb3I9IiNkYWJhODYiIHN0cm9rZT0iI2RhYmE4NiIgc3Ryb2tlLXdpZHRoPSIxLjI1IiB2aWV3Qm94PSIwIDAgNDAgNDAiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CiAgICA8cGF0aCBkPSJNMzAuNiA5LjJDMjIuMi4zIDUgNiA0LjUgMTkuMUM0IDMxLjUgMTcuOSAzOS42IDI4LjUgMzIuNkMzNS4xIDI4LjMgMzcuNSAxOS45IDMzLjYgMTNMMzAuOSAxMC4zQzM1LjEgMjEuNSAyOC4xIDMwLjEgMjAuNCAzMEMxMSAyOS45IDcuNSAxOC40IDEzLjQgMTIuNkMxNiAxMC4xIDIwLjQgOS4xIDIzLjUgMTAuNUwyNi45IDEzLjdMMzMgMTRMMzAuNiA5LjJaIi8+CiAgICA8cGF0aCBkPSJNNi4xIDEzLjVMMTEuMiAxNi41TTQuNSAxOUwxMC40IDIxTTUuNyAyNS4xTDEyLjEgMjUuNU05LjMgMzAuN0wxNS4yIDI4LjhNMTUuNiAzNC4xTDIwIDMwTTIyLjEgMzQuOEwyNS4zIDI5TTI4LjUgMzIuNUwyOS43IDI1LjNNMTIuMiA3LjVMMTUuNCAxMS4yTTE4LjcgNUwyMCAxMCIvPgogICAgPGNpcmNsZSBjeD0iMjcuNiIgY3k9IjEwIiByPSIxLjA1IiBmaWxsPSJjdXJyZW50Q29sb3IiIHN0cm9rZT0ibm9uZSIvPgogIDwvc3ZnPg=="><title>XIII · Ashes</title>
+<style>
+@font-face{font-family:HH;src:url(https://media.hyper-human.io/arcana/xiii/28696f57b2f587ce8de3/mono.woff),url(https://pub-dd6858f15df943f7a2aa5cab804d2dba.r2.dev/arcana/xiii/28696f57b2f587ce8de3/mono.woff),url(../../fonts/hyperhuman-mono-regular.woff)}*{box-sizing:border-box}html,body{background:#0a0c0d;overflow:hidden;padding:0;margin:0;color:#ddd6c1;font:14px HH,monospace}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#veil{pointer-events:none;position:fixed;inset:0;background:radial-gradient(ellipse 76% 82% at 51% 47%,transparent 52%,rgba(7,7,9,.46)),linear-gradient(transparent 79%,rgba(4,5,5,.1))}
+#nav{display:flex;position:fixed;align-items:center;justify-content:center;bottom:max(14px,env(safe-area-inset-bottom));left:0;width:100%;opacity:0;transition:opacity .5s;pointer-events:none}
+#nav.awake,#nav:focus-within,#nav:hover{opacity:1;pointer-events:auto}#nav>*{font:inherit;font-size:clamp(11px,2.6vw,14px);background:#0b0f12db;color:#efe3cd;padding:12px clamp(8px,1.2vw,21px);text-decoration:none;border:0;cursor:pointer;white-space:nowrap}
+#nav>:first-child{color:#efbc79}#nav>*:hover{color:white;background:#26211d}#note{position:absolute;inset:44% 0 auto;text-align:center;line-height:2;pointer-events:none}
+
+</style><style id="guideHandoff">@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.155s}::view-transition-old(root){animation:none;opacity:1}::view-transition-new(root){animation:none;opacity:0}</style><body><div id="note">XIII　/　Ashes</div><div id="veil"></div>
+<nav id="nav" aria-label="Realm controls"><a href="../motion.html#XIII" target="_top">← Guide</a><button id="walk" aria-label="Walk in the direction you face">Walk</button><button id="return">Return</button><button id="sound" aria-pressed="false">Enable sound</button></nav>
+<script>
+if(window===parent||typeof parent.incoming!=='function')location.replace('../motion.html#XIII')
+else{
+ window.addEventListener('error',event=>parent.fault(event.error||Error('The valley is unavailable')),{once:true})
+ for(const url of ['three.min.js','valley.js?v=a6cc04155b05']){
+  const script=document.createElement('script')
+  script.async=false;script.src=url;script.onerror=()=>parent.fault(Error('The valley is unavailable'))
+  document.body.append(script)
+ }
+}
+</script></body></html>

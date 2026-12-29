@@ -7,6 +7,7 @@ for(const item of window.archiveIndex?.records||[]){
 }
 // Media describes what opens. A study or retirement is a separate status.
 const mediaMarks={
+ 'Realm':'M12 2l9 5v10l-9 5-9-5V7z M3 7l9 5 9-5M12 12v10',
  'Film':'M2 4h20v16H2z M2 8h20M2 16h20M7 4v4m5-4v4m5-4v4M7 16v4m5-4v4m5-4v4',
  'Live drawing':'M3 17L8 5l9 2 4 11-11 2zM8 5l2 15 7-13M3 17l14-10M8 5l13 13',
  'Still':'M2 4h20v16H2zM2 17l6-6 4 4 3-3 7 6M16 8h2v2h-2z',
@@ -16,12 +17,17 @@ const mediaMarks={
  'Asset':'M12 2l10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5'
 }
 function mediaKind(w){
+ if(w.realm)return 'Realm'
  if(w.type==='Films'||w.media==='video')return 'Film'
  if(['Live','Shipped'].includes(w.state))return 'Still'
  if(w.drawing||w.type==='Interactive')return 'Live drawing'
  return ({Art:'Concept art',Covers:'Cover',Deck:'Card capture',Assets:'Asset'})[w.type]||'Still'
 }
-function watchFilm(w){
+const deathRealm=works.find(w=>w.realm&&w.c==='XIII')
+const realmURL='motion.html#XIII'
+const realmLink='<a class="watchFilm" href="'+realmURL+'">Explore the realm ↗</a>'
+function workLink(w){
+ if(w.realm)return realmLink
  if(w.type!=='Films'||!/^plates\/[a-f0-9]{18}\.mp4$/.test(w.file))return ''
  return '<a class="watchFilm" href="motion.html#film-'+w.file.slice(7,-4)+'">Watch film ↗</a>'
 }
@@ -144,11 +150,12 @@ function pin(i,ensure=false){
  if(!ensure||!pinned.has(w.hash))setPins(nextIDs(pinIDs,w.hash))
 }
 const shots=[
+ ['XIII',deathRealm.title,deathRealm.note],
  ['XV','Pressure','A bead of light gathers beneath the eyelid. The hollow in his thumb draws it closer.'],
- ['XIII','Imprint','The cheek dissolves first. For a moment the last line of a closed eye holds the whole face.'],
  ['III','Watershed','Her face becomes a landscape. Rivers of light begin at the corners of her eyes.'],
  ['I','Umbra','Light bends around a pinch of darkness. A cloud gathers in the receiving hand.'],
  ['III','The red throne','An early study in cobalt, vermilion and pomegranates.'],
+ ['XIII','Imprint','The cheek dissolves first. For a moment the last line of a closed eye holds the whole face.'],
  ['VI','Shear','Two faces register the same disturbance in different materials.'],
  ['VII','Crystallize','The path takes shape only where the skater commits his weight.'],
  ['VIII','Counterorbit','Two counter-rotating belts hold a quiet center.']
@@ -179,8 +186,10 @@ function hero(p){
  page=(p+shots.length)%shots.length
  const [c,t,copy]=shots[page],i=at(c,t)
  if(!['#live','#shipped'].includes(location.hash))cardGuide.select(c)
- $('#hero').innerHTML=`<img src="${c==='XV'?'plates/pressure-feature.jpg':works[i].file}" alt=""><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div><div class="story"><small>${c} &nbsp;/&nbsp; ${['VIII','XIII'].includes(c)?'':'The '}${cards[c]} &nbsp; · &nbsp; ${cardGuide.link(c)}</small><h2>${t}</h2><p>${copy}</p><button data-open="${i}">View artwork &nbsp; ↗</button>${['XV','XIII'].includes(c)?' <a href="../?figure='+(c==='XV'?15:13)+'#top">Open card ↗</a>':''}</div><div class="ctrl"><span>0${page+1} &nbsp; / &nbsp; 0${shots.length}</span><button aria-label="Previous feature" data-page="-1">←</button><button aria-label="Next feature" data-page="1">→</button></div>`
+ const action=works[i].realm?realmLink:`<button data-open="${i}">View artwork &nbsp; ↗</button>${['XV','XIII'].includes(c)?' <a href="../?figure='+(c==='XV'?15:13)+'#top">Open card ↗</a>':''}`
+ $('#hero').innerHTML=`<img src="${c==='XV'?'plates/pressure-feature.jpg':works[i].file}" alt=""><div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div><div class="story"><small>${c} &nbsp;/&nbsp; ${['VIII','XIII'].includes(c)?'':'The '}${cards[c]} &nbsp; · &nbsp; ${cardGuide.link(c)}</small><h2>${t}</h2><p>${copy}</p>${action}</div><div class="ctrl"><span>0${page+1} &nbsp; / &nbsp; 0${shots.length}</span><button aria-label="Previous feature" data-page="-1">←</button><button aria-label="Next feature" data-page="1">→</button></div>`
  const incoming=root.querySelector('img')
+ if(works[i].realm)incoming.style.objectPosition='50% 34%'
  if(focused)root.querySelector('[data-page="'+focused+'"]')?.focus({preventScroll:true})
  if(prior&&motionOK.matches){
   prior.dataset.out='';prior.style.pointerEvents='none'
@@ -216,7 +225,7 @@ function sync(){
   if(!saving&&b.closest('.compareTools'))b.textContent='Unpin'
  })
 }
-const featured=['Imprint','Counterorbit','Umbra','Shear','Crystallize','First Light','The Fork','Weave · Flat animation','The Emperor · Review','The Fool · Spine','The Star · Spine','The red throne','Nocturne','Portrait 05B','Registration','The orrery','Phase Zero','Portrait 05C','Portrait 06a']
+const featured=[deathRealm.title,'Imprint','Counterorbit','Umbra','Shear','Crystallize','First Light','The Fork','Weave · Flat animation','The Emperor · Review','The Fool · Spine','The Star · Spine','The red throne','Nocturne','Portrait 05B','Registration','The orrery','Phase Zero','Portrait 05C','Portrait 06a']
 // Retain horizontal position when results, counts and Saved change.
 const cardRail=$('#filters'), railBox=document.createElement('div')
 railBox.className='railBox'
@@ -261,7 +270,8 @@ function draw(){
    const number='0 I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX XXI'.split(' ').indexOf(cat)
    const site=location.protocol==='file:'?'https://solarecho3.github.io/':'../'
    const studies=location.protocol==='file:'?'':'<a href="index.html?studio='+cat+'#live">Studies ↗</a><a href="workshop.html#workshop/compositions/'+cat+'">Graph ↗</a>'
-   $('#title').insertAdjacentHTML('afterend','<div class="cardRoutes" id="archiveRoutes"><a href="'+site+'?figure='+number+'#top">Live drawing ↗</a><a href="motion.html#'+cat+'">Deck ↗</a>'+studies+'</div>')
+   const guide=cat==='XIII'?'<a href="deck.html#XIII">Deck ↗</a>'+realmLink:'<a href="motion.html#'+cat+'">Deck ↗</a>'
+   $('#title').insertAdjacentHTML('afterend','<div class="cardRoutes" id="archiveRoutes"><a href="'+site+'?figure='+number+'#top">Live drawing ↗</a>'+guide+studies+'</div>')
  }
  $('#hero').hidden=saved||!!cat||!!q
  const rail=$('#filters'), focused=rail.contains(document.activeElement)
@@ -282,7 +292,7 @@ function draw(){
    const plate=chapters[chapterKey].items.find(x=>x.hash===w.hash)
    return '<figure class="folioPlate"><button data-open="'+i+'"><img src="'+plate.file+'" width="'+plate.dimensions[0]+'" height="'+plate.dimensions[1]+'" alt="'+esc(plate.title)+'"></button><figcaption><span>'+String(n+1).padStart(2,'0')+' / '+esc(plate.title)+'</span><button data-save="'+i+'"></button><button data-pin="'+i+'"></button></figcaption>'+fileSeal(plate.file)+'</figure>'
   }
-  return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)} · ${mediaKind(w)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${mediaMark(w)}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${esc(archiveState(w))}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3>${watchFilm(w)}${fileSeal(w.file)}<div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
+  return `<article><button class="art" data-open="${i}" aria-label="View ${esc(w.title)} · ${mediaKind(w)}"><img src="${esc(w.thumb)}" alt="" loading="lazy">${mediaMark(w)}</button><div class="meta"><b>${w.c}</b>${esc(w.name)} &nbsp; / &nbsp; ${esc(archiveState(w))}${cardGuide.link(w.c)}</div><h3><button data-open="${i}">${esc(w.title)}</button></h3>${workLink(w)}${fileSeal(w.file)}<div class="actions"><button data-save="${i}"></button><button data-pin="${i}"></button></div></article>`
  }).join('')||`<div class="empty">${saved&&!likes.length?'Use ♡ to keep works here on this device.':'No milestones match these filters.'} <button id="reset">Show all ↗</button></div>`
  sync()
 }
@@ -355,7 +365,10 @@ function show(i,series){
      finally{delete link.dataset.busy;link.textContent='Download ↓'}
    }
  }
- if(w.type==='Interactive'){
+ if(w.realm){
+   const open=v.querySelector('a[download]')
+   open.removeAttribute('download');open.href=realmURL;open.textContent='Explore the realm ↗'
+ }else if(w.type==='Interactive'){
    const open=v.querySelector('a[download]')
    open.removeAttribute('download');open.textContent='Open study ↗';open.target='_blank';open.rel='noopener'
  }
@@ -549,11 +562,11 @@ function stamp(){
 function studyLink(x){
  // Previously cached feeds linked to shipment history or a card bio.
  // Keep links specific to the actual study or its attached media.
- return /^(?:motion\.html#[a-z][a-z0-9-]*|\.\.\/\?figure=\d{1,2}#top)$/.test(x.link) ? x.link : x.src
+ return x.link===realmURL||/^(?:motion\.html#[a-z][a-z0-9-]*|\.\.\/\?figure=\d{1,2}#top)$/.test(x.link) ? x.link : x.src
 }
 function studyAction(x,viewer=false){
  const href=studyLink(x),original=href===api+x.src
- const label=original ? (x.media==='video'?'Open film':'Open image') : 'Open study'
+ const label=original ? (x.media==='video'?'Open film':'Open image') : href===realmURL?'Explore the realm':'Open study'
  const link='<a class="studyLink" href="'+esc(originalFilm(href))+'" target="_blank" rel="noopener">'+label+' ↗</a>'
  if(viewer&&!original)return link+'<a href="'+esc(originalFilm(api+x.src))+'" target="_blank" rel="noopener">Full size ↗</a>'
  return link
@@ -655,7 +668,7 @@ async function refresh(){
  if(pending)return
  pending=true
  try{
- const res=await fetch(api+'updates.json?v=studio98',{cache:'no-store',signal:AbortSignal.timeout(5000)})
+ const res=await fetch(api+'updates.json?v=realm09',{cache:'no-store',signal:AbortSignal.timeout(5000)})
  if(!res.ok)throw Error()
  const next=await res.json()
  const key=next.map(x=>x.id+x.version+x.title+x.note+x.thread+x.at+(x.link||"")).join('|')
@@ -696,6 +709,11 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
  #shipments small,#shipments time,#shipments p{color:var(--faint);font-size:13px;line-height:1.5}
  #shipments .signal,#shipments a{color:var(--accent)}
  #shipments a:hover{text-decoration:underline}
+ #shipments .realmFeature{display:flex;align-items:center;gap:clamp(14px,3vw,44px);padding:14px 0;margin:15px 0;border-block:1px solid var(--stroke)}
+ #shipments .realmFeature img{width:min(26vw,195px);height:126px;object-fit:cover}
+ #shipments .realmFeature strong{display:block;font:normal clamp(20px,2vw,28px) var(--hh);color:var(--fg);margin:5px 0}
+ #shipments .realmFeature span{font-size:14px}
+ #hero .story .watchFilm{display:inline-flex;align-items:center;color:var(--accent);font:14px var(--hh);min-height:38px;border-bottom:1px solid #aa8859}
  #shipments .shipgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,355px),1fr));gap:28px 20px;margin:22px 0 55px}
  #shipments .shipgrid article{min-width:0}
  #shipments .shipdates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:14px;margin:15px 0 0;padding-top:12px;border-top:1px solid var(--stroke)}
@@ -754,6 +772,9 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
  const date=at=>new Date(at).toLocaleString('en-US',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})
  const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
  const repo='https://github.com/solarecho3/solarecho3.github.io'
+ if(!data.some(r=>r.views.some(v=>v.realm))){
+   find('h1').insertAdjacentHTML('afterend',`<a class="realmFeature" href="${realmURL}"><img src="${deathRealm.thumb}" alt=""><span><small>Archive · XIII · First-person walk</small><strong>${esc(deathRealm.title)}</strong>Explore the realm ↗</span></a>`)
+ }
  const refs=r=>'<a target="_blank" rel="noopener" href="'+repo+'/commit/'+r.sha+'">'+r.sha.slice(0,7)+'</a> · <a target="_blank" rel="noopener" href="'+repo+'/actions/runs/'+r.run+'">Pages ↗</a>'
  function milestones(tag,latest){
    const first=data.findLast(row=>row.first?.includes(tag))
@@ -761,6 +782,7 @@ refresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)
    return '<dl class="shipdates">'+stamp('First ship',first)+stamp('Last ship',latest)+'</dl>'
  }
  function watch(v){
+   if(v.realm)return realmLink
    if(v.tag==='VI'&&v.label.includes('Filigree'))return '<a href="../?figure=6#top">Open card ↗</a>'
    if(v.label==='The Hermit · Vault'||v.label==='Eclipse · Penumbra')
      return '<a href="../?figure='+(v.tag==='IX'?9:1)+'#top">Open card ↗</a>'

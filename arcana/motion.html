@@ -104,6 +104,47 @@ main[hidden],main aside[hidden],main article[hidden],#allFilms[hidden]{display:n
    display:inline-flex;align-items:center;gap:10px;font:15px var(--hh);letter-spacing:0;text-transform:none;
    color:#d2d9de;margin-top:22px;padding:0;min-height:44px;border:0;border-top:var(--rule)
  }
+ #book #enterRealm{display:flex;align-items:center;justify-content:center;gap:10px;color:#e7c58d;border:1px solid #cba46b80;background:linear-gradient(115deg,#c2954821,#c2954808);padding:0 18px;line-height:1;min-height:44px;max-width:max-content;letter-spacing:.015em;margin-top:17px;font:16px var(--hh);text-transform:none}
+ #book #enterRealm:hover,#book #enterRealm:focus-visible{border-color:#e6c28a;background:#cb934525;color:#fff0cf}
+ #book #enterRealm[hidden]{display:none}
+ @media(max-width:800px){#cardPlate .printing:has(#enterRealm:not([hidden])){flex-wrap:wrap}#book #enterRealm{max-width:none;flex-basis:100%;margin:6px 0;order:-1}}
+ /* Keep the handoff eligible before first paint when returning from the realm. */
+ #book #enterRealm{min-width:181px;position:relative;isolation:isolate}
+ #book #enterRealm[aria-busy="true"]{
+   cursor:progress;overflow:hidden;color:#fff3cf;border-color:#efc27e;
+   background:radial-gradient(ellipse at 17% 65%,#f6ae492f,transparent 63%),#271e17;
+   text-shadow:0 0 9px #ffc47866;box-shadow:0 0 17px #edb25d24,inset 0 0 12px #f7b9651f
+ }
+ #enterRealm[aria-busy="true"] svg{filter:drop-shadow(0 0 4px #ffba51);color:#fff4dc}
+ #enterRealm[aria-busy="true"]::before,#enterRealm[aria-busy="true"]::after{
+   content:"";position:absolute;inset:0;pointer-events:none;
+ }
+ #enterRealm[aria-busy="true"]::before{
+   background:linear-gradient(110deg,transparent 32%,#efb75a0d 42%,#ffcb734d 49%,#fff3c059 49.7%,#ffe8a333 51%,transparent 61%);
+   transform:translateX(-36%)
+ }
+ #enterRealm[aria-busy="true"]::after{
+   background:radial-gradient(ellipse 2px 10px at 54% 3%,#fffde9,transparent),
+    radial-gradient(ellipse 21px 2px at 54% 3%,#fffde9 6%,#ffda84 28%,transparent),
+    radial-gradient(ellipse 39px 15px at 54% 3%,#ffc06080,transparent);
+   transform:translateX(-36%)
+ }
+ @media(prefers-reduced-motion:no-preference){
+  #enterRealm[aria-busy="true"]::before,#enterRealm[aria-busy="true"]::after{animation:realmGlint 2.15s cubic-bezier(.35,.23,.35,.96) infinite}
+  #enterRealm[aria-busy="true"] svg{animation:archLight 1.075s ease-in-out infinite alternate}
+  @keyframes realmGlint{
+   0%{transform:translateX(-58%);opacity:0}
+   10%{opacity:1}
+   45%{opacity:.87}
+   71%,100%{transform:translateX(58%);opacity:0}
+  }
+  @keyframes archLight{to{filter:drop-shadow(0 0 7px #ffca69);color:#ffd18a}}
+ }
+
+ #travelerCredit{font-size:14px;line-height:1.6;color:#b1b9c1;border-top:var(--rule);padding-top:20px}
+ #travelerCredit a{color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+ #book #enterRealm{cursor:pointer;box-sizing:border-box}
+
  #turnCard svg{color:var(--gold)}
  #book #sceneLink{
    display:block;padding:0;perspective:1200px;letter-spacing:0;text-transform:none;
@@ -209,6 +250,7 @@ main[hidden],main aside[hidden],main article[hidden],#allFilms[hidden]{display:n
  <div class="printing">
   <div class="imprint"><small id="editionName"></small><span id="editionLabel"></span><small id="editionVersion"></small></div>
   <button id="turnCard" type="button" aria-controls="sceneLink"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M7 8V3H17V8M7 16V21H17V16M5 9C-3 14 10 17 20 13M19 15C27 10 14 7 4 11M7 8L4 11L8 12"/></svg><span>Show back</span></button>
+  <button type="button" id="enterRealm" aria-live="polite" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M3 21h18M5 21V10a7 7 0 0114 0v11M8 21V10a4 4 0 018 0v11M12 13v6m-2-4 2-2 2 2"/></svg>Enter Realm</button>
  </div>
 </section>
 <div id="guidePair" role="group" aria-label="Cover and artwork"></div><section class="reading" aria-label="Card notes">
@@ -216,6 +258,7 @@ main[hidden],main aside[hidden],main article[hidden],#allFilms[hidden]{display:n
  <section><h2>The image</h2><p id="imageNote"></p></section>
  <section id="math"><h2>The mathematics</h2><div><div id="formula"></div><div id="meaning"></div></div></section>
  <section><h2>In motion</h2><div><div id="translation"></div><a id="cardGraph">Explore the composition graph ↗</a></div></section>
+<p id="travelerCredit" hidden>Traveler&#8217;s <a href="https://sketchfab.com/3d-models/glove-7cb36be3202e41fcbb444cbf43d83745" rel="noreferrer">Glove</a> by Normal Map Enjoyer &#183; <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>. Scaled, rigged, posed and adapted for live rendering by Hyperhuman Arcana. <a href="ashes/credits.txt">Realm credits</a></p>
 </section>
 </section>
 <script src="briefs.js?v=cycle42"></script>
@@ -310,6 +353,81 @@ function project(row){
    resume()
  }).catch(()=>{if(active)close()})
 }
+async function guideSurface(){
+ const w=innerWidth,h=innerHeight, cw=document.documentElement.clientWidth
+ const copy=document.body.cloneNode(false)
+ for(const element of document.querySelectorAll('body > header,body > #book'))copy.append(element.cloneNode(true))
+ const originals=document.querySelectorAll('body > header img,body > #book img')
+ const buffer=document.createElement('canvas'),ctx=buffer.getContext('2d')
+ copy.querySelectorAll('img').forEach((out,i)=>{
+  const img=originals[i], rect=img.getBoundingClientRect()
+  out.removeAttribute('srcset')
+  out.removeAttribute('loading')
+  if(rect.top>=h || rect.bottom<=0 || !rect.width || !img.naturalWidth || new URL(img.currentSrc||img.src,location.href).origin!==location.origin){
+   out.removeAttribute('src')
+   return
+  }
+  const scale=Math.min(1,Math.max(2*rect.width/img.naturalWidth,2*rect.height/img.naturalHeight))
+  buffer.width=Math.ceil(img.naturalWidth*scale);buffer.height=Math.ceil(img.naturalHeight*scale)
+  ctx.drawImage(img,0,0,buffer.width,buffer.height)
+  out.src=buffer.toDataURL()
+ })
+ copy.querySelectorAll('script,iframe,link,video').forEach(node=>node.remove())
+ copy.querySelectorAll('[href]').forEach(node=>node.removeAttribute('href'))
+ // The SVG rasterizer flattens CSS 3D and otherwise paints the back over the front.
+ const faces=copy.querySelector('#sceneLink .faces')
+ if(faces){
+  faces.querySelector(faces.classList.contains('turned')?'.ink':'.reverse')?.remove()
+  faces.style.transform='none'
+  if(faces.querySelector('.reverse'))faces.querySelector('.reverse').style.transform='none'
+ }
+ if(document.querySelector('#enterRealm').matches(':hover,:focus-visible')){
+  const link=copy.querySelector('#enterRealm'),style=getComputedStyle(document.querySelector('#enterRealm'))
+  link.style.color=style.color;link.style.borderColor=style.borderColor;link.style.background=style.background
+ }
+ const styles=document.createElement('style')
+ styles.textContent=[...document.styleSheets].filter(s=>!s.href||new URL(s.href).origin===location.origin)
+  .flatMap(s=>[...s.cssRules].map(r=>r.cssText)).join('\n')
+ copy.prepend(styles)
+ copy.style.marginTop=-scrollY+'px'
+ const body=new XMLSerializer().serializeToString(copy)
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect width="100%" height="100%" fill="#0a0c0f"/><foreignObject width="'+cw+'" height="'+h+'">'+body+'</foreignObject></svg>'
+ const stamp=new Image()
+ stamp.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
+ await stamp.decode()
+ await new Promise(requestAnimationFrame)
+ const scale=Math.min(devicePixelRatio,2,Math.sqrt(2800000/(w*h)))
+ buffer.width=Math.round(w*scale);buffer.height=Math.round(h*scale)
+ ctx.drawImage(stamp,0,0,buffer.width,buffer.height)
+ const data=buffer.toDataURL()
+ return data.length<2700000?data:buffer.toDataURL('image/webp',.97)
+}
+let doorModule
+const entryURL=new URL(location.href)
+let direct=entryURL.hash==='#XIII' && entryURL.searchParams.get('enter')==='realm'
+if(direct){
+ entryURL.searchParams.delete('enter')
+ history.replaceState(history.state,'',entryURL)
+}
+function realmFor(n){
+ const gate=$('#enterRealm')
+ gate.hidden=$('#travelerCredit').hidden=n!=='XIII'
+ gate.onclick=null
+ if(gate.hidden){direct=false;return}
+ const load=()=>doorModule??=import('./ashes/door.js?v=ce572f8d2ea0').catch(e=>{doorModule=null;throw e})
+ async function cross(){
+  try{
+   const door=await load()
+   if(!gate.hidden&&location.hash==='#XIII')await door.enter(gate,guideSurface)
+  }catch(e){gate.lastChild.textContent='Retry entry';console.error(e)}
+ }
+ gate.onclick=cross
+ if(direct){
+  direct=false
+  requestAnimationFrame(cross)
+ }else load().catch(()=>{})
+}
+
 function view(){closeDrawing();closeDrawing=()=>{};
 document.querySelector('article .pickTools')?.remove()
 const id=location.hash.slice(1),i=bios.findIndex(b=>b[0]===id),row=playerRows.get(id)
@@ -336,6 +454,7 @@ if(i>=0){
  $('#browseDeck').href=(new URL(location).searchParams.get('view')==='stack'?'deck.html?view=stack#':'deck.html#')+n
  $('#drawingPrint').innerHTML=fullPrint(window.drawingIDs?.[i]?.[0],'edition')
  presentCard(deckCards[i])
+ realmFor(n)
  window.showGuideArt?.(n,title)
  linkFilm(n)
  $('#story').textContent=story;$('#imageNote').textContent=art

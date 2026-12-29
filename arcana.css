@@ -242,7 +242,7 @@ html:has(#arcana-reader[open]) {overflow:hidden;scrollbar-gutter:stable}
   background:none;
   border:0;
 }
-.sign > span, .sign .guide-symbol {
+.sign > span, .sign > a {
   display:grid;
   place-items:center;
   box-sizing:border-box;
@@ -250,14 +250,16 @@ html:has(#arcana-reader[open]) {overflow:hidden;scrollbar-gutter:stable}
   border:1px solid #53554c;
 }
 .sign > span { padding:7px 12px }
-.sign .guide-symbol:not([href]) { display:none }
-.sign .guide-symbol {
+.sign > a:not([href]), .sign .realm-symbol { display:none }
+/* Follow the Guide destination in both the live stage and each card template. */
+.sign .realm-symbol:has(+ .guide-symbol[href$="#XIII"]) { display:grid }
+.sign > a {
   width:32px;
   height:32px;
   color:inherit;
   touch-action:manipulation;
 }
-.sign .guide-symbol svg {
+.sign > a svg {
   width:68%;
   height:68%;
   fill:none;
@@ -266,15 +268,16 @@ html:has(#arcana-reader[open]) {overflow:hidden;scrollbar-gutter:stable}
   stroke-linejoin:round;
   stroke-linecap:round;
 }
-.sign .guide-symbol:is(:hover,:focus-visible) {
+.sign > a:is(:hover,:focus-visible) {
   background:#231f16;
   border-color:currentColor;
   color:#ffe3ab;
 }
-.sign .guide-symbol:focus-visible { outline:1px solid currentColor; outline-offset:3px }
+.sign > a:focus-visible { outline:1px solid currentColor; outline-offset:3px }
 @media (pointer:coarse), (max-width:860px) {
-  .sign .guide-symbol { position:relative }
-  .sign .guide-symbol::after { content:""; position:absolute; inset:-7px }
+  .sign > a { position:relative }
+  .sign > a::after { content:""; position:absolute; inset:-7px }
+  .sign .realm-symbol { margin-right:7px }
 }
 @media (max-width:860px) {
   .sign > span { display:none }
