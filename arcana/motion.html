@@ -106,6 +106,8 @@ main[hidden],main aside[hidden],main article[hidden],#allFilms[hidden]{display:n
  }
  #book #enterRealm{display:flex;align-items:center;justify-content:center;gap:10px;color:#e7c58d;border:1px solid #cba46b80;background:linear-gradient(115deg,#c2954821,#c2954808);padding:0 18px;line-height:1;min-height:44px;max-width:max-content;letter-spacing:.015em;margin-top:17px;font:16px var(--hh);text-transform:none}
  #book #enterRealm:hover,#book #enterRealm:focus-visible{border-color:#e6c28a;background:#cb934525;color:#fff0cf}
+ html[data-entering]{overflow:hidden;overscroll-behavior:none;scrollbar-gutter:stable;overflow-anchor:none;scroll-behavior:auto}
+ html[data-entering] body{touch-action:none}
  #book #enterRealm[hidden]{display:none}
  @media(max-width:800px){#cardPlate .printing:has(#enterRealm:not([hidden])){flex-wrap:wrap}#book #enterRealm{max-width:none;flex-basis:100%;margin:6px 0;order:-1}}
  /* Keep the handoff eligible before first paint when returning from the realm. */
@@ -442,7 +444,44 @@ async function guideSurface(signal){
  const data=buffer.toDataURL()
  return data.length<2700000?data:buffer.toDataURL('image/webp',.97)
 }
-let doorModule
+let doorModule,entryLock
+// Freeze the Guide before even a cold import. The realm owns its own input.
+function holdGuide(gate){
+ const page=document.documentElement,turn=$('#turnCard'),card=$('#sceneLink')
+ const lock=entryLock=new AbortController(),{signal}=lock
+ const disabled=turn.disabled,inert=card.inert
+ page.setAttribute('data-entering','')
+ // Restore the framing before loading or sampling the card, including a cold entry.
+ const frameCard=()=>{if(window.scrollY||window.scrollX)window.scrollTo({top:0,left:0,behavior:'instant'})}
+ frameCard()
+ window.addEventListener('scroll',frameCard,{signal,passive:true})
+ // The entrance needs the illustrated side, including when reading the back.
+ if(card.querySelector('.turned'))turn.click()
+ turn.disabled=true
+ card.inert=true
+ const block=e=>e.preventDefault()
+ for(const key of ['touchmove','wheel'])window.addEventListener(key,block,{signal,passive:false,capture:true})
+ window.addEventListener('keydown',e=>{
+  if([' ','PageUp','PageDown','Home','End','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.key))block(e)
+ },{signal,capture:true})
+ const release=()=>{
+  if(signal.aborted)return
+  lock.abort()
+  observer.disconnect()
+  page.removeAttribute('data-entering')
+  turn.disabled=disabled
+  card.inert=inert
+  entryLock=null
+ }
+ // Keep the page locked through rasterization and the animated handoff.
+ const observer=new MutationObserver(()=>{if(!$('#deathValley'))release()})
+ window.addEventListener('hashchange',release,{signal})
+ return {signal,settle(){
+  if(signal.aborted)return
+  if(!$('#deathValley'))return release()
+  observer.observe(document.body,{childList:true})
+ }}
+}
 const entryURL=new URL(location.href)
 let direct=entryURL.hash==='#XIII' && entryURL.searchParams.get('enter')==='realm'
 if(direct){
@@ -454,12 +493,14 @@ function realmFor(n){
  gate.hidden=$('#travelerCredit').hidden=n!=='XIII'
  gate.onclick=null
  if(gate.hidden){direct=false;return}
- const load=()=>doorModule??=import('./ashes/door.js?v=900838d03d3c').catch(e=>{doorModule=null;throw e})
+ const load=()=>doorModule??=import('./ashes/door.js?v=b87e1a668597').catch(e=>{doorModule=null;throw e})
  async function cross(){
+  if(entryLock||gate.hidden||gate.hasAttribute('aria-busy'))return
+  const lock=holdGuide(gate)
   try{
    const door=await load()
-   if(!gate.hidden&&location.hash==='#XIII')await door.enter(gate,guideSurface)
-  }catch(e){gate.lastChild.textContent='Retry entry';console.error(e)}
+   if(!lock.signal.aborted&&!gate.hidden&&location.hash==='#XIII')await door.enter(gate,guideSurface)
+  }catch(e){gate.lastChild.textContent='Retry entry';console.error(e)}finally{lock.settle()}
  }
  gate.onclick=cross
  if(direct){

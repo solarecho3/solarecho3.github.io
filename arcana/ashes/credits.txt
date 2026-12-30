@@ -48,6 +48,9 @@ Crow calls · nigelcoop (75162)
 Wingbeats · Kinoton (689998)
 Footsteps · Nox_Sound (548384), Ultra-Edward (840086), ChristopherJngs
 (861369), felix.blume (705738) and launemax (249933)
+Oak boards · Nox_Sound, Footsteps_Boots_Wood_Mono.wav (533044), CC0 1.0
+https://freesound.org/people/Nox_Sound/sounds/533044/
+Ten edited walking and running contacts with layered plank resonance.
 https://freesound.org/
 https://creativecommons.org/publicdomain/zero/1.0/
 
@@ -59,6 +62,29 @@ https://github.com/mrdoob/three.js/tree/r147
 The MIT License
 
 Copyright © 2010-2022 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+Jetty geometry utilities · Three.js r170
+The MIT License
+
+Copyright © 2010-2024 three.js authors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

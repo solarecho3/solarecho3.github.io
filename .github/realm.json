@@ -31,5 +31,21 @@
     "traveler07/Glove_Normal_Raw.jpg": "dc49cfd180416c936fed77eb0d0c5f797b58b288389ee539f1fc4cdd0e62e45a",
     "traveler07/Glove_Roughness_Raw.jpg": "a2e874d124a766a04723b6d26f7eca212f5bec4abaf5a746cdbef9d846a832d1",
     "valley.pack": "722c7f7ff8cb4e17aa7c0de292b8c963a475f88f67d5c6d19c91debe48bbfb2c"
+  },
+  "district": {
+    "prefix": "arcana/xiii/0ec931e7cfd6e1ba4543/",
+    "files": {
+      "yard.pack": "56a435ad7f46db8fc00bf03d2b94bcb0ad142059893188186a834e754ffb4484",
+      "grove.pack": "5309967306aadb0db08aab6dda392a56e400d8605c008d7e4f78e43ecf307ca0",
+      "bough.pack": "83d6ce4bcfe131fb623e192dd4900ecba4da5d2fbc7fa2710be03f20ab1490b9",
+      "steps.pack": "91e6c80a6aae3c88d4dddde8581bf6f1c2bc1948ea5e1c2e8178ee400cafd088",
+      "slate.jpg": "0f9a2e826b85881ea41195de22d299d431f2960a89764af6e7d40c25e01513b3",
+      "slate-normal.jpg": "36edf9c2e3f16542071c446fb43bafc329dfbd60f9308ba00ad1e13b3ecbebc9",
+      "drift.jpg": "9f024b45f7d629272872b58a4bfabb80df65e27d1bbb1258bd1881e4d7e9c5a6",
+      "relief.jpg": "72f43b8010646879fdcecfd7bbd9aa3979fa85a00399d664e4b56df6376cd2b7",
+      "damp.jpg": "9e349ac696930712f8036e4d3348eb5bb649722c76b029cfe09191258a974574",
+      "ash-small.jpg": "80cd0a813d73825d3a59b80b9269000b41d68df4ab6cd3a82c5826f43a7c87a9",
+      "ash-full.jpg": "e5dd7957440092e0cb82f6ea732b55f9e0628551107fb723a0ea72b4a648c5c3"
+    }
   }
 }

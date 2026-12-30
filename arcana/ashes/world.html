@@ -12,7 +12,7 @@
 if(window===parent||typeof parent.incoming!=='function')location.replace('../motion.html#XIII')
 else{
  window.addEventListener('error',event=>parent.fault(event.error||Error('The valley is unavailable')),{once:true})
- for(const url of ['three.min.js','valley.js?v=663d64d4ed6b']){
+ for(const url of ['three.min.js','valley.js?v=e8e22aab71ed']){
   const script=document.createElement('script')
   script.async=false;script.src=url;script.onerror=()=>parent.fault(Error('The valley is unavailable'))
   document.body.append(script)
