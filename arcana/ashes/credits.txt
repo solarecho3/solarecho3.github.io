@@ -2,6 +2,21 @@ Hyperhuman Arcana
 XIII · Death · Ashes
 Credits and licenses
 
+The makers’ cut
+
+Hand 3D Scan by Laser Design
+https://sketchfab.com/3d-models/hand-3d-scan-44d9244b5f804cbbad2e11d4506dac5d
+https://sketchfab.com/Laserdesign
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Adapted from the Emperor hand with reconstructed palm heel and webbing,
+recut in stone with weathering, chisel damage and reduced detail levels.
+
+The battlefield voice
+
+Valley · generated with ElevenLabs, supplied by Adam.
+
 The traveler
 
 Glove by Normal Map Enjoyer
