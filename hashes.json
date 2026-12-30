@@ -1432,6 +1432,11 @@
    "source": "0653c6b5c13f67715a8bf788884a6732b502281a6b1ff075a1db49190811e60c",
    "viewer": "arcana/index.html?asset=arcana%2Fplates%2F5b89746eb5398125e5.jpg#home"
   },
+  "arcana/plates/5b94c2cfcb3d30352f.jpg": {
+   "sha256": "57128fc32bc901499a065713b839a8bbc1c5c16267df407514466949e4ca20c6",
+   "source": "8cc00706fa88c7f88d3b4ffaf707f4dbc03324806a1c6c9fee14475bf38f1aea",
+   "viewer": "arcana/index.html?asset=arcana%2Fplates%2F5b94c2cfcb3d30352f.jpg#home"
+  },
   "arcana/plates/5e6bcd21962fe6075f.jpg": {
    "sha256": "30fd98638b91dbd04019a3263fff984eb75313af883667e2e23395483f7be3ed",
    "source": "5e6bcd21962fe6075f5634240a6b6c48f32f4757d85a82189f4ab4e5f1464ff3",
@@ -1546,6 +1551,11 @@
    "sha256": "bc772ee350cef8bc918f46ad30d56d5d727c564270754e84fbcb439b4ca8cd0f",
    "source": "6c4aa400be22dea377b78d6f23cf0b2609b708627400094edcee8557a129639c",
    "viewer": "arcana/index.html?asset=arcana%2Fplates%2F6c4aa400be22dea377.jpg#home"
+  },
+  "arcana/plates/6cc3abdd25a063efc3.jpg": {
+   "sha256": "47f0e9504c4d2cf9e60eb0c6b3e61f5416130320b545fbcfb58c10b424086733",
+   "source": "40d35540ba908571a58d371bc4f257e338f9b3eb7f4cb8e1ee2e797e95c0f486",
+   "viewer": "arcana/index.html?asset=arcana%2Fplates%2F6cc3abdd25a063efc3.jpg#home"
   },
   "arcana/plates/6d633308f16b75be57-sm.jpg": {
    "sha256": "dd3338b111b66e155f5983e585ba4edebadfa835f3f9d480147db43171bf836b",
