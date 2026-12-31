@@ -249,7 +249,7 @@ function draw(){
 }
 $('#moreLog').onclick=()=>{limit+=50;draw()}
 addEventListener('resize',()=>state&&draw())
-fetch('activity.json?v=realm39-14cc7e3',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;current();activityArt($('#cursor'),d.current);$('#at').textContent='Latest project update';draw()})
+fetch('activity.json?v=realm50-feebc8b',{cache:'no-store'}).then(r=>r.json()).then(d=>{state=d;current();activityArt($('#cursor'),d.current);$('#at').textContent='Latest project update';draw()})
 // Project changes from this static publication only.
 ;(()=>{
  const list=$('#inRows'),filters=['All','New','Live','Archive','Shipped','Cards','Pages']
@@ -370,7 +370,7 @@ fetch('activity.json?v=realm39-14cc7e3',{cache:'no-store'}).then(r=>r.json()).th
 
  // Track individual page revisions instead of treating each Pages rebuild as a change to every file.
  const pages=[["Archive","index.html#home","index.html"],["Deck","deck.html#0","guide-art.js"],["Media","index.html#films","motion.html"],["Workflow","workflow.html","workflow.html"],["Activity","activity.html#inbox","activity.html"],["Arcana navigation","index.html#home","studio.js"],["Roadmap","roadmap.html","roadmap.html"],["Workshop","workshop.html","workshop.html"]]
- const revisions={"index.html":1798524964000,"guide-art.js":1798467050000,"motion.html":1798703844000,"workflow.html":1798467050000,"activity.html":1798524964000,"studio.js":1798467050000,"roadmap.html":1798467050000,"workshop.html":1798467050000}
+ const revisions={"index.html":1798524964000,"guide-art.js":1798467050000,"motion.html":1798743100000,"workflow.html":1798467050000,"activity.html":1798524964000,"studio.js":1798467050000,"roadmap.html":1798467050000,"workshop.html":1798467050000}
  sources.Pages=pages.map(([title,url,file])=>({key:'p'+file+revisions[file],at:revisions[file],title,url,group:'Pages',note:'Page revision'}))
  async function update(){
   if(document.hidden||pending||Date.now()<refreshAt)return
@@ -385,9 +385,9 @@ fetch('activity.json?v=realm39-14cc7e3',{cache:'no-store'}).then(r=>r.json()).th
      if(unavailable.delete(name)||JSON.stringify(arr)!==JSON.stringify(sources[name])){sources[name]=arr;changed=true}
     }catch{changed=changed||!unavailable.has(name);unavailable.add(name)}
   }
-  await Promise.all([collect('Live','updates.json?v=realm39-14cc7e3',JSON.parse),
-   collect('Archive','milestones.js?v=realm39-14cc7e3',s=>JSON.parse(s.slice(s.indexOf('=')+1).trim().replace(/;$/,''))),
-   collect('Shipped','index.html?v=realm39-14cc7e3',s=>JSON.parse(s.split('<script id="releases" type="application/json">')[1].split('</script>')[0]))
+  await Promise.all([collect('Live','updates.json?v=realm50-feebc8b',JSON.parse),
+   collect('Archive','milestones.js?v=realm50-feebc8b',s=>JSON.parse(s.slice(s.indexOf('=')+1).trim().replace(/;$/,''))),
+   collect('Shipped','index.html?v=realm50-feebc8b',s=>JSON.parse(s.split('<script id="releases" type="application/json">')[1].split('</script>')[0]))
   ])
   pending=false
   refreshAt=Date.now()+(unavailable.size?30000:180000)
