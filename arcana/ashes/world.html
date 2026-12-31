@@ -7,12 +7,55 @@
 #nav>:first-child{color:#efbc79}#nav>*:hover{color:white;background:#26211d}#note{position:absolute;inset:44% 0 auto;text-align:center;line-height:2;pointer-events:none}
 
 </style><style id="guideHandoff">@view-transition{navigation:auto}::view-transition-group(root){animation-duration:.155s}::view-transition-old(root){animation:none;opacity:1}::view-transition-new(root){animation:none;opacity:0}</style><body><div id="note">XIII　/　Ashes</div><div id="veil"></div>
+<style>
+#valleyVerse {
+ position:fixed;z-index:2;pointer-events:none;user-select:none;-webkit-user-select:none;
+ inset:auto max(3vw,env(safe-area-inset-right)) max(72px,10.5vh,calc(65px + env(safe-area-inset-bottom))) max(3vw,env(safe-area-inset-left));
+ text-align:center;font:normal clamp(11.2px,1.274vw,18.2px)/1.38 HH,monospace;
+ letter-spacing:.017em;color:#ffe1a1;
+}
+#valleyVerse .words{display:inline-block;max-width:100%;position:relative;isolation:isolate}
+#valleyVerse .words>span {
+ display:block;text-wrap:balance;
+ filter:drop-shadow(0 .8px .65px #150e05eb);
+ letter-spacing:.049em;font-weight:normal;font-synthesis:none;
+}
+#valleyVerse .words>span>span{display:inline-block;visibility:hidden}
+#valleyVerse .words>span>.said {
+ visibility:visible;animation:valleyLeaf .24s ease-out both;
+ color:#ffdf99;-webkit-text-stroke:0
+}
+@supports ((-webkit-background-clip:text) or (background-clip:text)){
+ #valleyVerse .words>span>.said {
+  background:linear-gradient(113deg,transparent 23%,#fff7cb75 37%,transparent 48%),
+   linear-gradient(#cf9546 11%,#ffe09f 25%,#fff4cd 38%,#efc277 51%,#ffdf95 54%,#ffefbf 68%,#d79853 86%);
+  background-clip:text;-webkit-background-clip:text;color:transparent
+ }
+}
+#valleyVerse svg{display:block;margin:.35em auto 0;width:6.15em;height:.564em;filter:drop-shadow(0 .6px .55px #130c04b0)}
+@keyframes valleyLeaf{from{opacity:0;transform:translateY(.19em)}to{opacity:1;transform:translateY(0)}}
+@media (max-width:620px){
+ #valleyVerse{font-size:clamp(10.5px,2.94vw,12.6px);bottom:max(91px,13vh,calc(65px + env(safe-area-inset-bottom)))}
+}
+@media (max-height:490px){#valleyVerse{font-size:11.2px;bottom:max(65px,calc(60px + env(safe-area-inset-bottom)))}}
+@media (prefers-reduced-motion:reduce){#valleyVerse .words>span>.said{animation:none}}
+@media (forced-colors:active){#valleyVerse .words>span>.said{color:CanvasText;background:Canvas;-webkit-text-stroke:0}}
+</style>
+<div id="valleyVerse" hidden lang="en" role="group" aria-label="Narration">
+ <div class="words"></div>
+ <svg viewBox="0 0 120 11" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".77" stroke-linejoin="round">
+  <path stroke-width=".63" d="M8 5.5H31C40 5.5 40 1.3 46 1.3C52 1.3 52 9.6 56 9.6M112 5.5H89C80 5.5 80 1.3 74 1.3C68 1.3 68 9.6 64 9.6"/>
+  <path fill="currentColor" stroke="none" d="M23 5.5l2-1.2 2 1.2-2 1.2ZM93 5.5l2-1.2 2 1.2-2 1.2Z"/>
+  <path d="M1 5.5 47 5.5Q51 5.5 55 2Q52 8 45 8M119 5.5 73 5.5Q69 5.5 65 2Q68 8 75 8M60 .8 64.6 5.5 60 10.2 55.4 5.5Z"/>
+  <path fill="currentColor" stroke="none" d="M60 3.5 62 5.5 60 7.5 58 5.5Z"/>
+ </svg>
+</div>
 <nav id="nav" aria-label="Realm controls"><a href="../motion.html#XIII" target="_top">← Guide</a><button id="walk" aria-label="Walk in the direction you face">Walk</button><button id="return">Return</button><button id="sound" aria-pressed="false">Enable sound</button></nav>
 <script>
 if(window===parent||typeof parent.incoming!=='function')location.replace('../motion.html#XIII')
 else{
  window.addEventListener('error',event=>parent.fault(event.error||Error('The valley is unavailable')),{once:true})
- for(const url of ['three.min.js','valley.js?v=8af3f04ea543']){
+ for(const url of ['three.min.js','valley.js?v=980d9ee231e4']){
   const script=document.createElement('script')
   script.async=false;script.src=url;script.onerror=()=>parent.fault(Error('The valley is unavailable'))
   document.body.append(script)

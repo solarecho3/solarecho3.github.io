@@ -2,20 +2,112 @@ Hyperhuman Arcana
 XIII · Death · Ashes
 Credits and licenses
 
-The makers’ cut
+The apprentice · Quarry
 
-Hand 3D Scan by Laser Design
-https://sketchfab.com/3d-models/hand-3d-scan-44d9244b5f804cbbad2e11d4506dac5d
-https://sketchfab.com/Laserdesign
+Female Hand by yanix
+https://sketchfab.com/3d-models/female-hand-0144539af191427fb6b8185a17bac675
+https://sketchfab.com/yanix
+Hyperhuman Arcana enlarged and seated the supplied mesh in the quarry,
+built two detail levels and baked occlusion for a stone finish. The model
+uses a new surface in place of the source texture.
 Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
 
-Adapted from the Emperor hand with reconstructed palm heel and webbing,
-recut in stone with weathering, chisel damage and reduced detail levels.
+Sculptures of the valley
 
-The battlefield voice
+Hyperhuman Arcana scaled and seated the sculptures, adapted their surfaces
+to weathered stone, baked occlusion and made four mesh detail levels.
+The chips and dust of Death’s Touch follow the adapted surfaces.
+No endorsement by the creators is implied.
 
-Valley · generated with ElevenLabs, supplied by Adam.
+The following eight source models use Creative Commons Attribution 4.0
+International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+
+Praying Girl Sculpture by leedystopian
+https://sketchfab.com/3d-models/praying-girl-sculpture-e46d6c1fe14a47e1a154e1af6a3eeafc
+https://sketchfab.com/leedystopian
+The model depicts a grave figure from Père Lachaise Cemetery.
+
+Estàtua togada - MNAT 45601 by Museu Nacional Arqueològic de Tarragona
+https://sketchfab.com/3d-models/estatua-togada-mnat-45601-0526588b9f9a4f77a3fa17abb5ab66ba
+https://sketchfab.com/mnattgn
+M. Mercè Grau Salvat optimized the Global Digital Heritage model
+of this fragment from the theatre at Tarraco.
+
+Roman Funerary Sculpture by newtonribeiromachado
+https://sketchfab.com/3d-models/roman-funerary-sculpture-e463f94a56b740a0b85d2684597ef972
+https://sketchfab.com/newtonribeiromachado
+The rider and horse form one equestrian group. Small disconnected
+parts were removed.
+
+Draped Female Statue Delos by iedu360.eu
+https://sketchfab.com/3d-models/draped-female-statue-delos-1609c51b5256427b8c72170c32ff0734
+https://sketchfab.com/iedu360.eu
+The marble figure survives as a fragment. We joined coincident points
+and removed the lower museum mounts.
+
+Detail noble tomb by Vincenzo Duminuco
+https://sketchfab.com/3d-models/detail-noble-tomb-4bd05ed6baaf4da1a34751627263aa28
+https://sketchfab.com/vidumi
+Francesco Biangardi made the original chapel figure in 1885 in
+Caltanissetta. The project is by Anna Tiziana Amato Cotogno, Vincenzo
+Duminuco and Giovanni Gruttadauria.
+
+Caryatid - Ancient Greece Collection by 3Dystopia
+https://sketchfab.com/3d-models/caryatid-ancient-greece-collection-fc0ac58d0ab14c3a939da89063f8f57e
+https://sketchfab.com/Dystopia
+The creator scanned a replica, partly reconstructed and textured the
+rear and reduced baked shadows. Two related figures support the portico.
+
+Roman Soldier statue by Calin Suteu
+https://sketchfab.com/3d-models/roman-soldier-statue-3bca2260d7f2447b92fa2f17ca7ebaca
+https://sketchfab.com/calinsuteu
+The original captures the front of the statue in Alba Iulia. We removed
+loose faces and added an architectural recess and backing.
+
+Funerary statue by Global Digital Heritage and GDH-Afrika
+https://sketchfab.com/3d-models/funerary-statue-3b52e34754d440ad85abba0cd4dd85e7
+https://sketchfab.com/GlobalDigitalHeritage
+Ct-Lion, in collaboration with Institutul Național al Patrimoniului
+and the Museum of National History and Archaeology, Constanța, Romania.
+Two independently weathered lions use the same supplied model.
+
+The quarry support · ShareAlike
+
+Atlas by Giebel
+https://sketchfab.com/3d-models/atlas-be1dfcd8a5534b9187c30788a261e4c5
+https://sketchfab.com/Giebel
+A former balcony support from the Reineck house in Frankfurt am Main.
+Giebel's original and the Hyperhuman Arcana adaptation, including all
+four mesh detail levels, chipped surfaces, flakes and dust samples,
+are licensed under Creative Commons Attribution-ShareAlike 4.0
+International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Adapted Atlas files
+https://media.hyper-human.io/arcana/xiii/9c1c270eb48e5cd44001/atlas-0.bin
+https://media.hyper-human.io/arcana/xiii/9c1c270eb48e5cd44001/atlas-1.bin
+https://media.hyper-human.io/arcana/xiii/9c1c270eb48e5cd44001/atlas-2.bin
+https://media.hyper-human.io/arcana/xiii/9c1c270eb48e5cd44001/atlas-3.bin
+https://media.hyper-human.io/arcana/xiii/9c1c270eb48e5cd44001/atlas-ash.bin
+
+The grave marker by the Stead
+
+2005.52 Grave Stele (Relief) by Cleveland Museum of Art
+https://sketchfab.com/3d-models/200552-grave-stele-relief-60e83f7928fa46399027ffdc3cf4d542
+https://sketchfab.com/clevelandart
+Gift of James E. and Elizabeth J. Ferrell. Pamphylia, c. 50 BCE.
+https://www.clevelandart.org/art/2005.52
+The museum released its model under CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Valley narration
+
+Recordings supplied by Adam and generated with ElevenLabs.
+https://elevenlabs.io/
+From Julia Ward Howe’s Battle Hymn of the Republic and Herman Melville’s
+Moby-Dick, excerpted and adapted for the valley.
 
 The traveler
 
