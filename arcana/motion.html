@@ -516,7 +516,7 @@ function realmFor(n){
  gate.hidden=$('#travelerCredit').hidden=n!=='XIII'
  gate.onclick=null
  if(gate.hidden){direct=false;return}
- const load=()=>doorModule??=import('./ashes/door.js?v=b39f8c9fbe7a').catch(e=>{doorModule=null;throw e})
+ const load=()=>doorModule??=import('./ashes/door.js?v=1e2f1758a45b').catch(e=>{doorModule=null;throw e})
  async function cross(){
   if(entryLock||gate.hidden||gate.hasAttribute('aria-busy'))return
   const lock=holdGuide(gate)
