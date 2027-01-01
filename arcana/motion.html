@@ -108,6 +108,9 @@ main[hidden],main aside[hidden],main article[hidden],#allFilms[hidden]{display:n
  #book #enterRealm:hover,#book #enterRealm:focus-visible{border-color:#e6c28a;background:#cb934525;color:#fff0cf}
  html[data-entering]{overflow:hidden;overscroll-behavior:none;scrollbar-gutter:stable;overflow-anchor:none;scroll-behavior:auto}
  html[data-entering] body{touch-action:none}
+ html[data-entering] #sceneLink .faces:not(.turned) .reverse{visibility:hidden}
+ #riverWait{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);pointer-events:none;z-index:1000;white-space:nowrap;color:#efc27e;background:#090c10ee;padding:10px 18px;font:14px var(--hh);border:1px solid #cba46b66}
+ html:is([data-realm="unfold"],[data-realm="walking"]) #riverWait{display:none}
  #book #enterRealm[hidden]{display:none}
  @media(max-width:800px){#cardPlate .printing:has(#enterRealm:not([hidden])){flex-wrap:wrap}#book #enterRealm{max-width:none;flex-basis:100%;margin:6px 0;order:-1}}
  /* Keep the handoff eligible before first paint when returning from the realm. */
@@ -454,6 +457,21 @@ function holdGuide(gate){
  // Restore the framing before loading or sampling the card, including a cold entry.
  const frameCard=()=>{if(window.scrollY||window.scrollX)window.scrollTo({top:0,left:0,behavior:'instant'})}
  frameCard()
+ // Restoring the top on narrow screens can put the entry button below the fold.
+ const wait=document.createElement('div')
+ wait.id='riverWait';wait.setAttribute('aria-hidden','true')
+ document.body.append(wait)
+ const display=()=>{
+  const b=gate.getBoundingClientRect()
+  wait.hidden=b.top>=0&&b.bottom<=innerHeight
+  wait.textContent=gate.hasAttribute('aria-busy')?gate.lastChild.textContent:'Crossing …'
+ }
+ const status=new MutationObserver(display)
+ status.observe(gate,{characterData:true,subtree:true})
+ const size=new ResizeObserver(display)
+ size.observe(document.getElementById('cardPlate'))
+ window.addEventListener('resize',display,{signal})
+ display()
  window.addEventListener('scroll',frameCard,{signal,passive:true})
  // The entrance needs the illustrated side, including when reading the back.
  if(card.querySelector('.turned'))turn.click()
@@ -468,10 +486,15 @@ function holdGuide(gate){
   if(signal.aborted)return
   lock.abort()
   observer.disconnect()
+  status.disconnect();size.disconnect();wait.remove()
   page.removeAttribute('data-entering')
   turn.disabled=disabled
   card.inert=inert
   entryLock=null
+  if(!gate.hidden&&/retry/i.test(gate.textContent)&&location.hash==='#XIII'){
+   gate.scrollIntoView({block:'center',behavior:'instant'})
+   gate.focus({preventScroll:true})
+  }
  }
  // Keep the page locked through rasterization and the animated handoff.
  const observer=new MutationObserver(()=>{if(!$('#deathValley'))release()})
@@ -493,14 +516,16 @@ function realmFor(n){
  gate.hidden=$('#travelerCredit').hidden=n!=='XIII'
  gate.onclick=null
  if(gate.hidden){direct=false;return}
- const load=()=>doorModule??=import('./ashes/door.js?v=cf7fc93a0b97').catch(e=>{doorModule=null;throw e})
+ const load=()=>doorModule??=import('./ashes/door.js?v=b39f8c9fbe7a').catch(e=>{doorModule=null;throw e})
  async function cross(){
   if(entryLock||gate.hidden||gate.hasAttribute('aria-busy'))return
   const lock=holdGuide(gate)
   try{
-   const door=await load()
+   let timeout
+   const deadline=new Promise((_,fail)=>{timeout=setTimeout(()=>fail(Error('Guide entry unavailable')),45000)})
+   const door=await Promise.race([load(),deadline]).finally(()=>clearTimeout(timeout))
    if(!lock.signal.aborted&&!gate.hidden&&location.hash==='#XIII')await door.enter(gate,guideSurface)
-  }catch(e){gate.lastChild.textContent='Retry entry';console.error(e)}finally{lock.settle()}
+  }catch(e){doorModule=null;gate.lastChild.textContent='Retry entry';console.error(e)}finally{lock.settle()}
  }
  gate.onclick=cross
  if(direct){
