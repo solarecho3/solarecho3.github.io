@@ -33,6 +33,9 @@ def build(deploy=False):
             downloads[path]=streams['signed79/'+h[:20]+'.mp4']
             inputs[path]=h
     def code(path):
+        # The compressed M16 field is binary. Its CRLF pairs are data.
+        if path == 'model/real/i/eagle.bin':
+            return Path(path).read_bytes()
         return Path(path).read_bytes().replace(b'\r\n',b'\n')
     registry=code('arcana.js').decode()
     modules=dict(re.findall(r"(\d+):\['([ivx]+|parallax)',",code('model/real/drawings.js').decode()))

@@ -1,0 +1,11 @@
+Eagle Nebula • The Magician
+
+Pillars of Creation 3D model by Leah Hustak and Ralf Crawford,
+Space Telescope Science Institute (STScI), via NASA Science.
+https://science.nasa.gov/3d-resources/pillars-of-creation/
+
+Adaptation for this drawing includes volumetric conversion, removal of printing
+supports, inferred cloud tails, depth compression, light, color, and motion.
+The dust field uses a numerical simulation generated with Astro-Sim 0.5.0
+by the astro-sim contributors. https://github.com/bcjordan/astro-sim
+This is an artistic interpretation. No endorsement is implied.
