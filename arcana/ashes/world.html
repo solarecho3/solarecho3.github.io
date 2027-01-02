@@ -56,7 +56,7 @@ if(window===parent||typeof parent.incoming!=='function')location.replace('../mot
 else{
  window.addEventListener('webglcontextlost',()=>{if(window.frameElement?.isConnected)parent.fault?.(Error('Lost the valley graphics context'))},true)
  window.addEventListener('error',event=>parent.fault(event.error||Error('The valley is unavailable')),{once:true})
- for(const url of ['three.min.js','valley.js?v=950b4be92b63']){
+ for(const url of ['three.min.js','valley.js?v=4112c008e727']){
   const script=document.createElement('script')
   script.async=false;script.src=url;script.onerror=()=>parent.fault(Error('The valley is unavailable'))
   document.body.append(script)
